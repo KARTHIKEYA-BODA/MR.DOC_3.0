@@ -29,132 +29,9 @@
     </script>
     <link rel="stylesheet" href="styles.css?v=body-label-motion-20261025" />
   </head>
-  <body class="intro-active">
-    <!-- Welcome page with Get Started; sign-in follows, then the introduction video. -->
-    <section
-      class="copilot-intro"
-      id="copilot-intro"
-      aria-label="Meet your AI Copilot"
-    >
-      <header class="intro-header">
-        <div class="intro-brand" aria-label="Mr.Doc AI Copilot">
-          <span class="intro-brand-mark brand-mark-crop" aria-hidden="true"><img src="assets/mrdoc-health-logo.svg" alt=""></span>
-          <span class="intro-brand-name">MR.DOC <small>AI COPILOT</small></span>
-        </div>
-        <span class="intro-header-note"
-          ><i aria-hidden="true"></i>Thoughtful support for better care</span
-        >
-      </header>
-      <div class="intro-video-frame">
-        <video
-          id="copilot-intro-video"
-          preload="metadata"
-          playsinline
-          controlslist="nodownload nofullscreen noremoteplayback"
-          disablepictureinpicture
-          disableremoteplayback
-          aria-label="Mr.Doc introduces himself as your AI Healthcare Copilot"
-        >
-          <source src="/frames/outputs/DOC_SPEAKS_2.0.mp4" type="video/mp4" />
-        </video>
-        <span class="intro-video-mask" aria-hidden="true"></span>
-        <span class="intro-video-name-tag" aria-hidden="true">Mr.Doc</span>
-      </div>
-      <div class="intro-poster-art" aria-hidden="true">
-        <div class="intro-poster-figure">
-          <img
-            src="assets/h_happy.png"
-            alt=""
-          />
-        </div>
-      </div>
-      <aside class="intro-points" aria-label="What Mr.Doc can help with">
-        <p class="intro-points-label">WHAT YOU CAN DO</p>
-        <h2>Care, made clear.</h2>
-        <ul>
-          <li>Read prescriptions and reports with multimodal OCR</li>
-          <li>Keep health records together</li>
-          <li>Understand reports in plain language</li>
-          <li>Get support in your language</li>
-        </ul>
-      </aside>
-      <div class="intro-cta">
-        <p class="intro-eyebrow">
-          <span class="intro-sparkle" aria-hidden="true">✦</span> A LITTLE MORE
-          ROOM TO CARE
-        </p>
-        <h1>Meet AI<br /><span>COPILOT</span></h1>
-        <p class="intro-description">
-          Understand your health records and everyday questions with friendly
-          guidance from Mr.Doc.
-        </p>
-        <button class="intro-start-btn" id="start-intro" type="button">
-          <span id="intro-start-label">GET STARTED</span>
-          <span class="intro-arrow" aria-hidden="true">→</span>
-        </button>
-        <button
-          class="intro-tutorial-btn"
-          id="intro-tutorial-btn"
-          type="button"
-        >
-          ✦ Take Interactive Tutorial
-        </button>
-        <p class="intro-card-note">
-          <span aria-hidden="true">✳</span> General guidance, not a diagnosis.
-        </p>
-      </div>
-      <footer class="intro-footer">
-        Made for the people behind great care.
-      </footer>
-      <button id="intro-skip" class="intro-skip" type="button">
-        Skip intro
-      </button>
-      <p
-        class="intro-status"
-        id="intro-status"
-        role="status"
-        aria-live="polite"
-      ></p>
-    </section>
+  <body>
 
-    <section class="auth-screen" id="auth-screen" hidden aria-labelledby="auth-title">
-      <button class="auth-back" id="auth-back" type="button" aria-label="Return to welcome page" hidden>← Back</button>
-      <div class="auth-character" aria-hidden="true"><img src="assets/auth-character/idle.png" alt=""></div>
-      <div class="auth-card">
-        <div class="auth-brand"><span class="brand-mark-crop"><img src="assets/mrdoc-health-logo.svg" alt=""></span><b>Mr.Doc</b></div>
-        <p class="auth-kicker">Your private health workspace</p>
-        <h2 id="auth-title">Welcome</h2>
-        <p id="auth-description">Sign in to continue to your health assistant.</p>
-        <div class="auth-tabs" role="tablist" aria-label="Account options">
-          <button id="auth-signin-tab" class="on" type="button" role="tab" aria-selected="true">Sign in</button>
-          <button id="auth-signup-tab" type="button" role="tab" aria-selected="false">Create account</button>
-        </div>
-        <form id="auth-form">
-          <label id="auth-name-row" hidden>Username<input id="auth-name" type="text" autocomplete="username" minlength="3" maxlength="24" pattern="[A-Za-z0-9._-]{3,24}" title="Use 3–24 letters, numbers, dots, underscores, or hyphens." /></label>
-          <label>Email address<input id="auth-email" type="email" autocomplete="email" required /></label>
-          <label>Password<div class="password-field"><input id="auth-password" type="password" autocomplete="current-password" minlength="6" maxlength="128" required /><button id="auth-password-toggle" class="password-visibility-toggle" type="button" aria-label="Show password" aria-pressed="false"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><path d="M2.2 12s3.5-6 9.8-6 9.8 6 9.8 6-3.5 6-9.8 6-9.8-6-9.8-6Z"/><circle cx="12" cy="12" r="2.7"/><path class="password-eye-slash" d="m4 4 16 16"/></svg></button></div></label>
-          <label id="auth-confirm-row" hidden>Confirm password<input id="auth-confirm-password" type="password" autocomplete="new-password" minlength="12" /></label>
-          <button class="auth-submit" id="auth-submit" type="submit">Sign in and continue</button>
-          <button class="auth-forgot" id="auth-forgot" type="button">Forgot password?</button>
-        </form>
-        <form id="auth-reset-request-form" class="auth-reset-form" hidden>
-          <label>Email address<input id="auth-reset-email" type="email" autocomplete="email" required maxlength="254" /></label>
-          <button class="auth-submit" id="auth-reset-request-submit" type="submit">Send reset link</button>
-          <button class="auth-forgot" id="auth-reset-request-back" type="button">Back to sign in</button>
-        </form>
-        <form id="auth-reset-complete-form" class="auth-reset-form" hidden>
-          <label>New password<input id="auth-reset-password" type="password" autocomplete="new-password" required minlength="12" maxlength="128" /></label>
-          <label>Confirm new password<input id="auth-reset-confirm" type="password" autocomplete="new-password" required minlength="12" maxlength="128" /></label>
-          <button class="auth-submit" id="auth-reset-complete-submit" type="submit">Update password</button>
-          <button class="auth-forgot" id="auth-reset-complete-back" type="button">Back to sign in</button>
-        </form>
-        <p class="auth-note" id="auth-note">Your account and health workspace are saved in this app’s database. Account creation copies this browser’s current Mr.Doc workspace to your account.</p>
-        <p id="auth-status" class="auth-status" role="status"></p>
-      </div>
-    </section>
-
-
-    <!-- Top Navigation Header -->
+<!-- Top Navigation Header -->
     <header class="top-bar">
       <div class="top-left">
         <!-- Hamburger Menu Button -->
@@ -187,6 +64,7 @@
         </button>
         <span class="app-brand-mark brand-mark-crop" aria-hidden="true"><img src="assets/mrdoc-health-logo.svg" alt=""></span>
         <div class="brand-title">Mr.Doc</div>
+        <a class="back-to-start" href="/entry/index.html" aria-label="Back to Get Started" title="Back to Get Started"><span aria-hidden="true">←</span><span>Get Started</span></a>
         <button class="subtle-guide-btn top-guidance-btn" id="subtle-guide-btn" data-page="guide" data-label="Health guidance" aria-label="Health guidance">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4.2 12.6c.8.6 1.2 1.4 1.2 2.4h6c0-1 .4-1.8 1.2-2.4A7 7 0 0 0 12 2Z"/></svg>
           <span data-i18n="guidance">Health guidance</span>
@@ -303,13 +181,6 @@
         <button class="nav-item body-check-nav" data-page="body" data-label="Full Body Check" aria-label="Full Body Check"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.4"/><path d="M12 8v6m-4-3 4-2 4 2m-4 3-3 6m3-6 3 6"/></svg><span class="nav-label" data-i18n="bodyCheck">Full Body Check</span><small data-i18n="bodyCheckHint">See marked health areas</small></button>
         <button class="nav-item" data-page="details" data-label="Health details" aria-label="Health details"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 8.8c0 5.2-8.5 10.2-8.5 10.2S3.5 14 3.5 8.8A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8.5 1.8Z"/></svg><span class="nav-label" data-i18n="details">Health details</span></button>
         <button class="nav-item" data-page="family-records" data-label="Family health records" aria-label="Family health records"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0 0-6m1 9a5 5 0 0 1 3 4.5"/></svg><span class="nav-label">Family health records</span></button>
-      </div>
-
-      <!-- Account actions stay pinned at the bottom of the drawer. -->
-      <div class="drawer-profile-bottom">
-        <button class="drawer-signout-btn" id="drawer-signout-btn" type="button" data-label="Sign out" aria-label="Sign out">
-          <span aria-hidden="true">↪</span> Sign out
-        </button>
       </div>
     </aside>
 
@@ -573,5 +444,6 @@
     </script>
 
 
+    <script src="/entry/floating-doctor.js" defer></script>
   </body>
 </html>

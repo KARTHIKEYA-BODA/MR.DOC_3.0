@@ -8,31 +8,22 @@ Features:
 """
 import base64
 import binascii
-import hashlib
-import hmac
 from pathlib import Path
-from urllib.parse import urlsplit, unquote, quote
+from urllib.parse import urlsplit, unquote
 import json
 import math
 import socket
 import errno
 import os
 import re
-import secrets
-import smtplib
-import ssl
-import sqlite3
 import threading
 import time
-from contextlib import contextmanager
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
-from email.message import EmailMessage
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from unlimited_ocr import UnlimitedOCRClient, PDFReaderUnavailable, PDFPageLimitExceeded, apply_secondary_review
-from cryptography.fernet import Fernet, InvalidToken
 
 # Load simple .env file if present
 def load_env():
@@ -57,184 +48,7 @@ ANTHROPIC_MODEL = os.environ.get("CARELY_MODEL", "claude-sonnet-5-5")
 GEMINI_TTS_MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
 GEMINI_TTS_VOICE = os.environ.get("GEMINI_TTS_VOICE", "Puck")
 PORT = int(os.environ.get("PORT", "8000"))
-SMTP_HOST = os.environ.get("SMTP_HOST", "").strip()
-SMTP_PORT = int(os.environ.get("SMTP_PORT", "587"))
-SMTP_USERNAME = os.environ.get("SMTP_USERNAME", "").strip()
-SMTP_PASSWORD = os.environ.get("SMTP_PASSWORD", "")
-SMTP_FROM = os.environ.get("SMTP_FROM", SMTP_USERNAME).strip()
-SMTP_USE_SSL = os.environ.get("SMTP_USE_SSL", "").lower() in ("1", "true", "yes")
-MRDOC_PUBLIC_URL = os.environ.get("MRDOC_PUBLIC_URL", f"http://localhost:{PORT}").rstrip("/")
-if os.environ.get("LOCALAPPDATA"):
-    _private_data_dir = Path(os.environ["LOCALAPPDATA"]) / "MrDoc"
-else:
-    _private_data_dir = Path(os.environ.get("XDG_DATA_HOME", str(Path.home() / ".local" / "share"))) / "mrdoc"
-AUTH_DB_PATH = Path(os.environ.get("MRDOC_AUTH_DB", str(_private_data_dir / "mrdoc.sqlite3")))
-AUTH_KEY_PATH = Path(os.environ.get("MRDOC_DATA_KEY_FILE", str(AUTH_DB_PATH.with_name("mrdoc-data.key"))))
-DATA_CIPHER = None
-AUTH_SESSION_DAYS = 14
-AUTH_PASSWORD_ITERATIONS = 310_000
-AUTH_RATE_LIMIT = {}
-AUTH_RATE_LOCK = threading.Lock()
 SECONDARY_OCR_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="unlimited-ocr")
-
-
-@contextmanager
-def auth_db():
-    connection = sqlite3.connect(AUTH_DB_PATH, timeout=15)
-    connection.row_factory = sqlite3.Row
-    connection.execute("PRAGMA foreign_keys = ON")
-    try:
-        yield connection
-        connection.commit()
-    except Exception:
-        connection.rollback()
-        raise
-    finally:
-        connection.close()
-
-
-def init_auth_db():
-    AUTH_DB_PATH.parent.mkdir(parents=True, exist_ok=True)
-    AUTH_KEY_PATH.parent.mkdir(parents=True, exist_ok=True)
-    global DATA_CIPHER
-    configured_key = os.environ.get("MRDOC_DATA_ENCRYPTION_KEY", "").strip()
-    if configured_key:
-        key = configured_key.encode("ascii")
-    elif AUTH_KEY_PATH.exists():
-        key = AUTH_KEY_PATH.read_bytes().strip()
-    else:
-        key = Fernet.generate_key()
-        AUTH_KEY_PATH.write_bytes(key + b"\n")
-        try:
-            AUTH_KEY_PATH.chmod(0o600)
-        except OSError:
-            pass
-    try:
-        DATA_CIPHER = Fernet(key)
-    except (ValueError, TypeError):
-        raise RuntimeError("The Mr.Doc data-encryption key is invalid. Check MRDOC_DATA_ENCRYPTION_KEY or the local key file.") from None
-    with auth_db() as db:
-        db.execute("PRAGMA journal_mode = WAL")
-        db.executescript("""
-            CREATE TABLE IF NOT EXISTS auth_meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
-            CREATE TABLE IF NOT EXISTS users (
-                id TEXT PRIMARY KEY,
-                email TEXT NOT NULL UNIQUE COLLATE NOCASE,
-                username TEXT NOT NULL,
-                password_hash TEXT NOT NULL,
-                password_salt TEXT NOT NULL,
-                created_at TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            );
-            CREATE TABLE IF NOT EXISTS sessions (
-                token_hash TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                csrf_hash TEXT NOT NULL,
-                created_at INTEGER NOT NULL,
-                expires_at INTEGER NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS sessions_user_id_idx ON sessions(user_id);
-            CREATE TABLE IF NOT EXISTS password_reset_tokens (
-                token_hash TEXT PRIMARY KEY,
-                user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-                created_at INTEGER NOT NULL,
-                expires_at INTEGER NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS password_reset_user_id_idx ON password_reset_tokens(user_id);
-            CREATE TABLE IF NOT EXISTS user_data (
-                user_id TEXT PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
-                data_json TEXT NOT NULL,
-                updated_at TEXT NOT NULL
-            );
-        """)
-        db.execute("INSERT OR IGNORE INTO auth_meta(key, value) VALUES('csrf_secret', ?)", (secrets.token_hex(32),))
-
-
-def encrypt_user_data(data):
-    if DATA_CIPHER is None:
-        raise RuntimeError("Account data encryption is not initialized.")
-    return DATA_CIPHER.encrypt(json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")).decode("ascii")
-
-
-def decrypt_user_data(value):
-    if DATA_CIPHER is None:
-        raise RuntimeError("Account data encryption is not initialized.")
-    try:
-        return json.loads(DATA_CIPHER.decrypt(value.encode("ascii")).decode("utf-8"))
-    except (InvalidToken, UnicodeError, json.JSONDecodeError):
-        raise RuntimeError("This account's saved workspace could not be decrypted. Keep the data key file and contact the app administrator.") from None
-
-
-def hash_password(password, salt=None):
-    salt_bytes = bytes.fromhex(salt) if salt else secrets.token_bytes(16)
-    derived = hashlib.pbkdf2_hmac("sha256", password.encode("utf-8"), salt_bytes, AUTH_PASSWORD_ITERATIONS, dklen=32)
-    return salt_bytes.hex(), derived.hex()
-
-
-PASSWORD_RESET_SECONDS = 30 * 60
-
-
-def send_password_reset_email(to_email, token):
-    if not SMTP_HOST or not SMTP_FROM:
-        raise RuntimeError("Password reset email is not configured. Set SMTP_HOST and SMTP_FROM in .env.")
-    if SMTP_PORT < 1 or SMTP_PORT > 65535:
-        raise RuntimeError("SMTP_PORT must be a valid TCP port.")
-    parsed_url = urlsplit(MRDOC_PUBLIC_URL)
-    if parsed_url.scheme not in ("http", "https") or not parsed_url.netloc or parsed_url.username or parsed_url.password:
-        raise RuntimeError("MRDOC_PUBLIC_URL must be a valid http or https origin.")
-    if parsed_url.scheme != "https" and parsed_url.hostname not in ("localhost", "127.0.0.1", "::1"):
-        raise RuntimeError("Password reset links on public sites must use HTTPS.")
-    reset_url = f"{MRDOC_PUBLIC_URL}/?reset={quote(token, safe='')}"
-    message = EmailMessage()
-    message["Subject"] = "Reset your Mr.Doc password"
-    message["From"] = SMTP_FROM
-    message["To"] = to_email
-    message.set_content(
-        "A password reset was requested for your Mr.Doc account.\n\n"
-        f"Choose a new password using this one-time link (valid for 30 minutes):\n{reset_url}\n\n"
-        "If you did not request this, you can ignore this email. Your password will not change.\n"
-    )
-    context = ssl.create_default_context()
-    client_class = smtplib.SMTP_SSL if SMTP_USE_SSL else smtplib.SMTP
-    with client_class(SMTP_HOST, SMTP_PORT, timeout=20, context=context) if SMTP_USE_SSL else client_class(SMTP_HOST, SMTP_PORT, timeout=20) as smtp:
-        if not SMTP_USE_SSL:
-            smtp.ehlo()
-            smtp.starttls(context=context)
-            smtp.ehlo()
-        if SMTP_USERNAME:
-            smtp.login(SMTP_USERNAME, SMTP_PASSWORD)
-        smtp.send_message(message)
-
-
-def csrf_for_token(token):
-    with auth_db() as db:
-        secret = db.execute("SELECT value FROM auth_meta WHERE key='csrf_secret'").fetchone()["value"]
-    return hmac.new(bytes.fromhex(secret), token.encode("ascii"), hashlib.sha256).hexdigest()
-
-
-def auth_rate_limited(key, limit=8, window=900):
-    now = time.time()
-    with AUTH_RATE_LOCK:
-        attempts = [when for when in AUTH_RATE_LIMIT.get(key, []) if now - when < window]
-        if len(attempts) >= limit:
-            AUTH_RATE_LIMIT[key] = attempts
-            return True
-        attempts.append(now)
-        AUTH_RATE_LIMIT[key] = attempts
-        return False
-
-
-def create_session(user_id):
-    token = secrets.token_urlsafe(32)
-    now = int(time.time())
-    csrf_hash = hashlib.sha256(csrf_for_token(token).encode("ascii")).hexdigest()
-    with auth_db() as db:
-        db.execute("DELETE FROM sessions WHERE expires_at < ?", (now,))
-        db.execute("INSERT INTO sessions(token_hash,user_id,csrf_hash,created_at,expires_at) VALUES(?,?,?,?,?)",
-                   (hashlib.sha256(token.encode("ascii")).hexdigest(), user_id,
-                    csrf_hash, now,
-                    now + AUTH_SESSION_DAYS * 86400))
-    return token
 
 SYSTEM_PROMPT = (
     "You are Mr.Doc, a warm, caring virtual health assistant and friendly chibi doctor. "
@@ -1086,10 +900,6 @@ class Handler(SimpleHTTPRequestHandler):
 
     def send_head(self):
         path = unquote(urlsplit(self.path).path)
-        if path in ("/", "/index.html"):
-            query = urlsplit(self.path).query
-            self.path = f"/{APP_PAGE}" + (f"?{query}" if query else "")
-            path = f"/{APP_PAGE}"
         public_file = path in (
             f"/{APP_PAGE}",
             "/styles.css",
@@ -1104,9 +914,11 @@ class Handler(SimpleHTTPRequestHandler):
                          (".js", ".mjs")) or
                         (path.startswith("/assets/") and Path(path).suffix.lower() in
                          (".png", ".jpg", ".jpeg", ".webp", ".svg", ".ico", ".glb", ".gltf", ".bin")))
+        public_entry = (path.startswith("/entry/") and (PUBLIC_ROOT / "entry").resolve() in Path(self.translate_path(self.path)).resolve().parents and Path(path).suffix.lower() in
+                        (".html", ".css", ".js", ".png", ".jpg", ".jpeg", ".webp", ".avif", ".svg", ".ico", ".mp4", ".webm"))
         public_video = path in ("/frames/outputs/DOC_SPEAKS_2.0.mp4", "/frames/outputs/animation.mp4")
         resolved = Path(self.translate_path(self.path)).resolve()
-        if not (public_file or public_asset or public_video) or PUBLIC_ROOT not in resolved.parents and resolved != PUBLIC_ROOT:
+        if not (public_file or public_asset or public_video or public_entry) or PUBLIC_ROOT not in resolved.parents and resolved != PUBLIC_ROOT:
             self.send_error(404)
             return None
         if resolved.is_dir() and path != "/":
@@ -1122,57 +934,15 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         route = urlsplit(self.path).path
-        if route == "/api/auth/session":
-            session = self.current_session()
-            if not session:
-                return self.reply(200, {"authenticated": False})
-            return self.reply(200, {"authenticated": True, "user": {"id": session["id"], "email": session["email"], "username": session["username"]}, "csrfToken": csrf_for_token(session["token"])})
-        if route == "/api/account/data":
-            session = self.current_session()
-            if not session:
-                return self.reply(401, {"success": False, "error": "Sign in to access your saved health workspace."})
-            with auth_db() as db:
-                row = db.execute("SELECT data_json, updated_at FROM user_data WHERE user_id=?", (session["id"],)).fetchone()
-            return self.reply(200, {"success": True, "data": decrypt_user_data(row["data_json"]) if row else None, "updatedAt": row["updated_at"] if row else None})
+        if route in ("/", "/index.html"):
+            query = urlsplit(self.path).query
+            self.send_response(302)
+            self.send_header("Location", "/entry/index.html" + (f"?{query}" if query else ""))
+            self.end_headers()
+            return
         if route == "/api/sample-records":
             return self.reply(200, SAMPLE_RECORDS)
         return super().do_GET()
-
-    def request_origin_is_same(self):
-        origin = self.headers.get("Origin", "")
-        host = self.headers.get("Host", "")
-        parsed = urlsplit(origin)
-        return parsed.scheme in ("http", "https") and parsed.netloc.casefold() == host.casefold()
-
-    def current_session(self):
-        cookie = self.headers.get("Cookie", "")
-        token = ""
-        for part in cookie.split(";"):
-            name, separator, value = part.strip().partition("=")
-            if separator and name == "mrdoc_session":
-                token = value
-                break
-        if not token or len(token) > 128:
-            return None
-        token_hash = hashlib.sha256(token.encode("ascii", "ignore")).hexdigest()
-        with auth_db() as db:
-            row = db.execute("""SELECT users.id, users.email, users.username, sessions.expires_at, sessions.csrf_hash
-                FROM sessions JOIN users ON users.id=sessions.user_id
-                WHERE sessions.token_hash=? AND sessions.expires_at>?""", (token_hash, int(time.time()))).fetchone()
-        return ({**dict(row), "token": token} if row else None)
-
-    def require_csrf(self, session):
-        if not self.request_origin_is_same():
-            return False
-        supplied = self.headers.get("X-CSRF-Token", "")
-        if not supplied or len(supplied) > 128:
-            return False
-        return hmac.compare_digest(hashlib.sha256(supplied.encode("ascii", "ignore")).hexdigest(), session["csrf_hash"])
-
-    def set_session_cookie(self, token, clear=False):
-        secure = "; Secure" if os.environ.get("AUTH_COOKIE_SECURE", "").lower() in ("1", "true", "yes") else ""
-        max_age = 0 if clear else AUTH_SESSION_DAYS * 86400
-        self.send_header("Set-Cookie", f"mrdoc_session={'' if clear else token}; Path=/; Max-Age={max_age}; HttpOnly; SameSite=Lax{secure}")
 
     def read_json(self):
         if self.headers.get_content_type() != "application/json":
@@ -1192,133 +962,10 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlsplit(self.path).path
-        if route not in ("/api/auth/register", "/api/auth/login", "/api/auth/logout", "/api/auth/request-reset", "/api/auth/reset-password", "/api/account/data", "/api/chat", "/api/analyze-record", "/api/analyze-abha", "/api/translate-record", "/api/transcribe"):
+        if route not in ("/api/chat", "/api/analyze-record", "/api/analyze-abha", "/api/translate-record", "/api/transcribe"):
             return self.reply(404, {"error": "Unknown endpoint."})
         try:
             data = self.read_json()
-            if route == "/api/auth/request-reset":
-                if not self.request_origin_is_same():
-                    return self.reply(403, {"success": False, "error": "This request could not be verified. Reload the page and try again."})
-                email = data.get("email", "")
-                if not isinstance(email, str) or len(email.strip()) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email.strip()):
-                    raise ValueError("Enter a valid email address.")
-                if not SMTP_HOST or not SMTP_FROM:
-                    return self.reply(503, {"success": False, "error": "Password reset email is not configured yet. The app owner must add SMTP settings to .env."})
-                email = email.strip().casefold()
-                limit_key = f"reset:{self.client_address[0]}:{hashlib.sha256(email.encode('utf-8')).hexdigest()}"
-                if auth_rate_limited(limit_key, limit=4):
-                    return self.reply(429, {"success": False, "error": "Too many reset requests. Wait 15 minutes and try again."})
-                with auth_db() as db:
-                    user = db.execute("SELECT id,email FROM users WHERE email=? COLLATE NOCASE", (email,)).fetchone()
-                    if user:
-                        now = int(time.time())
-                        reset_token = secrets.token_urlsafe(32)
-                        reset_hash = hashlib.sha256(reset_token.encode("ascii")).hexdigest()
-                        db.execute("DELETE FROM password_reset_tokens WHERE expires_at<=? OR user_id=?", (now, user["id"]))
-                        db.execute("INSERT INTO password_reset_tokens(token_hash,user_id,created_at,expires_at) VALUES(?,?,?,?)", (reset_hash, user["id"], now, now + PASSWORD_RESET_SECONDS))
-                if user:
-                    try:
-                        send_password_reset_email(user["email"], reset_token)
-                    except Exception as error:
-                        with auth_db() as db:
-                            db.execute("DELETE FROM password_reset_tokens WHERE token_hash=?", (reset_hash,))
-                        print(f"[AUTH] Password reset email delivery failed: {type(error).__name__}", flush=True)
-                return self.reply(200, {"success": True, "message": "If an account uses that email, a password reset link will arrive shortly. Check your inbox and spam folder."})
-            if route == "/api/auth/reset-password":
-                if not self.request_origin_is_same():
-                    return self.reply(403, {"success": False, "error": "This request could not be verified. Reload the page and try again."})
-                token = data.get("token", "")
-                password = data.get("password", "")
-                if not isinstance(token, str) or not re.fullmatch(r"[A-Za-z0-9_-]{32,100}", token):
-                    raise ValueError("This reset link is invalid or expired. Request a new one.")
-                if not isinstance(password, str) or len(password) < 12 or len(password) > 128:
-                    raise ValueError("Use a new password with 12–128 characters.")
-                limit_key = f"reset-complete:{self.client_address[0]}"
-                if auth_rate_limited(limit_key, limit=8):
-                    return self.reply(429, {"success": False, "error": "Too many attempts. Wait 15 minutes and try again."})
-                token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
-                now = int(time.time())
-                salt, password_hash = hash_password(password)
-                with auth_db() as db:
-                    reset = db.execute("SELECT user_id FROM password_reset_tokens WHERE token_hash=? AND expires_at>?", (token_hash, now)).fetchone()
-                    if not reset:
-                        return self.reply(400, {"success": False, "error": "This reset link is invalid or expired. Request a new one."})
-                    db.execute("UPDATE users SET password_hash=?, password_salt=?, updated_at=? WHERE id=?", (password_hash, salt, datetime.now(timezone.utc).isoformat(), reset["user_id"]))
-                    db.execute("DELETE FROM password_reset_tokens WHERE user_id=?", (reset["user_id"],))
-                    db.execute("DELETE FROM sessions WHERE user_id=?", (reset["user_id"],))
-                return self.reply(200, {"success": True, "message": "Your password has been updated. Sign in with your new password."}, cookie=("", True))
-            if route in ("/api/auth/register", "/api/auth/login"):
-                if not self.request_origin_is_same():
-                    return self.reply(403, {"success": False, "error": "This sign-in request could not be verified. Reload the page and try again."})
-                email = data.get("email", "")
-                password = data.get("password", "")
-                if not isinstance(email, str) or len(email.strip()) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email.strip()):
-                    raise ValueError("Enter a valid email address.")
-                if not isinstance(password, str) or len(password) > 128:
-                    raise ValueError("Password must be 12–128 characters.")
-                email = email.strip().casefold()
-                rate_key = f"{self.client_address[0]}:{email}"
-                if auth_rate_limited(rate_key):
-                    return self.reply(429, {"success": False, "error": "Too many sign-in attempts. Wait 15 minutes and try again."})
-                now = datetime.now(timezone.utc).isoformat()
-                if route == "/api/auth/register":
-                    username = data.get("username", "")
-                    if not isinstance(username, str) or not re.fullmatch(r"[A-Za-z0-9._-]{3,24}", username.strip()):
-                        raise ValueError("Username must be 3–24 letters, numbers, dots, underscores, or hyphens.")
-                    if len(password) < 12:
-                        raise ValueError("Use a password with at least 12 characters.")
-                    salt, password_hash = hash_password(password)
-                    user_id = str(uuid.uuid4())
-                    initial_data = data.get("initialData", {})
-                    if not isinstance(initial_data, dict) or len(json.dumps(initial_data, ensure_ascii=False)) > 8 * 1024 * 1024:
-                        raise ValueError("Your saved workspace is too large to import. Download a backup and try again.")
-                    try:
-                        with auth_db() as db:
-                            db.execute("INSERT INTO users(id,email,username,password_hash,password_salt,created_at,updated_at) VALUES(?,?,?,?,?,?,?)", (user_id, email, username.strip(), password_hash, salt, now, now))
-                            db.execute("INSERT INTO user_data(user_id,data_json,updated_at) VALUES(?,?,?)", (user_id, encrypt_user_data(initial_data), now))
-                    except sqlite3.IntegrityError:
-                        return self.reply(409, {"success": False, "error": "An account with this email already exists. Sign in instead."})
-                else:
-                    with auth_db() as db:
-                        user = db.execute("SELECT id,email,username,password_hash,password_salt FROM users WHERE email=? COLLATE NOCASE", (email,)).fetchone()
-                    if not user:
-                        # Keep response timing closer to a real password verification for unknown emails.
-                        hash_password(password, "00112233445566778899aabbccddeeff")
-                        return self.reply(401, {"success": False, "error": "Email or password is incorrect."})
-                    _, candidate_hash = hash_password(password, user["password_salt"])
-                    if not hmac.compare_digest(candidate_hash, user["password_hash"]):
-                        return self.reply(401, {"success": False, "error": "Email or password is incorrect."})
-                    user_id = user["id"]
-                token = create_session(user_id)
-                session = self.current_session_from_token(token)
-                return self.reply(200 if route.endswith("login") else 201, {"success": True, "authenticated": True, "user": {"id": session["id"], "email": session["email"], "username": session["username"]}, "csrfToken": csrf_for_token(token)}, cookie=(token, False))
-            if route == "/api/auth/logout":
-                session = self.current_session()
-                if session:
-                    if not self.require_csrf(session):
-                        return self.reply(403, {"success": False, "error": "This request could not be verified. Reload the page and try again."})
-                    with auth_db() as db:
-                        db.execute("DELETE FROM sessions WHERE token_hash=?", (hashlib.sha256(session["token"].encode("ascii")).hexdigest(),))
-                return self.reply(200, {"success": True}, cookie=("", True))
-            if route == "/api/account/data":
-                session = self.current_session()
-                if not session:
-                    return self.reply(401, {"success": False, "error": "Your session expired. Sign in again to save your workspace."})
-                if not self.require_csrf(session):
-                    return self.reply(403, {"success": False, "error": "This save could not be verified. Reload the page and sign in again."})
-                app_data = data.get("data")
-                if not isinstance(app_data, dict) or len(json.dumps(app_data, ensure_ascii=False)) > 8 * 1024 * 1024:
-                    raise ValueError("The saved workspace is too large to store in one account.")
-                now = datetime.now(timezone.utc).isoformat()
-                with auth_db() as db:
-                    db.execute("INSERT INTO user_data(user_id,data_json,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET data_json=excluded.data_json, updated_at=excluded.updated_at", (session["id"], encrypt_user_data(app_data), now))
-                    db.execute("UPDATE users SET updated_at=? WHERE id=?", (now, session["id"]))
-                return self.reply(200, {"success": True, "updatedAt": now})
-            session = self.current_session()
-            if not session:
-                return self.reply(401, {"success": False, "error": "Sign in to use your private health workspace."})
-            if not self.require_csrf(session):
-                return self.reply(403, {"success": False, "error": "This request could not be verified. Reload Mr.Doc and try again."})
             language = data.get("language", "en")
             if language not in ("en", "hi", "te", "ta"):
                 raise ValueError("Unsupported language.")
@@ -1397,21 +1044,12 @@ class Handler(SimpleHTTPRequestHandler):
             print(f"[API] Request failed: {type(error).__name__}: {error}", flush=True)
             return self.reply(502, {"success": False, "error": "The service could not complete this request. Please try again."})
 
-    def current_session_from_token(self, token):
-        token_hash = hashlib.sha256(token.encode("ascii")).hexdigest()
-        with auth_db() as db:
-            row = db.execute("""SELECT users.id, users.email, users.username, sessions.expires_at, sessions.csrf_hash
-                FROM sessions JOIN users ON users.id=sessions.user_id WHERE sessions.token_hash=?""", (token_hash,)).fetchone()
-        return ({**dict(row), "token": token} if row else None)
-
-    def reply(self, code, obj, cookie=None):
+    def reply(self, code, obj):
         body = json.dumps(obj).encode("utf-8")
         self.send_response(code)
         self.send_header("Content-Type", "application/json; charset=utf-8")
         self.send_header("Cache-Control", "no-store")
         self.send_header("Content-Length", str(len(body)))
-        if cookie:
-            self.set_session_cookie(cookie[0], cookie[1])
         self.end_headers()
         try:
             self.wfile.write(body)
@@ -1432,7 +1070,6 @@ class MrDocHTTPServer(ThreadingHTTPServer):
 
 if __name__ == "__main__":
     os.chdir(PUBLIC_ROOT)
-    init_auth_db()
     # Keep the health-data demo local by default. Set HOST=0.0.0.0 explicitly
     # when running behind a deployment platform or when LAN access is intended.
     host = os.environ.get("HOST", "127.0.0.1")

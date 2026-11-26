@@ -7,7 +7,14 @@
   .mda { position:fixed; right:16px; bottom:16px; z-index:1100000; color:#173a50; font:14px/1.45 system-ui,sans-serif; }
 
   .mda * { box-sizing:border-box; } .mda [hidden] { display:none!important; }
-  .mda-launcher { position:relative; display:flex; align-items:center; width:208px; height:59px; border:1px solid #b9ddec; border-radius:18px; padding:0 11px 0 12px; background:linear-gradient(135deg,#e7f7ff,#c3eafa); color:#174960; box-shadow:0 9px 28px rgba(21,76,103,.19); cursor:pointer; text-align:left; font:inherit; touch-action:none; user-select:none; -webkit-user-select:none; }
+  .mda-launcher { position:relative; display:flex; align-items:center; width:208px; height:59px; border:1px solid #b9ddec; border-radius:18px; padding:0 11px 0 44px; background:linear-gradient(135deg,#e7f7ff,#c3eafa); color:#174960; box-shadow:0 9px 28px rgba(21,76,103,.19); cursor:pointer; text-align:left; font:inherit; touch-action:none; user-select:none; -webkit-user-select:none; }
+  .mda.sleeping .mda-launcher { padding-left:12px; }
+  .mda-voice-btn { position:absolute; left:8px; bottom:12px; z-index:3; display:grid; place-items:center; width:32px; height:32px; padding:0; border:1px solid #a9d5ea; border-radius:50%; background:rgba(255,255,255,.92); color:#166c85; box-shadow:0 2px 8px rgba(21,76,103,.14); cursor:pointer; transition:transform .15s ease,background-color .15s ease,color .15s ease; }
+  .mda-voice-btn:hover { transform:scale(1.07); background:#fff; color:#0f766e; }
+  .mda-voice-btn svg, .mda-form-mic svg { width:15px; height:15px; display:block; }
+  .mda.sleeping .mda-voice-btn, .mda.mda-guiding .mda-voice-btn { display:none; }
+  .mda-form-mic { flex:none; display:grid; place-items:center; width:34px; height:34px; padding:0 !important; border:1px solid #cce3ed !important; border-radius:10px !important; background:#f2f9fc !important; color:#1c6682 !important; }
+  .mda-form-mic:hover { background:#e3f3fa !important; color:#0f766e !important; }
   .mda-launcher:hover { background:linear-gradient(135deg,#f1fbff,#bde5f8); } .mda-launcher:focus-visible,.mda button:focus-visible,.mda input:focus-visible { outline:3px solid #268ac0; outline-offset:2px; }
   .mda-title { font-size:13px; font-weight:750; line-height:1.25; } .mda-title small { display:block; color:#527789; font-size:11px; font-weight:500; }
   .mda-character { width:90px; height:131px; position:absolute; right:0; bottom:0; pointer-events:none; filter:drop-shadow(0 3px 3px rgba(26,66,86,.16)); transition:transform .6s ease,opacity .5s ease; }
@@ -37,21 +44,32 @@
   .mda-note { padding:0 12px 9px; color:#6e8997; font-size:10px; line-height:1.3; }
   
   body:has(.mda) .ob-orbit img { visibility:hidden; }
-  @media(max-width:600px) {  .mda-launcher { width:174px; height:52px; } .mda-character { width:78px;height:113px; } body.sidebar-persistent .mda-panel { width:min(340px,calc(100vw - 32px)); } .mda-panel { height:min(420px,calc(100dvh - 140px)); bottom:110px; } .mda-tip { bottom:110px; width:min(220px,calc(100vw - 32px)); } }
+  @media(max-width:600px) {  .mda-launcher { width:188px; height:52px; padding-left:40px; } .mda.sleeping .mda-launcher { width:174px; padding-left:12px; } .mda-voice-btn { left:6px; bottom:10px; width:29px; height:29px; } .mda-character { width:78px;height:113px; } body.sidebar-persistent .mda-panel { width:min(340px,calc(100vw - 32px)); } .mda-panel { height:min(420px,calc(100dvh - 140px)); bottom:110px; } .mda-tip { bottom:110px; width:min(220px,calc(100vw - 32px)); } }
   .mda.grabbed .mda-head-pose { transform:rotate(var(--head-angle,0deg)) translateY(-1px); }
   .mda.grabbed .mda-launcher { cursor:grabbing; }
+  .mda.mda-guiding .mda-tip { pointer-events:none; }
+  .mda.mda-guiding .mda-tip-close { display:none; }
+  .mda.mda-on-left .mda-tip { right:auto; left:0; }
+  .mda.mda-on-left .mda-tip:after { right:auto; left:35px; }
+  .mda-guide-meta { display:inline-block; margin-bottom:5px; padding:2px 8px; border-radius:999px; background:#e6f6fb; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#157a8c; white-space:nowrap; }
+  .mda.mda-speaking .mda-character { animation:mda-guide-talk .42s ease-in-out infinite alternate; }
+  @keyframes mda-guide-talk { from { transform:translateY(0); } to { transform:translateY(-3px); } }
   .mda-typing:after { content:'▍'; color:#4baddc; animation:mda-caret .65s steps(1) infinite; }
   @keyframes mda-caret { 50% {opacity:0;} }
-  @media print { .mda { display:none!important; } } @media(prefers-reduced-motion:reduce) { .mda-character { animation:none; } }
+  @media print { .mda { display:none!important; } } @media(prefers-reduced-motion:reduce) { .mda-character { animation:none!important; } }
   `;
   document.head.append(style);
+  const micSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>`;
   const root = document.createElement("aside"); root.className = "mda"; root.setAttribute("aria-label", "Mr.Doc assistant");
-  root.innerHTML = `<div class="mda-tip" hidden><button class="mda-tip-close" type="button" aria-label="Dismiss tip">×</button><strong></strong><span></span></div>
-    <section class="mda-panel" aria-label="Mr.Doc assistant chat" hidden><header class="mda-head"><div><strong>Mr.Doc assistant</strong><small>Here to help you find your way</small></div><button class="mda-close" type="button" aria-label="Close assistant">×</button></header><div class="mda-body" aria-live="polite" aria-relevant="additions"></div><div class="mda-actions" aria-label="Quick actions"></div><form class="mda-form"><input aria-label="Ask Mr.Doc" placeholder="Ask a question..." maxlength="2000" autocomplete="off"><button type="submit">Send</button></form><div class="mda-note">General guidance, not a diagnosis. Questions go to the configured AI provider.</div></section>
+  root.innerHTML = `<div class="mda-tip" hidden><button class="mda-tip-close" type="button" aria-label="Dismiss tip">×</button><div class="mda-guide-meta" hidden></div><strong></strong><span class="mda-tip-body"></span></div>
+    <section class="mda-panel" aria-label="Mr.Doc assistant chat" hidden><header class="mda-head"><div><strong>Mr.Doc assistant</strong><small>Here to help you find your way</small></div><button class="mda-close" type="button" aria-label="Close assistant">×</button></header><div class="mda-body" aria-live="polite" aria-relevant="additions"></div><div class="mda-actions" aria-label="Quick actions"></div><form class="mda-form"><input aria-label="Ask Mr.Doc" placeholder="Ask a question..." maxlength="2000" autocomplete="off"><button class="mda-form-mic" type="button" title="Voice chat with Mr.Doc" aria-label="Start voice chat">${micSvg}</button><button type="submit">Send</button></form><div class="mda-note">General guidance, not a diagnosis. Questions go to the configured AI provider.</div></section>
+    <button class="mda-voice-btn" type="button" title="Voice chat with Mr.Doc" aria-label="Start voice chat with Mr.Doc">${micSvg}</button>
     <button class="mda-launcher" type="button" aria-label="Open Mr.Doc assistant" aria-expanded="false"><span class="mda-title">Ask Mr.Doc<small>How can I help?</small></span><span class="mda-character" aria-hidden="true"><img class="mda-body-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"><img class="mda-head-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"></span></button>`;
   document.body.append(root);
-  const tip=root.querySelector('.mda-tip'), panel=root.querySelector('.mda-panel'), launcher=root.querySelector('.mda-launcher'), feed=root.querySelector('.mda-body'), actions=root.querySelector('.mda-actions'), form=root.querySelector('.mda-form'), input=form.querySelector('input'), send=form.querySelector('button');
-  let tipTimer, lastTip=0, pending=false, moved=false, dragging=false, resetTimer, frame, typeTimer;
+  const tip=root.querySelector('.mda-tip'), tipMeta=root.querySelector('.mda-guide-meta'), tipBody=root.querySelector('.mda-tip-body'), panel=root.querySelector('.mda-panel'), launcher=root.querySelector('.mda-launcher'), feed=root.querySelector('.mda-body'), actions=root.querySelector('.mda-actions'), form=root.querySelector('.mda-form'), input=form.querySelector('input'), send=form.querySelector('button[type="submit"]'), voiceBtn=root.querySelector('.mda-voice-btn'), formMic=root.querySelector('.mda-form-mic');
+  const openVoiceFromAssistant=()=>{ if(typeof window.MrDocStartVoiceChat!=='function') return; closePanel(); tip.hidden=true; window.MrDocStartVoiceChat(); };
+  if(landing){ voiceBtn.hidden=true; formMic.hidden=true; } else { voiceBtn.addEventListener('click',e=>{e.stopPropagation();openVoiceFromAssistant();}); formMic.addEventListener('click',openVoiceFromAssistant); }
+  let tipTimer, lastTip=0, pending=false, moved=false, dragging=false, resetTimer, frame, typeTimer, guiding=false;
   const character=root.querySelector('.mda-character');
   let wakeTimer;
   function sleepMode() { return screenKey==='video'||screenKey==='chat'; }
@@ -95,9 +113,10 @@
   };
   function currentPage() { return document.querySelector('.page-view.active')?.id.replace(/^view-/,'') || 'chat'; }
   function showTip(title, text, force=false) {
+    if (guiding) return;
     if ((hidden() && !force) || !panel.hidden || dragging || (!force && Date.now()-lastTip<8000)) return;
-    lastTip=Date.now(); tip.querySelector('span').textContent=''; tip.hidden=false;
-    clearTimeout(tipTimer); typeText(tip.querySelector('strong'),title,()=>typeText(tip.querySelector('span'),text,()=>{tipTimer=setTimeout(()=>{tip.hidden=true},8500);}));
+    lastTip=Date.now(); tipBody.textContent=''; tip.hidden=false;
+    clearTimeout(tipTimer); typeText(tip.querySelector('strong'),title,()=>typeText(tipBody,text,()=>{tipTimer=setTimeout(()=>{tip.hidden=true},8500);}));
   }
   function appendMessage(text, who='assistant') { const el=document.createElement('div'); el.className='mda-msg '+who; el.textContent=text; feed.append(el); feed.scrollTop=feed.scrollHeight; return el; }
   function addAction(label, handler) { const b=document.createElement('button'); b.type='button'; b.textContent=label; b.onclick=handler; actions.append(b); }
@@ -164,18 +183,96 @@
     finally { pending=false; send.disabled=false; feed.scrollTop=feed.scrollHeight; }
   });
   if (!landing) {
-    document.addEventListener('click',event=>{ const nav=event.target.closest('[data-page]'); if(!nav || root.contains(nav)) return; const guide=guides[nav.dataset.page]; if(guide) setTimeout(()=>showTip(...guide),350); });
+    document.addEventListener('click',event=>{ const nav=event.target.closest('[data-page]'); if(!nav || root.contains(nav) || guiding) return; const guide=guides[nav.dataset.page]; if(guide) setTimeout(()=>{ if(!guiding) showTip(...guide); },350); });
   }
   function syncScreen() {
+    if(guiding) return;
     const key=document.querySelector('.entry-video-screen')?'video':document.body.classList.contains('onboarding-active')?'setup':document.body.classList.contains('auth-active')?'auth':landing?'welcome':currentPage();
     if(key===screenKey) return; screenKey=key; cancelMotion(); root.style.removeProperty('left'); root.style.removeProperty('top'); root.style.removeProperty('right'); root.style.removeProperty('bottom');
     if(key==='video'||key==='chat') { tip.hidden=true; panel.hidden=true; launcher.setAttribute('aria-expanded','false'); clearTimeout(typeTimer); sleep(); return; }
     clearTimeout(wakeTimer); document.body.classList.remove('mda-home-wake'); root.classList.remove('sleeping'); root.querySelector('.mda-title').innerHTML='Ask Mr.Doc<small>How can I help?</small>'; launcher.setAttribute('aria-label','Open Mr.Doc assistant');
     const guide= key==='auth'?['Need a hand signing in?','Sign in is not connected yet. Continue as Guest to set up your profile.']:key==='setup'?['At your pace.','Share the details you know. You can skip optional fields or choose Do this later.']:key==='welcome'?['Hi, I’m Mr.Doc!','I’m here to help you explore. Tap me to ask a question, or drag me to move me.']:guides[key];
-    if(guide) setTimeout(()=>{if(screenKey===key)showTip(...guide,true)},600);
+    if(guide) setTimeout(()=>{if(screenKey===key && !guiding)showTip(...guide,true)},600);
   }
   const screenObserver=new MutationObserver(syncScreen);
   screenObserver.observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
   document.querySelectorAll('.page-view').forEach(view=>screenObserver.observe(view,{attributes:true,attributeFilter:['class']}));
   syncScreen();
+
+  window.MrDocAssistant = {
+    startGuideVisual({ text, stepLabel = "", hint = "", targetRect = null } = {}) {
+      guiding = true;
+      clearTimeout(wakeTimer);
+      clearTimeout(tipTimer);
+      cancelMotion();
+      panel.hidden = true;
+      launcher.setAttribute('aria-expanded', 'false');
+      document.body.classList.remove('mda-home-wake');
+      root.classList.add('mda-guiding');
+      root.classList.remove('sleeping');
+      root.querySelector('.mda-title').innerHTML = 'Mr.Doc<small>Guiding you</small>';
+
+      if (targetRect) {
+        const overlapsHome = targetRect.right > innerWidth - 260 && targetRect.bottom > innerHeight - 230;
+        const leftSide = root.classList.contains('mda-on-left');
+        if (overlapsHome && !leftSide) {
+          root.classList.add('mda-on-left');
+          const x = innerWidth >= 760 ? 96 : 16;
+          const y = innerHeight - root.offsetHeight - 16;
+          moveTo(x, y, true);
+        } else if (!overlapsHome && leftSide) {
+          root.classList.remove('mda-on-left');
+          goHome();
+        }
+        const charRect = character.getBoundingClientRect();
+        const cx = charRect.left + charRect.width / 2;
+        const tx = targetRect.left + targetRect.width / 2;
+        root.style.setProperty('--head-angle', `${Math.max(-7, Math.min(7, (tx - cx) * 0.015))}deg`);
+      }
+
+      tipMeta.hidden = !stepLabel;
+      tipMeta.textContent = stepLabel || '';
+      tip.querySelector('strong').textContent = '';
+      tipBody.textContent = '';
+      if (text) {
+        tip.hidden = false;
+        typeText(tipBody, text);
+      } else {
+        tip.hidden = true;
+      }
+    },
+    updateGuideMeta(stepLabel = "") {
+      if (!guiding) return;
+      tipMeta.hidden = !stepLabel;
+      tipMeta.textContent = stepLabel || '';
+    },
+    setGuideSpeaking(speaking) {
+      root.classList.toggle('mda-speaking', Boolean(speaking));
+    },
+    getGuideAnchor() {
+      const charRect = character.getBoundingClientRect();
+      const onLeft = root.classList.contains('mda-on-left');
+      return {
+        x: onLeft ? charRect.right - 8 : charRect.left + 8,
+        y: charRect.top + charRect.height * 0.45,
+      };
+    },
+    stopGuideVisual() {
+      if (!guiding) return;
+      guiding = false;
+      clearTimeout(typeTimer);
+      clearTimeout(tipTimer);
+      cancelMotion();
+      root.classList.remove('mda-guiding', 'mda-speaking', 'mda-on-left');
+      root.style.removeProperty('--head-angle');
+      tipMeta.hidden = true;
+      tip.hidden = true;
+      root.style.removeProperty('left');
+      root.style.removeProperty('top');
+      root.style.removeProperty('right');
+      root.style.removeProperty('bottom');
+      screenKey = '';
+      syncScreen();
+    },
+  };
 })();

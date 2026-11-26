@@ -8,3 +8,6 @@ Thumbs.db
 *.sqlite3
 *.sqlite3-*
 mrdoc-data.key
+.tts_cache/
+sarvam_samples/
+sarvam_test.wav

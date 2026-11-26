@@ -14,6 +14,7 @@
             ? "http://localhost:8000/api/chat"
             : "/api/chat",
         transcribeEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/transcribe" : "/api/transcribe",
+        ttsEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/tts" : "/api/tts",
         ocrEndpoint:
           window.location.protocol === "file:"
             ? "http://localhost:8000/api/analyze-record"
@@ -61,7 +62,7 @@
       async function askModel(prompt, signal) {
         return requestJson(
           CONFIG.endpoint,
-          { prompt, language: S.lang, voice },
+          { prompt, language: S.lang, voice, allowGuide: true },
           signal,
         );
       }
@@ -98,6 +99,7 @@
         look: { m: "look", h: "gaze", b: "b_down" },
         think: { m: "think", h: "gaze", b: "b_down" },
         speak: { m: "speak", h: "happy", b: "b_open" },
+        listen: { m: "look", h: "happy", b: "b_left" },
         puzzled: { m: "idle", h: "gaze", b: "b_down" },
         supportive: { m: "cheer", h: "say_a", b: "b_wide" },
         away: { m: "idle", f: "back" },
@@ -633,6 +635,20 @@
           };
           st();
           sg();
+        }
+        if (k === "listen") {
+          const gl = () => {
+            gestT = setTimeout(() => {
+              if (cur0 === "listen") {
+                showB("b_open");
+                gestT = setTimeout(() => {
+                  if (cur0 === "listen") showB("b_left");
+                  gl();
+                }, 1400);
+              } else gl();
+            }, 4500 + Math.random() * 2500);
+          };
+          gl();
         }
         if (k === "happy") {
           const g = () => {
@@ -1221,7 +1237,10 @@
           if (isCurrent) btn.setAttribute("aria-current", "page");
           else btn.removeAttribute("aria-current");
         });
-        requestAnimationFrame(syncDrawerNavPill);
+        requestAnimationFrame(() => {
+          syncDrawerNavPill();
+          guideEngine?.recalculate();
+        });
       }
 
       function renderDrawerChats() {
@@ -1303,7 +1322,7 @@
                 <div class="feature-form-grid appointment-fields"><label>Doctor or department<select name="clinician" id="appointment-clinician"><option value="">Select a specialty</option>${specialties.map((value) => `<option>${value}</option>`).join("")}</select><input name="customClinician" id="appointment-custom-clinician" maxlength="100" placeholder="Enter doctor or department" hidden></label><label>Hospital or clinic<input name="facility" maxlength="120" placeholder="Hospital or clinic name"></label></div>
                 <label>Upcoming tests<textarea name="tests" rows="2" maxlength="500" placeholder="Add tests only if they were listed by your care team"></textarea></label>
               </details>
-              <section class="question-generator"><div><h3>Doctor visit guide</h3><p>Generate relevant questions and key points to mention during your visit.</p></div><button class="btn-sm btn-sec" id="generate-appointment-questions" type="button">Generate guide</button></section>
+              <section class="question-generator"><div><h3>Doctor visit guide</h3><p>Generate relevant questions and key points to mention during your visit.</p></div><button class="btn-sm btn-sec" id="generate-appointment-questions" data-guide-id="btn-visit-questions" type="button">Generate guide</button></section>
               <div class="appointment-guide-overlay" id="appointment-guide-overlay" hidden><section class="appointment-guide-dialog" role="dialog" aria-modal="true" aria-labelledby="appointment-guide-title"><button class="appointment-guide-close" type="button" aria-label="Close visit guide">×</button><span class="body-check-eyebrow">VISIT GUIDE</span><h2 id="appointment-guide-title">Questions for your doctor</h2><p class="appointment-guide-context" id="appointment-guide-context"></p><div id="appointment-guide-content"></div><small>Use these as prompts. Your care team is the source for medical instructions.</small></section></div>
               <button class="btn-sm btn-pri" type="submit">Save appointment</button>
             </form>
@@ -2054,7 +2073,7 @@
     <!-- Upload Dropzone -->
     <div class="dropzone" id="records-dropzone">
       <span class="dropzone-copy"><b>Add a medical record</b><span class="note">PNG, JPEG, WebP or PDF · up to 10 MB</span></span>
-      <div class="upload-file-actions"><button class="btn-sm btn-pri" id="browse-record">Choose file</button><button class="btn-sm btn-sec" id="take-record" type="button">Take photo</button></div>
+      <div class="upload-file-actions"><button class="btn-sm btn-pri" id="browse-record" data-guide-id="btn-upload-record">Choose file</button><button class="btn-sm btn-sec" id="take-record" data-guide-id="btn-take-record" type="button">Take photo</button></div>
       <span id="upload-status" role="status"></span>
     </div>
 
@@ -2154,7 +2173,7 @@
             <div class="rec-title">${curR.title || curR.recordType}</div>
             <div class="rec-meta">${curR.facility || ""} • ${curR.doctorName || ""} • ${curR.date || ""}</div>
           </div>
-          <div class="record-actions"><button class="btn-listen-summary" id="btn-listen-summary" type="button" title="Listen to summary" aria-label="Listen to summary"><span class="mic-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="listen-label">Listen Summary</span></button><button class="btn-sm btn-sec" id="print-record">Print / PDF</button></div>
+          <div class="record-actions"><button class="btn-listen-summary" id="btn-listen-summary" type="button" title="Listen to summary" aria-label="Listen to summary"><span class="mic-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="listen-label">Listen Summary</span></button><button class="btn-sm btn-sec" id="print-record" data-guide-id="btn-download-record">Print / PDF</button></div>
         </div>
 
         <div class="rec-summary">
@@ -2877,7 +2896,7 @@
           `,
           ).join("")}
         </div>
-        <button type="button" class="form-btn" id="btn-save-prof">Save Profile</button>
+        <button type="button" class="form-btn" id="btn-save-prof" data-guide-id="btn-save-profile">Save Profile</button>
         </div>
       </section>
       ${profileToolsHtml()}
@@ -3024,7 +3043,7 @@
         <section class="mh-card"><h3 class="mh-h">ABHA health card <small>Optional</small></h3>
           <p class="note">Save details from your own card in this browser. Scanning reads the card; it does not sign into or verify your national health account.</p>
           <details class="profile-options"><summary>Add or scan card details</summary>
-            <button class="btn-sm btn-sec" type="button" id="scan-abha">Scan card photo</button>
+            <button class="btn-sm btn-sec" type="button" id="scan-abha" data-guide-id="btn-scan-abha">Scan card photo</button>
             <input type="file" id="abha-photo" accept="image/png,image/jpeg,image/webp" capture="environment" hidden>
             <p id="abha-scan-status" class="note" role="status"></p>
             <div class="mh-form"><div><label for="abha-number">14-digit ABHA number</label><input id="abha-number" type="text" inputmode="numeric" maxlength="17" placeholder="XX-XXXX-XXXX-XXXX" value="${esc(S.profile.abhaNumber || "")}"></div>
@@ -3032,7 +3051,7 @@
             <button class="btn-sm btn-pri" type="button" id="save-abha">Save card details</button>
           </details></section>
           <section class="mh-card"><h3 class="mh-h">Backup or transfer your records</h3><p class="note">Download your profile and medical records, or import a health file from your device. Files stay in this browser during import.</p>
-            <div class="profile-tool-actions"><button class="btn-sm btn-pri" id="download-health" type="button">Download health backup</button><button class="btn-sm btn-sec" id="import-health" type="button">Import health file</button></div>
+            <div class="profile-tool-actions"><button class="btn-sm btn-pri" id="download-health" data-guide-id="btn-download-health" type="button">Download health backup</button><button class="btn-sm btn-sec" id="import-health" data-guide-id="btn-import-health" type="button">Import health file</button></div>
             <input type="file" id="health-file" accept="application/json,.json" hidden>
             <p class="note">JSON · up to 5 MB. Bring records from another device without entering them again.</p>
             <details class="profile-options"><summary>Supported health files</summary><p class="note">Mr.Doc backups and supported FHIR R4 clinical bundles. External files must describe one patient. Lab values, medicine instructions, and conditions can be imported; unsupported entries are shown in the preview. Files are not validated for ABDM exchange.</p></details>
@@ -3640,14 +3659,37 @@
       }
 
       let curAudio = null,
+        curTtsAbort = null,
         speechActive = false,
         speechDone = null;
+      const ttsAudioCache = new Map();
       const speechLanguage = () =>
         ({ en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" })[S.lang];
+      async function fetchTtsAudio(text, signal) {
+        const clean = String(text || "").replace(/[*_`#>~]/g, "").replace(/\s+/g, " ").trim().slice(0, 1200);
+        if (!clean) return "";
+        const key = `${S.lang}::${clean}`;
+        if (ttsAudioCache.has(key)) return ttsAudioCache.get(key);
+        try {
+          const data = await requestJson(CONFIG.ttsEndpoint, { text: clean, language: S.lang }, signal);
+          const audio = data?.audio || "";
+          if (audio) {
+            if (ttsAudioCache.size >= 60) ttsAudioCache.delete(ttsAudioCache.keys().next().value);
+            ttsAudioCache.set(key, audio);
+          }
+          return audio;
+        } catch (_) {
+          return "";
+        }
+      }
       function updateSpeechUI() {
         $("#stop-speech").hidden = !speechActive;
       }
       function stopSpeech() {
+        if (curTtsAbort) {
+          curTtsAbort.abort();
+          curTtsAbort = null;
+        }
         if (curAudio) {
           curAudio.pause();
           curAudio.onended = curAudio.onerror = null;
@@ -3670,7 +3712,7 @@
           );
           return Promise.resolve();
         }
-        if (!audio && !("speechSynthesis" in window)) {
+        if (!audio && !text && !("speechSynthesis" in window)) {
           notify("Speech is unavailable in this browser.", true);
           return Promise.resolve();
         }
@@ -3689,6 +3731,10 @@
             finished = true;
             clearTimeout(timer);
             if (speechDone === finish) {
+              if (curTtsAbort) {
+                curTtsAbort.abort();
+                curTtsAbort = null;
+              }
               if (curAudio) {
                 curAudio.onended = curAudio.onerror = null;
                 curAudio.pause();
@@ -3704,21 +3750,29 @@
             resolve();
           }
           speechDone = finish;
-          if (audio) {
-            curAudio = new Audio("data:audio/wav;base64," + audio);
-            curAudio.onended = finish;
-            curAudio.onerror = () => {
+          const startPlayback = (resolvedAudio) => {
+            if (finished || speechDone !== finish) return;
+            if (resolvedAudio) {
+              curAudio = new Audio("data:audio/wav;base64," + resolvedAudio);
+              curAudio.onended = finish;
+              curAudio.onerror = () => {
+                finish();
+                notify("Audio could not be played.", true);
+              };
+              curAudio.play().catch(() => {
+                finish();
+                notify(
+                  "Audio could not start. You can still read the reply.",
+                  true,
+                );
+              });
+              return;
+            }
+            if (!("speechSynthesis" in window)) {
               finish();
-              notify("Audio could not be played.", true);
-            };
-            curAudio.play().catch(() => {
-              finish();
-              notify(
-                "Audio could not start. You can still read the reply.",
-                true,
-              );
-            });
-          } else {
+              notify("Speech is unavailable in this browser.", true);
+              return;
+            }
             const utterance = new SpeechSynthesisUtterance(text);
             utterance.lang = speechLanguage();
             utterance.rate = 1;
@@ -3735,6 +3789,18 @@
                 notify("Speech could not be played in this language.", true);
             };
             speechSynthesis.speak(utterance);
+          };
+          if (audio || !text) {
+            startPlayback(audio);
+          } else {
+            const abortCtrl = new AbortController();
+            curTtsAbort = abortCtrl;
+            fetchTtsAudio(text, abortCtrl.signal).then((fetchedAudio) => {
+              if (curTtsAbort === abortCtrl) curTtsAbort = null;
+              if (!finished && speechDone === finish) {
+                startPlayback(fetchedAudio);
+              }
+            });
           }
         });
       }
@@ -3761,6 +3827,34 @@
           return "Poor sleep is tough. Try a fixed bedtime, no screens for an hour before bed, and a cool dark room. Would you like more tips?";
         }
         return "I'm here with you. Could you tell me a bit more, like when it started and how strong it feels?";
+      }
+
+      let guideCloseVoiceOverlay = () => {};
+      const guideEngine = window.MrDocGuideEngine?.useGuide({
+        speak: (text) => speakText(text, "", true),
+        stopSpeech,
+        setExp,
+        notifyMissing: (message) => {
+          const chat = cur() || newChat();
+          chat.msgs.push({ role: "assistant", text: message });
+          save();
+          if (activePage === "chat") bubble("assistant", message);
+          else notify(message);
+          if (voice) speakText(message, "", true);
+        },
+        isVoiceOverlayOpen: () => Boolean($("#voice-recording-overlay") && !$("#voice-recording-overlay").hidden),
+        closeVoiceOverlay: () => guideCloseVoiceOverlay(),
+        isDrawerOpenForSidebarTarget: () =>
+          document.body.classList.contains("sidebar-persistent")
+            ? window.innerWidth >= 640 || document.body.classList.contains("sidebar-expanded")
+            : Boolean($("#drawer")?.classList.contains("open")),
+      });
+      if (guideEngine) {
+        window.MrDocGuide = guideEngine;
+        const initialGuide = new URLSearchParams(location.search).get("guide");
+        if (initialGuide && window.MrDocGuides?.GUIDES?.[initialGuide]) {
+          setTimeout(() => guideEngine.startGuide(initialGuide), 350);
+        }
       }
 
       let pendingChat = null;
@@ -3817,6 +3911,9 @@
           window.MrDocStage?.greet();
           setChatBusy(false);
           pendingChat = null;
+          if (options.fromVoiceOverlay) {
+            return { reply: greeting, audio: "", fixedVoice: true };
+          }
           if (voice) speakText(greeting);
           else setExp("happy");
           return;
@@ -3846,9 +3943,9 @@
           if (
             pendingChat !== request ||
             S.active !== chat.id ||
-            activePage !== "chat"
+            (activePage !== "chat" && !options.fromVoiceOverlay)
           )
-            return;
+            return null;
           const reply = stringValue(result.text)
             .replace(/^(?:Mr\.?\s*Doc|Dr\.\s*Carely|Carely)\s*:\s*/i, "")
             .trim();
@@ -3856,21 +3953,40 @@
             throw new Error(
               "The service returned an empty reply. Please try again.",
             );
+          const guideId =
+            typeof result.guideId === "string" &&
+            window.MrDocGuides?.GUIDES?.[result.guideId]
+              ? result.guideId
+              : "";
           chat.msgs.push({ role: "assistant", text: reply });
           save();
           bubble("assistant", reply);
           setChatBusy(false);
-          if (voice) speakText(reply, result.audio || "", !result.fixedVoice);
-          else setExp("supportive", 1600);
+          if (options.fromVoiceOverlay) {
+            return {
+              reply,
+              audio: result.audio || "",
+              fixedVoice: !result.fixedVoice,
+              guideId,
+            };
+          }
+          if (guideId && guideEngine) {
+            guideEngine.startGuide(guideId);
+          } else if (voice) {
+            speakText(reply, result.audio || "", !result.fixedVoice);
+          } else {
+            setExp("supportive", 1600);
+          }
         } catch (error) {
           if (!request.controller.signal.aborted && pendingChat === request) {
             bubble("assistant", "Your question is saved in this chat, but I couldn't get a response just now.");
           }
+          if (options.fromVoiceOverlay) throw error;
         } finally {
           if (pendingChat === request) {
             pendingChat = null;
             setChatBusy(false);
-            if (!speechActive) setExp("happy");
+            if (!speechActive && !document.body.classList.contains("voice-active")) setExp("happy");
           }
         }
       }
@@ -4170,152 +4286,766 @@
       $("#upload-retry-dismiss").onclick = () => { $("#upload-retry-banner").hidden = true; lastUploadFile = null; lastUploadFamilyMemberId = ""; };
 
 
-      // Record in the browser and transcribe through the configured Mr.Doc backend.
+      // Full-screen voice chat overlay with live edge ring, voice-to-voice prompts, and synced Mr.Doc poses.
       const micBtn = $("#mic");
-      if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      if (!navigator.mediaDevices?.getUserMedia) {
         micBtn.style.display = "none";
       } else {
-        let recorder = null;
-        let recordingStream = null;
-        let audioChunks = [];
-        let isRecording = false;
-        let discardRecording = false;
-        let transcriptionController = null;
+        const VOICE_COPY = {
+          en: {
+            greeting: "Hi, how are you feeling today?",
+            listening: "I'm listening…",
+            listeningSpeech: "I'm listening",
+            hearing: "Hearing you… keep going",
+            hearingBadge: "Hearing your voice",
+            listeningBadge: "Listening",
+            capturedBadge: "Voice captured",
+            transcribing: "Understanding what you said…",
+            thinkingBadge: "Thinking",
+            speakingBadge: "Mr.Doc",
+            retryBadge: "Ready again",
+            hintQuiet: "Speak normally — I'll start as soon as I hear you",
+            hintHearing: "Pause for 1 second when done, or tap Send below",
+            retry: "I didn't hear you clearly, can you repeat",
+            noWordsRetry: "I heard sound, but no clear words — could you repeat?",
+            serviceErrRetry: "Voice recognition had a hiccup — try speaking again or type your message.",
+            thinking: "Thinking…",
+            errorReply: "Sorry, I couldn't get a response just now. Could you repeat that?",
+          },
+          hi: {
+            greeting: "नमस्ते, आज आप कैसा महसूस कर रहे हैं?",
+            listening: "मैं सुन रहा हूँ…",
+            listeningSpeech: "मैं सुन रहा हूँ",
+            hearing: "आपकी आवाज़ आ रही है… बोलते रहें",
+            hearingBadge: "आवाज़ सुन रहे हैं",
+            listeningBadge: "सुन रहा हूँ",
+            capturedBadge: "आवाज़ रिकॉर्ड हुई",
+            transcribing: "आपकी बात समझ रहे हैं…",
+            thinkingBadge: "सोच रहा हूँ",
+            speakingBadge: "Mr.Doc",
+            retryBadge: "फिर से तैयार",
+            hintQuiet: "सामान्य आवाज़ में बोलें — मैं सुनने के लिए तैयार हूँ",
+            hintHearing: "रुकने पर अपने-आप भेजेगा या नीचे Send दबाएं",
+            retry: "मैं आपको स्पष्ट रूप से नहीं सुन पाया, क्या आप दोहरा सकते हैं",
+            noWordsRetry: "आवाज़ आई, पर शब्द साफ़ नहीं थे — कृपया दोहराएं",
+            serviceErrRetry: "आवाज़ समझने में समस्या हुई — फिर बोलें या टाइप करें।",
+            thinking: "सोच रहा हूँ…",
+            errorReply: "माफ़ कीजिए, अभी जवाब नहीं मिल पाया। क्या आप फिर से बोल सकते हैं?",
+          },
+          te: {
+            greeting: "నమస్కారం, ఈరోజు మీకు ఎలా అనిపిస్తోంది?",
+            listening: "నేను వింటున్నాను…",
+            listeningSpeech: "నేను వింటున్నాను",
+            hearing: "మీ మాట వినిపిస్తోంది… కొనసాగించండి",
+            hearingBadge: "మీ గొంతు వినిపిస్తోంది",
+            listeningBadge: "వింటున్నాను",
+            capturedBadge: "మాట రికార్డయింది",
+            transcribing: "మీరు చెప్పింది అర్థం చేసుకుంటున్నాను…",
+            thinkingBadge: "ఆలోచిస్తున్నాను",
+            speakingBadge: "Mr.Doc",
+            retryBadge: "మళ్లీ సిద్ధం",
+            hintQuiet: "సాధారణంగా మాట్లాడండి — నేను వినడానికి సిద్ధంగా ఉన్నాను",
+            hintHearing: "పూర్తయ్యాక ఆగండి లేదా క్రింద Send నొక్కండి",
+            retry: "మీరు చెప్పింది స్పష్టంగా వినిపించలేదు, మళ్లీ చెప్పగలరా",
+            noWordsRetry: "శబ్దం వినిపించింది కానీ మాటలు స్పష్టంగా లేవు — మళ్లీ చెప్పండి",
+            serviceErrRetry: "వాయిస్ సర్వీస్‌లో సమస్య వచ్చింది — మళ్లీ చెప్పండి లేదా టైప్ చేయండి.",
+            thinking: "ఆలోచిస్తున్నాను…",
+            errorReply: "క్షమించండి, ఇప్పుడు సమాధానం రాలేదు. దయచేసి మళ్లీ చెప్పండి.",
+          },
+          ta: {
+            greeting: "வணக்கம், இன்று நீங்கள் எப்படி உணர்கிறீர்கள்?",
+            listening: "நான் கேட்கிறேன்…",
+            listeningSpeech: "நான் கேட்கிறேன்",
+            hearing: "உங்கள் குரல் கேட்கிறது… தொடருங்கள்",
+            hearingBadge: "குரல் கேட்கிறது",
+            listeningBadge: "கேட்கிறேன்",
+            capturedBadge: "குரல் பதிவானது",
+            transcribing: "நீங்கள் சொன்னதை புரிந்துகொள்கிறேன்…",
+            thinkingBadge: "யோசிக்கிறேன்",
+            speakingBadge: "Mr.Doc",
+            retryBadge: "மீண்டும் தயார்",
+            hintQuiet: "இயல்பாகப் பேசுங்கள் — உடனே கேட்டுக்கொள்வேன்",
+            hintHearing: "முடித்ததும் சிறிது நிறுத்துங்கள் அல்லது Send தட்டவும்",
+            retry: "உங்கள் குரல் தெளிவாகக் கேட்கவில்லை, மீண்டும் சொல்ல முடியுமா",
+            noWordsRetry: "சத்தம் கேட்டது, ஆனால் வார்த்தைகள் தெளிவாக இல்லை — மீண்டும் சொல்லவும்",
+            serviceErrRetry: "குரல் சேவையில் சிக்கல் — மீண்டும் பேசவும் அல்லது தட்டச்சு செய்யவும்.",
+            thinking: "யோசிக்கிறேன்…",
+            errorReply: "மன்னிக்கவும், இப்போது பதில் கிடைக்கவில்லை. மீண்டும் சொல்லுங்கள்.",
+          },
+        };
+        const voiceCopy = () => VOICE_COPY[S.lang] || VOICE_COPY.en;
+        const VOICE_SILENCE_MS = 7000;
         const voiceOverlay = $("#voice-recording-overlay");
-        const voiceDialog = voiceOverlay.querySelector(".voice-recording-dialog");
-        const voiceStatus = $("#voice-recording-status");
-        const voiceHint = $("#voice-recording-hint");
-        const voiceFinish = $("#voice-recording-finish");
-        const openVoiceDialog = () => { voiceOverlay.hidden = false; $("#voice-recording-cancel").focus(); };
-        const closeVoiceDialog = () => { voiceOverlay.hidden = true; voiceDialog.classList.remove("is-transcribing"); voiceFinish.disabled = false; };
-        const resetMic = () => {
-          micBtn.classList.remove("on");
-          micBtn.setAttribute("aria-pressed", "false");
-          if (!busy) setExp("happy");
-        };
-        const stopRecording = () => {
-          if (!isRecording || !recorder) return;
-          isRecording = false;
-          voiceDialog.classList.add("is-transcribing");
-          voiceStatus.textContent = "Transcribing your voice…";
-          voiceHint.textContent = "Your recording will be sent as a message when transcription is ready.";
-          voiceFinish.disabled = true;
-          voiceFinish.textContent = "Transcribing…";
-          micBtn.title = "Transcribing your recording";
-          micBtn.setAttribute("aria-label", "Transcribing your recording");
-          if (recorder.state !== "inactive") recorder.stop();
-        };
-        const cancelVoiceRecording = () => {
-          discardRecording = true;
-          if (transcriptionController) transcriptionController.abort();
-          if (recorder?.state && recorder.state !== "inactive") {
-            isRecording = false;
-            recorder.stop();
-          } else {
-            discardRecording = false;
-            recordingStream?.getTracks().forEach((track) => track.stop());
-            recordingStream = null;
+        const voiceCloseBtn = $("#voice-recording-cancel");
+        const voiceStatusEl = $("#voice-recording-status");
+        const voiceBadgeEl = $("#voice-recording-badge");
+        const voiceHeardEl = $("#voice-recording-heard");
+        const voiceHintEl = $("#voice-recording-hint");
+        const voiceDoneBtn = $("#voice-recording-done");
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+
+        let voiceSession = null;
+
+        const stripForSpeech = (text) =>
+          String(text || "")
+            .replace(/[*_`#>~]/g, "")
+            .replace(/^\s*[-•]\s+/gm, "")
+            .replace(/\s+/g, " ")
+            .trim();
+
+        const splitSpeechChunks = (text) => {
+          const clean = stripForSpeech(text);
+          if (!clean) return [];
+          const sentences = clean.match(/[^.!?।]+[.!?।]*\s*/g) || [clean];
+          const chunks = [];
+          let buf = "";
+          for (const raw of sentences) {
+            const part = raw.trim();
+            if (!part) continue;
+            if (buf && (buf.length + part.length + 1) > 165) {
+              chunks.push(buf);
+              buf = part;
+            } else {
+              buf = buf ? `${buf} ${part}` : part;
+            }
           }
-          closeVoiceDialog();
-          resetMic();
+          if (buf) chunks.push(buf);
+          return chunks.length ? chunks : [clean];
         };
-        $("#voice-recording-cancel").onclick = cancelVoiceRecording;
-        voiceFinish.onclick = stopRecording;
-        voiceOverlay.onclick = (event) => { if (event.target === voiceOverlay) cancelVoiceRecording(); };
-        document.addEventListener("keydown", (event) => {
-          if (event.key === "Escape" && !voiceOverlay.hidden) cancelVoiceRecording();
-        });
-        micBtn.title = "Tap to record; tap again to transcribe and send";
-        micBtn.onclick = async () => {
-          if (isRecording) {
-            stopRecording();
+
+        const setVoiceStatusText = (message, { user = false } = {}) => {
+          voiceStatusEl.classList.toggle("is-user", Boolean(user));
+          if (!message) {
+            voiceStatusEl.hidden = true;
+            voiceStatusEl.textContent = "";
             return;
           }
-          try {
-            if (busy) return;
-            stopSpeech();
-            recordingStream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          if (voiceStatusEl.textContent !== message || voiceStatusEl.hidden) {
+            voiceStatusEl.textContent = message;
+            voiceStatusEl.hidden = false;
+            voiceStatusEl.style.animation = "none";
+            void voiceStatusEl.offsetWidth;
+            voiceStatusEl.style.animation = "";
+          }
+        };
+
+        const setVoiceHeard = (transcript) => {
+          if (!voiceHeardEl) return;
+          const clean = String(transcript || "").trim();
+          if (!clean) {
+            voiceHeardEl.hidden = true;
+            voiceHeardEl.textContent = "";
+            return;
+          }
+          voiceHeardEl.textContent = `You said: “${clean}”`;
+          voiceHeardEl.hidden = false;
+        };
+
+        const syncVoiceChrome = (state, hearing = false) => {
+          const copy = voiceCopy();
+          if (voiceBadgeEl) {
+            if (state === "transcribing") voiceBadgeEl.textContent = copy.capturedBadge;
+            else if (state === "thinking") voiceBadgeEl.textContent = copy.thinkingBadge;
+            else if (state === "speaking") voiceBadgeEl.textContent = copy.speakingBadge;
+            else voiceBadgeEl.textContent = hearing ? copy.hearingBadge : copy.listeningBadge;
+          }
+          if (voiceHintEl) {
+            if (state === "listening" || state === "retry") {
+              voiceHintEl.textContent = hearing ? copy.hintHearing : copy.hintQuiet;
+              voiceHintEl.hidden = false;
+            } else {
+              voiceHintEl.hidden = true;
+              voiceHintEl.textContent = "";
+            }
+          }
+          if (voiceDoneBtn) {
+            voiceDoneBtn.hidden = !((state === "listening" || state === "retry") && hearing);
+          }
+        };
+
+        const setVoiceState = (session, nextState, statusText) => {
+          lastAct = Date.now();
+          session.current = nextState;
+          voiceOverlay.dataset.state = nextState;
+          syncVoiceChrome(nextState, Boolean(session.vadSpeaking));
+          if (statusText !== undefined) setVoiceStatusText(statusText);
+          if (nextState === "thinking" || nextState === "transcribing") setExp("think");
+          else if (nextState === "speaking") setExp("speak");
+          else setExp("listen");
+          if (activePage !== "chat") {
+            window.MrDocAssistant?.setGuideSpeaking?.(nextState === "speaking");
+          }
+        };
+
+        const stopCapture = (session) => {
+          clearTimeout(session.silenceTimer);
+          clearTimeout(session.restartTimer);
+          clearTimeout(session.vadSilenceTimer);
+          clearTimeout(session.vadMaxTimer);
+          session.vadActive = false;
+          session.vadSpeaking = false;
+          session.vadHighFrames = 0;
+          session.vadSpeechFrames = 0;
+          session.vadPeakRms = 0;
+          session.vadFinishTurn = null;
+          voiceOverlay.dataset.hearing = "false";
+          if (voiceDoneBtn) voiceDoneBtn.hidden = true;
+          if (session.rec) {
+            const rec = session.rec;
+            session.rec = null;
+            rec.onresult = rec.onerror = rec.onend = null;
+            try { rec.abort(); } catch (_) {}
+          }
+          if (session.vadRecorder) {
+            const mr = session.vadRecorder;
+            session.vadRecorder = null;
+            mr.ondataavailable = mr.onstop = mr.onerror = null;
+            if (mr.state !== "inactive") {
+              try { mr.stop(); } catch (_) {}
+            }
+          }
+        };
+
+        const closeVoiceOverlay = () => {
+          if (!voiceSession) return;
+          const session = voiceSession;
+          voiceSession = null;
+          session.alive = false;
+          stopCapture(session);
+          clearTimeout(session.speakSafetyTimer);
+          clearTimeout(session.captionTimer);
+          cancelAnimationFrame(session.raf);
+          if (session.ttsAbort) {
+            session.ttsAbort.abort();
+            session.ttsAbort = null;
+          }
+          if (session.audioEl) {
+            session.audioEl.onended = session.audioEl.onerror = null;
+            session.audioEl.pause();
+            session.audioEl = null;
+          }
+          if ("speechSynthesis" in window) window.speechSynthesis.cancel();
+          window._voUtt = null;
+          session.stream?.getTracks().forEach((t) => t.stop());
+          session.ctx?.close().catch(() => {});
+          cancelPendingChat();
+          document.body.classList.remove("voice-active");
+          voiceOverlay.hidden = true;
+          voiceOverlay.removeAttribute("data-state");
+          voiceOverlay.dataset.hearing = "false";
+          voiceOverlay.style.setProperty("--level", "0");
+          setVoiceHeard("");
+          setVoiceStatusText("");
+          if (voiceHintEl) voiceHintEl.hidden = true;
+          if (voiceDoneBtn) voiceDoneBtn.hidden = true;
+          micBtn.classList.remove("on");
+          micBtn.setAttribute("aria-pressed", "false");
+          setExp("happy");
+          if (!guideEngine?.isActive()) window.MrDocAssistant?.stopGuideVisual?.();
+          if (activePage === "chat") micBtn.focus();
+        };
+        guideCloseVoiceOverlay = closeVoiceOverlay;
+        window.MrDocStartVoiceChat = () => {
+          if (!voiceSession) micBtn.click();
+        };
+
+        voiceCloseBtn.onclick = closeVoiceOverlay;
+        if (voiceDoneBtn) {
+          voiceDoneBtn.onclick = () => {
+            if (voiceSession?.alive && voiceSession.vadActive && voiceSession.vadSpeaking) {
+              voiceSession.vadFinishTurn?.();
+            }
+          };
+        }
+        document.addEventListener("keydown", (event) => {
+          if (event.key === "Escape" && !voiceOverlay.hidden) {
+            event.preventDefault();
+            closeVoiceOverlay();
+          }
+        });
+
+        micBtn.title = "Start voice chat with Mr.Doc";
+        micBtn.onclick = async () => {
+          if (voiceSession) {
+            closeVoiceOverlay();
+            return;
+          }
+          if (busy) return;
+          stopSpeech();
+
+          const session = {
+            alive: true,
+            current: "listening",
+            rec: null,
+            vadRecorder: null,
+            vadActive: false,
+            vadSpeaking: false,
+            vadHighFrames: 0,
+            vadSpeechFrames: 0,
+            vadPeakRms: 0,
+            vadStartAt: 0,
+            vadFinishTurn: null,
+            forceBrowserSR: !window.MediaRecorder,
+            stream: null,
+            ctx: null,
+            analyser: null,
+            raf: 0,
+            silenceTimer: 0,
+            restartTimer: 0,
+            vadSilenceTimer: 0,
+            vadMaxTimer: 0,
+            speakSafetyTimer: 0,
+            captionTimer: 0,
+            audioEl: null,
+          };
+          voiceSession = session;
+
+          // 1) Mic volume -> --level (0..1) + --vo-angle motion every frame + adaptive VAD
+          const startMeter = async () => {
+            try {
+              session.stream = await navigator.mediaDevices.getUserMedia({
+                audio: {
+                  echoCancellation: true,
+                  noiseSuppression: true,
+                  autoGainControl: true,
+                },
+              });
+            } catch (constraintErr) {
+              if (constraintErr?.name === "OverconstrainedError") {
+                session.stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+              } else {
+                throw constraintErr;
+              }
+            }
+            if (!session.alive) {
+              session.stream.getTracks().forEach((t) => t.stop());
+              return false;
+            }
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (AudioCtx) {
+              session.ctx = new AudioCtx();
+              session.ctx.resume?.().catch(() => {});
+              session.analyser = session.ctx.createAnalyser();
+              session.analyser.fftSize = 512;
+              session.ctx.createMediaStreamSource(session.stream).connect(session.analyser);
+            }
+            const buf = session.analyser ? new Uint8Array(session.analyser.fftSize) : null;
+            let smooth = 0;
+            let angle = 0;
+            let lastT = 0;
+            let noiseFloor = 0.012;
+            const tick = (t) => {
+              if (!session.alive) return;
+              const dt = lastT ? Math.min(0.05, (t - lastT) / 1000) : 0.016;
+              lastT = t;
+              let target = 0;
+              if (session.current === "listening" || session.current === "retry") {
+                let rawRms = 0;
+                if (session.analyser && buf) {
+                  session.analyser.getByteTimeDomainData(buf);
+                  let sum = 0;
+                  for (const v of buf) sum += ((v - 128) / 128) ** 2;
+                  rawRms = Math.sqrt(sum / buf.length);
+                }
+                const threshold = Math.max(0.018, noiseFloor * 2.4);
+                if (session.vadActive) {
+                  if (!session.vadStartAt) session.vadStartAt = t;
+                  const elapsed = Math.max(0, t - session.vadStartAt);
+                  if (!session.vadSpeaking && elapsed < 200) {
+                    noiseFloor = Math.max(0.004, Math.min(0.06, noiseFloor * 0.8 + rawRms * 0.2));
+                  } else if (!session.vadSpeaking) {
+                    noiseFloor = Math.max(0.004, Math.min(0.06, noiseFloor * 0.985 + Math.min(rawRms, noiseFloor * 1.4) * 0.015));
+                  }
+                  if (elapsed >= 180 && rawRms > threshold) {
+                    session.vadHighFrames += 1;
+                    session.vadSpeechFrames += 1;
+                    session.vadPeakRms = Math.max(session.vadPeakRms, rawRms);
+                    if (!session.vadSpeaking && session.vadHighFrames >= 4) {
+                      session.vadSpeaking = true;
+                      clearTimeout(session.silenceTimer);
+                      syncVoiceChrome(session.current, true);
+                      setVoiceStatusText(voiceCopy().hearing, { user: true });
+                    }
+                    if (session.vadSpeaking) {
+                      clearTimeout(session.vadSilenceTimer);
+                      session.vadSilenceTimer = setTimeout(() => {
+                        if (session.alive && session.vadActive && session.vadSpeaking) {
+                          session.vadFinishTurn?.();
+                        }
+                      }, 950);
+                    }
+                  } else {
+                    session.vadHighFrames = 0;
+                  }
+                }
+                const above = Math.max(0, rawRms - noiseFloor * 1.15);
+                target = Math.min(1, above * 12);
+                const hearingNow = rawRms > Math.max(0.016, noiseFloor * 2.0) || smooth > 0.12;
+                voiceOverlay.dataset.hearing = hearingNow ? "true" : "false";
+              } else if (session.current === "speaking") {
+                voiceOverlay.dataset.hearing = "false";
+                target = 0.42 + 0.24 * Math.sin(t / 170);
+              } else {
+                voiceOverlay.dataset.hearing = "false";
+                target = 0.22;
+              }
+              smooth += (target - smooth) * 0.22;
+              let speed = 8; // calm silent motion when waiting without speech
+              if (session.current === "thinking" || session.current === "transcribing") speed = 190;
+              else if (session.current === "speaking") speed = 80;
+              else if (smooth > 0.12) speed = 28 + smooth * 230;
+              angle = (angle + speed * dt) % 360;
+              voiceOverlay.style.setProperty("--level", smooth.toFixed(3));
+              voiceOverlay.style.setProperty("--vo-angle", `${angle.toFixed(1)}deg`);
+              session.raf = requestAnimationFrame(tick);
+            };
+            session.raf = requestAnimationFrame(tick);
+            return true;
+          };
+
+          // 2) Speak text aloud (showing synced text on screen) and return a Promise
+          const speakUtterance = (spokenText) =>
+            new Promise((resolve) => {
+              const clean = stripForSpeech(spokenText);
+              if (!session.alive || !clean || !("speechSynthesis" in window)) {
+                resolve();
+                return;
+              }
+              window.speechSynthesis.cancel();
+              const u = new SpeechSynthesisUtterance(clean);
+              u.lang = speechLanguage();
+              u.rate = 1;
+              const matchingVoice = window.speechSynthesis
+                .getVoices()
+                .find((v) => v.lang.toLowerCase().startsWith(S.lang));
+              if (matchingVoice) u.voice = matchingVoice;
+              window._voUtt = u;
+              let finished = false;
+              const finishOnce = () => {
+                if (finished) return;
+                finished = true;
+                clearTimeout(session.speakSafetyTimer);
+                window._voUtt = null;
+                resolve();
+              };
+              session.speakSafetyTimer = setTimeout(
+                finishOnce,
+                Math.min(45000, Math.max(7000, clean.length * 140)),
+              );
+              u.onend = finishOnce;
+              u.onerror = finishOnce;
+              setTimeout(() => {
+                if (!session.alive || finished) return finishOnce();
+                try {
+                  window.speechSynthesis.speak(u);
+                } catch (_) {
+                  finishOnce();
+                }
+              }, 35);
+            });
+
+          const speak = async (payload, options = {}) => {
+            if (!session.alive) return;
+            stopCapture(session);
+            const text = typeof payload === "string" ? payload : payload?.reply || "";
+            let audio = typeof payload === "object" ? payload?.audio || "" : "";
+            const displayOverride = options.displayText || "";
+            const chunks = splitSpeechChunks(text);
+            if (!chunks.length && !audio) return;
+
+            setVoiceState(session, "speaking", displayOverride || chunks[0] || "");
+
+            if (!audio && text) {
+              const ttsCtrl = new AbortController();
+              session.ttsAbort = ttsCtrl;
+              audio = await fetchTtsAudio(text, ttsCtrl.signal);
+              if (session.ttsAbort === ttsCtrl) session.ttsAbort = null;
+              if (!session.alive) return;
+            }
+
+            if (audio) {
+              await new Promise((resolve) => {
+                const el = new Audio("data:audio/wav;base64," + audio);
+                session.audioEl = el;
+                let idx = 0;
+                const scheduleCaptions = () => {
+                  if (!session.alive || chunks.length <= 1 || displayOverride) return;
+                  const totalMs = Number.isFinite(el.duration) && el.duration > 0
+                    ? el.duration * 1000
+                    : Math.max(2500, stripForSpeech(text).length * 65);
+                  const stepMs = Math.max(1800, totalMs / chunks.length);
+                  const advance = () => {
+                    if (!session.alive || session.audioEl !== el) return;
+                    idx += 1;
+                    if (idx < chunks.length) {
+                      setVoiceStatusText(chunks[idx]);
+                      session.captionTimer = setTimeout(advance, stepMs);
+                    }
+                  };
+                  session.captionTimer = setTimeout(advance, stepMs);
+                };
+                const finishAudio = async (fallbackToBrowser) => {
+                  clearTimeout(session.captionTimer);
+                  el.onended = el.onerror = el.onloadedmetadata = null;
+                  session.audioEl = null;
+                  if (fallbackToBrowser && session.alive) {
+                    for (const chunk of chunks) {
+                      if (!session.alive) break;
+                      setVoiceStatusText(displayOverride || chunk);
+                      await speakUtterance(chunk);
+                    }
+                  }
+                  resolve();
+                };
+                el.onloadedmetadata = scheduleCaptions;
+                el.onended = () => finishAudio(false);
+                el.onerror = () => finishAudio(true);
+                el.play().then(scheduleCaptions).catch(() => finishAudio(true));
+              });
+              return;
+            }
+
+            for (const chunk of chunks) {
+              if (!session.alive) break;
+              setVoiceStatusText(displayOverride || chunk);
+              await speakUtterance(chunk);
+            }
+          };
+
+          const handleTranscript = async (transcript) => {
+            if (!session.alive || !transcript) return;
+            stopCapture(session);
+            setVoiceHeard(transcript);
+            setVoiceState(session, "thinking", voiceCopy().thinking);
+            try {
+              const result = await send(transcript, { fromVoiceOverlay: true });
+              if (!session.alive) return;
+              if (result?.guideId && guideEngine) {
+                guideEngine.startGuide(result.guideId);
+                return;
+              }
+              if (result) {
+                setVoiceHeard("");
+                await speak(result);
+              }
+            } catch (_) {
+              if (!session.alive) return;
+              setVoiceHeard("");
+              await speak(voiceCopy().errorReply);
+            }
+            if (!session.alive) return;
+            setVoiceHeard("");
+            await speak(voiceCopy().listeningSpeech, { displayText: voiceCopy().listening });
+            if (session.alive) listen();
+          };
+
+          // 3) Listen using adaptive VAD + MediaRecorder -> /api/transcribe (with SpeechRecognition fallback)
+          const listenWithBrowserSR = ({ keepStatus = false } = {}) => {
+            if (!session.alive) return;
+            stopCapture(session);
+            if (!SR) {
+              setVoiceState(session, "listening", "Voice transcription needs a Gemini API key or Chrome/Edge.");
+              return;
+            }
+            setVoiceState(session, "listening", keepStatus ? undefined : voiceCopy().listening);
+            let heard = false;
+            let fatalError = false;
+
+            const scheduleSilencePrompt = () => {
+              clearTimeout(session.silenceTimer);
+              session.silenceTimer = setTimeout(async () => {
+                if (heard || !session.alive) return;
+                heard = true;
+                stopCapture(session);
+                await speak(voiceCopy().retry);
+                if (session.alive) listen({ keepStatus: true });
+              }, VOICE_SILENCE_MS);
+            };
+            scheduleSilencePrompt();
+
+            const startRec = () => {
+              if (!session.alive || heard || fatalError) return;
+              const rec = new SR();
+              session.rec = rec;
+              rec.lang = speechLanguage();
+              rec.interimResults = true;
+              rec.maxAlternatives = 1;
+              rec.onresult = (e) => {
+                if (!session.alive || heard) return;
+                let finalText = "";
+                let interimText = "";
+                for (let i = e.resultIndex; i < e.results.length; i += 1) {
+                  const text = e.results[i][0]?.transcript || "";
+                  if (e.results[i].isFinal) finalText += text;
+                  else interimText += text;
+                }
+                const live = (finalText || interimText).trim();
+                if (live) {
+                  scheduleSilencePrompt();
+                  setVoiceStatusText(`“${live}”`, { user: true });
+                }
+                if (finalText.trim()) {
+                  heard = true;
+                  handleTranscript(finalText.trim());
+                }
+              };
+              rec.onerror = (event) => {
+                const err = event?.error;
+                if (err === "not-allowed" || err === "service-not-allowed" || err === "audio-capture") {
+                  fatalError = true;
+                  clearTimeout(session.silenceTimer);
+                  setVoiceStatusText("Microphone permission is needed for voice chat.");
+                }
+              };
+              rec.onend = () => {
+                if (session.alive && !heard && !fatalError) {
+                  session.restartTimer = setTimeout(startRec, 150);
+                }
+              };
+              try {
+                rec.start();
+              } catch (_) {
+                if (session.alive && !heard && !fatalError) {
+                  session.restartTimer = setTimeout(startRec, 250);
+                }
+              }
+            };
+            startRec();
+          };
+
+          const listen = ({ keepStatus = false } = {}) => {
+            if (!session.alive) return;
+            stopCapture(session);
+            setVoiceHeard("");
+            if (session.forceBrowserSR || !window.MediaRecorder) {
+              listenWithBrowserSR({ keepStatus });
+              return;
+            }
+            setVoiceState(session, "listening", keepStatus ? undefined : voiceCopy().listening);
             const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"]
               .find((type) => MediaRecorder.isTypeSupported(type)) || "";
-            recorder = mimeType ? new MediaRecorder(recordingStream, { mimeType }) : new MediaRecorder(recordingStream);
-            audioChunks = [];
-            recorder.ondataavailable = (event) => { if (event.data?.size) audioChunks.push(event.data); };
-            recorder.onerror = () => {
-              isRecording = false;
-              recordingStream?.getTracks().forEach((track) => track.stop());
-              recordingStream = null;
-              resetMic();
-              notify("Recording failed. Please try again or type your message.", true);
+            const chunks = [];
+            let recorder;
+            try {
+              recorder = mimeType ? new MediaRecorder(session.stream, { mimeType }) : new MediaRecorder(session.stream);
+            } catch (_) {
+              session.forceBrowserSR = true;
+              listenWithBrowserSR({ keepStatus });
+              return;
+            }
+
+            let finished = false;
+            session.vadRecorder = recorder;
+            session.vadActive = true;
+            session.vadSpeaking = false;
+            session.vadHighFrames = 0;
+            session.vadSpeechFrames = 0;
+            session.vadPeakRms = 0;
+            session.vadStartAt = 0;
+
+            const finishTurn = () => {
+              if (!session.alive || finished) return;
+              finished = true;
+              session.vadActive = false;
+              clearTimeout(session.silenceTimer);
+              clearTimeout(session.vadSilenceTimer);
+              clearTimeout(session.vadMaxTimer);
+              if (voiceDoneBtn) voiceDoneBtn.hidden = true;
+              if (recorder.state !== "inactive") {
+                try { recorder.stop(); } catch (_) {}
+              }
+            };
+            session.vadFinishTurn = finishTurn;
+
+            session.silenceTimer = setTimeout(async () => {
+              if (!session.alive || finished || session.vadSpeaking) return;
+              finished = true;
+              stopCapture(session);
+              await speak(voiceCopy().retry);
+              if (session.alive) listen({ keepStatus: true });
+            }, VOICE_SILENCE_MS);
+
+            session.vadMaxTimer = setTimeout(() => {
+              if (session.vadSpeaking) finishTurn();
+            }, 12000);
+
+            recorder.ondataavailable = (e) => {
+              if (e.data?.size) chunks.push(e.data);
             };
             recorder.onstop = async () => {
-              const recording = new Blob(audioChunks, { type: recorder.mimeType || mimeType || "audio/webm" });
-              recordingStream?.getTracks().forEach((track) => track.stop());
-              recordingStream = null;
-              recorder = null;
-              audioChunks = [];
-              if (discardRecording) {
-                discardRecording = false;
-                closeVoiceDialog();
-                resetMic();
+              if (!session.alive || !session.vadSpeaking) return;
+              if (session.vadSpeechFrames < 4 || session.vadPeakRms < 0.02) {
+                await speak(voiceCopy().retry);
+                if (session.alive) listen({ keepStatus: true });
                 return;
               }
-              if (!recording.size) {
-                closeVoiceDialog();
-                resetMic();
-                notify("No speech was recorded. Tap the microphone and try again.", true);
+              const blob = new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" });
+              if (!blob.size) {
+                listen({ keepStatus: true });
                 return;
               }
-              micBtn.disabled = true;
-              transcriptionController = new AbortController();
+              setVoiceState(session, "transcribing", voiceCopy().transcribing);
               try {
-                const bytes = new Uint8Array(await recording.arrayBuffer());
+                const bytes = new Uint8Array(await blob.arrayBuffer());
                 let binary = "";
                 for (let offset = 0; offset < bytes.length; offset += 0x8000) {
                   binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
                 }
                 const data = await requestJson(CONFIG.transcribeEndpoint, {
                   audio: btoa(binary),
-                  mimeType: (recording.type || mimeType || "audio/webm").split(";")[0],
+                  mimeType: (blob.type || mimeType || "audio/webm").split(";")[0],
                   language: speechLanguage().slice(0, 2),
-                }, transcriptionController.signal);
-                if (!data.text?.trim()) throw new Error("No speech was recognized. Try again or type your message.");
-                const transcript = data.text.trim();
-                $("#inp").value = transcript;
-                closeVoiceDialog();
-                await send(transcript, { fromVoice: true });
-              } catch (error) {
-                if (!transcriptionController.signal.aborted) notify(error.message || "Voice transcription failed. Please try again or type your message.", true);
-              } finally {
-                transcriptionController = null;
-                micBtn.disabled = false;
-                micBtn.title = "Tap to record; tap again to transcribe and send";
-                micBtn.setAttribute("aria-label", "Record a voice message");
-                voiceFinish.textContent = "Finish & send";
-                closeVoiceDialog();
-                resetMic();
+                });
+                const transcript = data?.text?.trim();
+                if (!session.alive) return;
+                if (transcript) {
+                  setVoiceHeard(transcript);
+                  setVoiceStatusText(voiceCopy().thinking);
+                  await new Promise((r) => setTimeout(r, 450));
+                  if (!session.alive) return;
+                  await handleTranscript(transcript);
+                } else {
+                  await speak(voiceCopy().noWordsRetry);
+                  if (session.alive) listen({ keepStatus: true });
+                }
+              } catch (err) {
+                if (!session.alive) return;
+                if (/API key/i.test(err?.message || "")) {
+                  session.forceBrowserSR = true;
+                  listenWithBrowserSR({ keepStatus });
+                  return;
+                }
+                await speak(voiceCopy().serviceErrRetry);
+                if (session.alive) listen({ keepStatus: true });
               }
             };
-            recorder.start();
-            isRecording = true;
-            voiceStatus.textContent = "Listening. Speak now.";
-            voiceHint.textContent = "Your words will be transcribed and sent when you finish.";
-            voiceFinish.textContent = "Finish & send";
-            openVoiceDialog();
+            recorder.start(150);
+          };
+
+          try {
+            const ready = await startMeter();
+            if (!ready || !session.alive) return;
+            document.body.classList.add("voice-active");
+            voiceOverlay.hidden = false;
             micBtn.classList.add("on");
             micBtn.setAttribute("aria-pressed", "true");
-            setExp("look");
+            voiceCloseBtn.focus();
+            if (activePage !== "chat") {
+              window.MrDocAssistant?.startGuideVisual?.({ text: "", stepLabel: "", targetRect: null });
+            }
+            await speak(voiceCopy().greeting);
+            if (!session.alive) return;
+            await speak(voiceCopy().listeningSpeech, { displayText: voiceCopy().listening });
+            if (session.alive) listen();
           } catch (error) {
-            recordingStream?.getTracks().forEach((track) => track.stop());
-            recordingStream = null;
-            isRecording = false;
-            resetMic();
+            closeVoiceOverlay();
             const messages = {
               NotAllowedError: "Microphone access is blocked. Allow microphone access for localhost in your browser settings, then try again.",
               NotFoundError: "No microphone was found. Connect a microphone or type your message.",
               NotReadableError: "The microphone is busy in another app. Close that app and try again.",
               SecurityError: "Microphone access requires a secure page. Open Mr.Doc using localhost.",
             };
-            notify(messages[error?.name] || `Voice recording could not start${error?.name ? ` (${error.name})` : ""}. Check microphone access and try again.`, true);
+            notify(messages[error?.name] || `Voice chat could not start${error?.name ? ` (${error.name})` : ""}. Check microphone access and try again.`, true);
           }
         };
       }

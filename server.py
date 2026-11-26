@@ -8,6 +8,7 @@ Features:
 """
 import base64
 import binascii
+import hashlib
 from pathlib import Path
 from urllib.parse import urlsplit, unquote
 import json
@@ -42,11 +43,14 @@ def load_env():
 load_env()
 
 GEMINI_KEY = os.environ.get("GEMINI_API_KEY", "")
-DEFAULT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.1-flash-lite")
+DEFAULT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3-flash-preview")
 ANTHROPIC_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
 ANTHROPIC_MODEL = os.environ.get("CARELY_MODEL", "claude-sonnet-5-5")
 GEMINI_TTS_MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
 GEMINI_TTS_VOICE = os.environ.get("GEMINI_TTS_VOICE", "Puck")
+SARVAM_KEY = os.environ.get("SARVAM_API_KEY", "").strip()
+SARVAM_TTS_MODEL = os.environ.get("SARVAM_TTS_MODEL", "bulbul:v4-flash").strip()
+SARVAM_TTS_SPEAKER = os.environ.get("SARVAM_TTS_SPEAKER", "dev_en_conversational").strip()
 PORT = int(os.environ.get("PORT", "8000"))
 SECONDARY_OCR_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="unlimited-ocr")
 
@@ -89,7 +93,7 @@ def clean_reply(text: str) -> str:
 
 def call_gemini(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_output_tokens: int = 700) -> str:
     candidate_models = []
-    for m in [DEFAULT_MODEL, "gemini-3.1-flash-lite"]:
+    for m in [DEFAULT_MODEL, "gemini-3-flash-preview", "gemini-3.6-flash", "gemini-3.5-flash"]:
         if m and m not in candidate_models:
             candidate_models.append(m)
 
@@ -102,6 +106,7 @@ def call_gemini(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_output_toke
             "generationConfig": {
                 "maxOutputTokens": max_output_tokens,
                 "temperature": 0.7,
+                "thinkingConfig": {"thinkingBudget": 0},
             },
         }
         req = urllib.request.Request(
@@ -110,7 +115,7 @@ def call_gemini(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_output_toke
             headers={"Content-Type": "application/json"},
         )
         try:
-            with urllib.request.urlopen(req, timeout=25) as r:
+            with urllib.request.urlopen(req, timeout=12) as r:
                 data = json.loads(r.read())
             cands = data.get("candidates", [])
             if cands:
@@ -170,6 +175,205 @@ def call_chat_provider(prompt: str) -> str:
             print(f"[{name}] Chat provider returned an empty response; trying the next provider.", flush=True)
         except Exception as error:
             # Keep provider credentials and response bodies out of user-facing errors and logs.
+            print(f"[{name}] Chat request failed ({type(error).__name__}); trying the next provider.", flush=True)
+
+    raise RuntimeError("Chat is temporarily unavailable from the configured providers. Please try again shortly.")
+
+
+GUIDE_IDS = (
+    "downloadRecords",
+    "uploadRecord",
+    "takeRecordPhoto",
+    "openRecords",
+    "openAppointments",
+    "doctorVisitQuestions",
+    "openTimeline",
+    "openBodyCheck",
+    "openHealthDetails",
+    "openFamilyRecords",
+    "manageFamily",
+    "downloadHealthBackup",
+    "importHealthBackup",
+    "editProfile",
+    "setupAbha",
+    "openReminders",
+    "openHealthQr",
+    "openGuidance",
+    "openTutorial",
+    "changeLanguage",
+    "toggleDarkMode",
+    "toggleLightMode",
+    "newChat",
+)
+
+GUIDE_TOOL_DESCRIPTION = (
+    "Start an on-screen guided navigation walkthrough in Mr.Doc that draws a path to the right page or button. "
+    "Call this ONLY when the user asks to open, go to, show, find, navigate to, upload, download, print, switch theme, or change language in Mr.Doc. "
+    "Do NOT call this for medical questions or symptom advice. "
+    "Choose the closest guideId: "
+    "downloadRecords (open Medical Records and show Print/PDF to download a record), "
+    "uploadRecord (open Medical Records and show Choose file to upload a report), "
+    "takeRecordPhoto (open Medical Records and show Take photo), "
+    "openRecords (open Medical Records), "
+    "openAppointments (open Appointments), "
+    "doctorVisitQuestions (open Appointments and show Generate questions), "
+    "openTimeline (open Health timeline), "
+    "openBodyCheck (open Full Body Check), "
+    "openHealthDetails (open Health details), "
+    "openFamilyRecords (open Family health records), "
+    "manageFamily (open My Health -> My family), "
+    "downloadHealthBackup (open My Health -> My profile -> Download health backup), "
+    "importHealthBackup (open My Health -> My profile -> Import health file), "
+    "editProfile (open My Health -> My profile), "
+    "setupAbha (open My Health -> My profile -> ABHA card scan), "
+    "openReminders (open Medicine reminders), "
+    "openHealthQr (open My QR), "
+    "openGuidance (open Health guidance), "
+    "openTutorial (open Interactive Tutorial), "
+    "changeLanguage (open language dropdown), "
+    "toggleDarkMode (switch to dark mode), "
+    "toggleLightMode (switch to light mode), "
+    "newChat (start a new chat)."
+)
+
+
+def call_gemini_chat_with_tools(prompt: str) -> dict:
+    candidate_models = []
+    for m in [DEFAULT_MODEL, "gemini-3-flash-preview", "gemini-3.6-flash", "gemini-3.5-flash"]:
+        if m and m not in candidate_models:
+            candidate_models.append(m)
+
+    tool_decl = [{
+        "functionDeclarations": [{
+            "name": "start_guide",
+            "description": GUIDE_TOOL_DESCRIPTION,
+            "parameters": {
+                "type": "OBJECT",
+                "properties": {
+                    "guideId": {
+                        "type": "STRING",
+                        "description": "Exact guideId from the start_guide tool description.",
+                    },
+                },
+                "required": ["guideId"],
+            },
+        }],
+    }]
+
+    last_error = None
+    attempts = [(m, 0) for m in candidate_models] + [(candidate_models[0], 1)]
+    for model_name, retry_idx in attempts:
+        if retry_idx:
+            time.sleep(0.5)
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_KEY}"
+        payload = {
+            "systemInstruction": {"parts": [{"text": SYSTEM_PROMPT}]},
+            "contents": [{"parts": [{"text": prompt}]}],
+            "tools": tool_decl,
+            "generationConfig": {
+                "maxOutputTokens": 700,
+                "temperature": 0.4,
+                "thinkingConfig": {"thinkingBudget": 0},
+            },
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=12) as r:
+                data = json.loads(r.read())
+            cands = data.get("candidates", [])
+            if not cands:
+                continue
+            parts = cands[0].get("content", {}).get("parts", [])
+            full_text = clean_reply("".join(p.get("text", "") for p in parts if "text" in p))
+            guide_id = ""
+            for part in parts:
+                fc = part.get("functionCall")
+                if isinstance(fc, dict) and fc.get("name") == "start_guide":
+                    candidate_id = str((fc.get("args") or {}).get("guideId", "")).strip()
+                    if candidate_id in GUIDE_IDS:
+                        guide_id = candidate_id
+                        break
+            if guide_id or full_text:
+                if guide_id and not full_text:
+                    full_text = "Sure — follow the highlighted path on your screen."
+                return {"text": full_text, "guideId": guide_id}
+        except Exception as e:
+            last_error = e
+            print(f"[Gemini] Guided chat reader unavailable: {type(e).__name__}")
+            continue
+
+    if last_error:
+        print(f"[Gemini] Guided chat unavailable: {type(last_error).__name__}")
+    raise RuntimeError("The chat service is temporarily unavailable. Please try again.")
+
+
+def call_anthropic_chat_with_tools(prompt: str) -> dict:
+    url = "https://api.anthropic.com/v1/messages"
+    payload = {
+        "model": ANTHROPIC_MODEL,
+        "max_tokens": 700,
+        "system": SYSTEM_PROMPT,
+        "tools": [{
+            "name": "start_guide",
+            "description": GUIDE_TOOL_DESCRIPTION,
+            "input_schema": {
+                "type": "object",
+                "properties": {
+                    "guideId": {
+                        "type": "string",
+                        "enum": list(GUIDE_IDS),
+                    },
+                },
+                "required": ["guideId"],
+            },
+        }],
+        "messages": [{"role": "user", "content": prompt}],
+    }
+    req = urllib.request.Request(
+        url,
+        data=json.dumps(payload).encode("utf-8"),
+        headers={
+            "x-api-key": ANTHROPIC_KEY,
+            "anthropic-version": "2023-06-01",
+            "content-type": "application/json",
+        },
+    )
+    with urllib.request.urlopen(req, timeout=25) as r:
+        data = json.loads(r.read())
+    blocks = data.get("content", [])
+    text = clean_reply("".join(b.get("text", "") for b in blocks if b.get("type") == "text"))
+    guide_id = ""
+    for b in blocks:
+        if b.get("type") == "tool_use" and b.get("name") == "start_guide":
+            candidate_id = str((b.get("input") or {}).get("guideId", "")).strip()
+            if candidate_id in GUIDE_IDS:
+                guide_id = candidate_id
+                break
+    if guide_id and not text:
+        text = "Sure — follow the highlighted path on your screen."
+    return {"text": text, "guideId": guide_id}
+
+
+def call_chat_provider_with_tools(prompt: str) -> dict:
+    providers = []
+    if GEMINI_KEY:
+        providers.append(("Gemini", lambda: call_gemini_chat_with_tools(prompt)))
+    if ANTHROPIC_KEY:
+        providers.append(("Anthropic", lambda: call_anthropic_chat_with_tools(prompt)))
+    if not providers:
+        raise RuntimeError("AI chat is not configured on this server. Please add a provider API key.")
+
+    for name, generate in providers:
+        try:
+            result = generate()
+            if result and (result.get("text", "").strip() or result.get("guideId")):
+                return result
+            print(f"[{name}] Chat provider returned an empty response; trying the next provider.", flush=True)
+        except Exception as error:
             print(f"[{name}] Chat request failed ({type(error).__name__}); trying the next provider.", flush=True)
 
     raise RuntimeError("Chat is temporarily unavailable from the configured providers. Please try again shortly.")
@@ -264,43 +468,183 @@ def call_gemini_tts(text: str) -> str:
     return ""
 
 
+_SARVAM_CLIENT = None
+_TTS_CACHE_LOCK = threading.Lock()
+_TTS_MEM_CACHE: dict[str, str] = {}
+_TTS_CACHE_DIR = Path(__file__).resolve().with_name(".tts_cache")
+
+
+def _clean_tts_text(text: str) -> str:
+    clean = re.sub(r"[*_`#>~]", "", str(text or ""))
+    clean = re.sub(r"^\s*[-•]\s+", "", clean, flags=re.MULTILINE)
+    clean = re.sub(r"\s+", " ", clean).strip()
+    return clean[:1200]
+
+
+def _combine_wav_chunks(chunks_b64: list[str]) -> str:
+    combined = b""
+    for idx, chunk_b64 in enumerate(chunks_b64 or []):
+        raw = base64.b64decode(chunk_b64)
+        if idx == 0:
+            combined = raw
+        else:
+            data_pos = raw.find(b"data")
+            if data_pos != -1:
+                combined += raw[data_pos + 8:]
+    if len(chunks_b64 or []) > 1 and len(combined) > 8:
+        total_size = len(combined) - 8
+        combined = combined[:4] + total_size.to_bytes(4, "little") + combined[8:]
+        data_pos = combined.find(b"data")
+        if data_pos != -1:
+            data_size = len(combined) - data_pos - 8
+            combined = combined[: data_pos + 4] + data_size.to_bytes(4, "little") + combined[data_pos + 8:]
+    return base64.b64encode(combined).decode("ascii") if combined else ""
+
+
+def call_sarvam_tts(text: str, language: str = "en") -> str:
+    global _SARVAM_CLIENT
+    if not SARVAM_KEY:
+        return ""
+    clean = _clean_tts_text(text)
+    if not clean:
+        return ""
+    lang_map = {
+        "en": ("en-IN", SARVAM_TTS_SPEAKER or "dev_en_conversational"),
+        "hi": ("hi-IN", os.environ.get("SARVAM_TTS_SPEAKER_HI", "rahul_hi_conversational").strip()),
+        "te": ("te-IN", os.environ.get("SARVAM_TTS_SPEAKER_TE", "tarun_te_narration").strip()),
+        "ta": ("ta-IN", os.environ.get("SARVAM_TTS_SPEAKER_TA", "gokul_ta_narration").strip()),
+    }
+    lang_code, speaker = lang_map.get(language, ("en-IN", SARVAM_TTS_SPEAKER or "dev_en_conversational"))
+    cache_key = hashlib.sha256(f"{SARVAM_TTS_MODEL}|{lang_code}|{speaker}|1.0|0.6|{clean}".encode("utf-8")).hexdigest()[:32]
+
+    with _TTS_CACHE_LOCK:
+        cached = _TTS_MEM_CACHE.get(cache_key)
+        if cached:
+            return cached
+        cache_file = _TTS_CACHE_DIR / f"{cache_key}.b64"
+        if cache_file.is_file():
+            try:
+                cached = cache_file.read_text(encoding="ascii").strip()
+                if cached:
+                    _TTS_MEM_CACHE[cache_key] = cached
+                    return cached
+            except OSError:
+                pass
+
+    try:
+        from sarvamai import SarvamAI
+        with _TTS_CACHE_LOCK:
+            if _SARVAM_CLIENT is None:
+                _SARVAM_CLIENT = SarvamAI(api_subscription_key=SARVAM_KEY)
+            client = _SARVAM_CLIENT
+        response = client.text_to_speech.convert(
+            text=clean,
+            language_code=lang_code,
+            model=SARVAM_TTS_MODEL,
+            speaker=speaker,
+            pace=1.0,
+        )
+        audio_b64 = _combine_wav_chunks(getattr(response, "audios", None) or [])
+        if audio_b64:
+            with _TTS_CACHE_LOCK:
+                if len(_TTS_MEM_CACHE) > 200:
+                    _TTS_MEM_CACHE.clear()
+                _TTS_MEM_CACHE[cache_key] = audio_b64
+                try:
+                    _TTS_CACHE_DIR.mkdir(exist_ok=True)
+                    (_TTS_CACHE_DIR / f"{cache_key}.b64").write_text(audio_b64, encoding="ascii")
+                except OSError:
+                    pass
+            return audio_b64
+    except Exception as e:
+        print(f"[Sarvam TTS] Request failed ({type(e).__name__}): {e}", flush=True)
+    return ""
+
+
+def synthesize_tts_audio(text: str, language: str = "en") -> tuple[str, str]:
+    if SARVAM_KEY:
+        sarvam_audio = call_sarvam_tts(text, language)
+        if sarvam_audio:
+            return sarvam_audio, "sarvam"
+    if GEMINI_KEY:
+        gemini_audio = call_gemini_tts(text)
+        if gemini_audio:
+            return gemini_audio, "gemini"
+    return "", ""
+
+
 def transcribe_voice_audio(audio_data: str, mime_type: str, language: str) -> str:
     """Transcribe a short browser recording without relying on browser speech services."""
     if not GEMINI_KEY:
         raise RuntimeError("Voice input needs a Gemini API key on the Mr.Doc server.")
 
     language_name = {"en": "English", "hi": "Hindi", "te": "Telugu", "ta": "Tamil"}[language]
-    # Use the multimodal Flash-Lite model through generateContent. Gemini 3.5
-    # Transcribe has returned empty transcripts for valid audio on some API keys.
-    model_name = os.environ.get("GEMINI_TRANSCRIBE_MODEL", "gemini-3.1-flash-lite").strip()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_KEY}"
-    payload = {
-        "contents": [{"parts": [
-            {"text": f"Transcribe all spoken words in this audio accurately in {language_name}. Return only the transcript in that language's normal script. Do not answer the speaker or add commentary."},
-            {"inline_data": {"mime_type": mime_type, "data": audio_data}},
-        ]}],
-        "generationConfig": {"temperature": 0.1, "maxOutputTokens": 768},
-    }
-    req = urllib.request.Request(
-        url,
-        data=json.dumps(payload).encode("utf-8"),
-        headers={"Content-Type": "application/json"},
-    )
-    try:
-        with urllib.request.urlopen(req, timeout=120) as response:
-            result = json.loads(response.read())
-        candidates = result.get("candidates", [])
-        parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
-        transcript = "".join(str(part.get("text", "")) for part in parts if isinstance(part, dict)).strip()
-        if transcript:
-            return transcript[:6000]
-        raise RuntimeError("No speech was recognized. Try again in a quieter place.")
-    except urllib.error.HTTPError as error:
-        print(f"[Voice transcription] Provider request failed (HTTP {error.code}).", flush=True)
-        raise RuntimeError("Voice transcription is temporarily unavailable. Please try again or type your message.") from None
-    except urllib.error.URLError:
-        print("[Voice transcription] Provider connection failed.", flush=True)
-        raise RuntimeError("Mr.Doc could not reach the voice transcription service. Check the server connection and try again.") from None
+    configured_model = os.environ.get("GEMINI_TRANSCRIBE_MODEL", "gemini-3.5-transcribe").strip()
+    candidate_models = []
+    for m in [configured_model, "gemini-3.5-transcribe", "gemini-3-flash-preview", "gemini-3.6-flash"]:
+        if m and m not in candidate_models:
+            candidate_models.append(m)
+
+    attempts = [(m, 0) for m in candidate_models]
+    saw_timeout = False
+    saw_unreachable = False
+    for model_name, retry_idx in attempts:
+        if retry_idx:
+            time.sleep(0.3)
+        url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:generateContent?key={GEMINI_KEY}"
+        is_transcribe_model = "transcribe" in model_name
+        prompt_text = (
+            f"Transcribe spoken words in this audio accurately in {language_name} using normal script. Return only the spoken words, or an empty string if there is no speech."
+            if is_transcribe_model
+            else f"Transcribe only clear human spoken words in this audio in {language_name} using normal script. Return only the spoken words. If there is only silence, background noise, breathing, or non-speech tones/beeps, respond with literally [NO_SPEECH] and nothing else. Never answer the speaker or add commentary."
+        )
+        gen_cfg = {"temperature": 0.0 if is_transcribe_model else 0.1, "maxOutputTokens": 768}
+        if not is_transcribe_model:
+            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+        payload = {
+            "contents": [{"parts": [
+                {"text": prompt_text},
+                {"inline_data": {"mime_type": mime_type, "data": audio_data}},
+            ]}],
+            "generationConfig": gen_cfg,
+        }
+        req = urllib.request.Request(
+            url,
+            data=json.dumps(payload).encode("utf-8"),
+            headers={"Content-Type": "application/json"},
+        )
+        try:
+            with urllib.request.urlopen(req, timeout=12) as response:
+                result = json.loads(response.read())
+            candidates = result.get("candidates", [])
+            parts = candidates[0].get("content", {}).get("parts", []) if candidates else []
+            transcript = "".join(str(part.get("text", "")) for part in parts if isinstance(part, dict)).strip()
+            cleaned = transcript.strip("\"'` ")
+            if (
+                cleaned
+                and cleaned.upper() not in ("[NO_SPEECH]", "NO_SPEECH", "[SILENCE]", "SILENCE")
+                and not cleaned.lower().startswith("i'm not sure what you mean")
+            ):
+                return cleaned[:6000]
+            return ""
+        except urllib.error.HTTPError as error:
+            print(f"[Voice transcription] {model_name} failed (HTTP {error.code}).", flush=True)
+            if error.code in (400, 404, 429, 500, 502, 503, 504):
+                continue
+            raise RuntimeError("Voice transcription is temporarily unavailable. Please try again or type your message.") from None
+        except urllib.error.URLError:
+            saw_unreachable = True
+            print(f"[Voice transcription] {model_name} connection failed.", flush=True)
+            continue
+        except TimeoutError:
+            saw_timeout = True
+            print(f"[Voice transcription] {model_name} timed out.", flush=True)
+            continue
+    if saw_timeout:
+        raise RuntimeError("Voice transcription timed out. Please try again.")
+    if saw_unreachable:
+        raise RuntimeError("Mr.Doc could not reach the voice transcription service. Check the server connection and try again.")
+    raise RuntimeError("Voice transcription is temporarily unavailable. Please try again or type your message.")
 # ---------------------------------------------------------------------------
 # Base R4 collection builder (not validated against an ABDM implementation guide)
 # ---------------------------------------------------------------------------
@@ -754,7 +1098,7 @@ Return ONLY strict JSON with this schema:
 }}
 Extract diagnoses and injury details only when explicitly written; never infer them from medicines, lab results, or context. Do not invent patient facts, diagnoses, values, medication details, confidence, or alternatives. Use empty strings/arrays when the document does not state them. Keep selfCareTips separate from the transcription and grounded in explicit report facts using the rules above. Respond with valid JSON only, no markdown or commentary."""
 
-    candidate_models = list(dict.fromkeys([DEFAULT_MODEL, "gemini-3.1-flash-lite"]))
+    candidate_models = list(dict.fromkeys([DEFAULT_MODEL, "gemini-3-flash-preview", "gemini-3.6-flash"]))
     for model_name in candidate_models:
         remaining = deadline - time.monotonic()
         if remaining <= 1:
@@ -903,7 +1247,11 @@ class Handler(SimpleHTTPRequestHandler):
         public_file = path in (
             f"/{APP_PAGE}",
             "/styles.css",
+            "/guide-overlay.css",
             "/app.js",
+            "/guides-registry.js",
+            "/guide-overlay.js",
+            "/guide-engine.js",
             "/health-data.js",
             "/body3d.js",
             "/mrdoc3d.js",
@@ -962,13 +1310,19 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlsplit(self.path).path
-        if route not in ("/api/chat", "/api/analyze-record", "/api/analyze-abha", "/api/translate-record", "/api/transcribe"):
+        if route not in ("/api/chat", "/api/analyze-record", "/api/analyze-abha", "/api/translate-record", "/api/transcribe", "/api/tts"):
             return self.reply(404, {"error": "Unknown endpoint."})
         try:
             data = self.read_json()
             language = data.get("language", "en")
             if language not in ("en", "hi", "te", "ta"):
                 raise ValueError("Unsupported language.")
+            if route == "/api/tts":
+                tts_text = data.get("text", "")
+                if not isinstance(tts_text, str) or not tts_text.strip() or len(tts_text) > 5000:
+                    raise ValueError("Text for speech must be 1 to 5000 characters.")
+                audio, provider = synthesize_tts_audio(tts_text, language)
+                return self.reply(200, {"success": True, "audio": audio, "provider": provider})
             if route == "/api/transcribe":
                 encoded = data.get("audio")
                 mime_type = data.get("mimeType", "")
@@ -1000,11 +1354,17 @@ class Handler(SimpleHTTPRequestHandler):
                 prompt = data.get("prompt", "")
                 if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 40000:
                     raise ValueError("Enter a message under 40,000 characters.")
-                text = call_chat_provider(prompt)
+                if data.get("allowGuide"):
+                    chat_result = call_chat_provider_with_tools(prompt)
+                    text = chat_result.get("text", "")
+                    guide_id = chat_result.get("guideId", "")
+                else:
+                    text = call_chat_provider(prompt)
+                    guide_id = ""
                 if not text:
                     raise RuntimeError("The chat service returned an empty response. Please try again.")
-                audio = call_gemini_tts(text) if GEMINI_KEY and data.get("voice", True) else ""
-                return self.reply(200, {"text": text, "audio": audio, "fixedVoice": bool(audio)})
+                audio, _ = synthesize_tts_audio(text, language) if data.get("voice", True) and not guide_id else ("", "")
+                return self.reply(200, {"text": text, "audio": audio, "fixedVoice": bool(audio), "guideId": guide_id})
             if route == "/api/analyze-record":
                 sample_id = data.get("sampleId")
                 if sample_id is not None:
@@ -1034,7 +1394,7 @@ class Handler(SimpleHTTPRequestHandler):
                         if len(base64.b64decode(processed)) > 4 * 1024 * 1024:
                             raise ValueError("The enhanced image is too large. Choose a smaller photo.")
                     record = analyze_uploaded_image(encoded, mime_type, language, processed if mime_type.startswith("image/") else "", age=age, gender=gender, profile_name=profile_name)
-                audio = call_gemini_tts(record["summary"]) if GEMINI_KEY and data.get("voice", True) else ""
+                audio, _ = synthesize_tts_audio(record["summary"], language) if data.get("voice", True) else ("", "")
                 return self.reply(200, {"success": True, "record": record, "audio": audio})
         except (ValueError, UnicodeError) as error:
             return self.reply(400, {"success": False, "error": str(error)})

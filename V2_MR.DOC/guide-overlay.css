@@ -1,0 +1,256 @@
+/* Guided Navigation Overlay — ash dashed curve, evenodd cutout, character glow */
+
+.guide-root {
+  display: contents;
+}
+.guide-root[hidden] {
+  display: none;
+}
+
+/* Full-screen blur with an evenodd polygon cutout around the active target */
+.guide-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 1190000;
+  background: rgba(15, 23, 34, 0.44);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+  pointer-events: auto;
+  animation: guide-fade-in 0.28s ease both;
+  transition: clip-path 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+body.guide-active #app-main {
+  overflow: visible;
+}
+body.guide-active .page-view.active {
+  animation: none;
+  transform: none;
+}
+
+/* On the 1st page (home), keep the main Mr.Doc character sharp above the blur with a soft glow */
+body.guide-active.guide-home-char #view-chat .stagebox {
+  position: relative;
+  z-index: 1190001;
+  border-right-color: transparent;
+  border-bottom-color: transparent;
+}
+body.guide-active.guide-home-char #view-chat .stagebox #stage {
+  filter:
+    drop-shadow(0 0 22px rgba(125, 211, 252, 0.42))
+    drop-shadow(0 10px 22px rgba(15, 23, 42, 0.22));
+}
+body.guide-active.guide-home-char #view-chat .cap {
+  color: rgba(255, 255, 255, 0.94);
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.35);
+}
+
+/* On other pages, lift the existing bottom .mda assistant with a soft glow */
+body.guide-active .mda.mda-guiding {
+  z-index: 1190003 !important;
+}
+body.guide-active .mda.mda-guiding .mda-character {
+  filter:
+    drop-shadow(0 0 14px rgba(125, 211, 252, 0.52))
+    drop-shadow(0 4px 10px rgba(15, 23, 42, 0.28));
+}
+
+/* SVG curved ash dashed path layer (no arrowheads) */
+.guide-svg {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 1190002;
+  pointer-events: none;
+  overflow: visible;
+}
+.guide-path-glow {
+  fill: none;
+  stroke: rgba(255, 255, 255, 0.48);
+  stroke-width: 8px;
+  stroke-linecap: round;
+  stroke-dasharray: 12 11;
+  filter: blur(2.5px);
+}
+.guide-path-dots {
+  fill: none;
+  stroke: #434d56;
+  stroke-width: 4.5px;
+  stroke-linecap: round;
+  stroke-dasharray: 12 11;
+  filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.24));
+}
+html[data-theme="dark"] .guide-path-glow {
+  stroke: rgba(15, 23, 42, 0.65);
+}
+html[data-theme="dark"] .guide-path-dots {
+  stroke: #d7e2ec;
+}
+
+/* Pulsing spotlight ring around the target */
+.guide-ring {
+  position: fixed;
+  z-index: 1190002;
+  border-radius: 14px;
+  pointer-events: none;
+  border: 2.5px solid #2dd4bf;
+  box-shadow:
+    0 0 0 4px rgba(45, 212, 191, 0.22),
+    0 0 24px rgba(59, 130, 246, 0.42);
+  transition:
+    left 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.26s cubic-bezier(0.26, 1, 0.36, 1);
+  animation: guide-ring-pulse 1.7s ease-in-out infinite;
+}
+.guide-ring.is-pressed {
+  transform: scale(0.96);
+  box-shadow:
+    0 0 0 8px rgba(45, 212, 191, 0.4),
+    0 0 32px rgba(45, 212, 191, 0.75);
+}
+
+/* Clean speech bubble beside the home character (matches .mda-tip visual language) */
+.guide-bubble {
+  position: fixed;
+  z-index: 1190004;
+  width: min(290px, calc(100vw - 28px));
+  padding: 13px 16px;
+  border-radius: 16px;
+  border: 1px solid #d6eaf2;
+  background: rgba(255, 255, 255, 0.97);
+  color: #173a50;
+  box-shadow: 0 14px 36px rgba(15, 34, 52, 0.24);
+  pointer-events: none;
+  animation: guide-bubble-pop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+.guide-bubble[hidden] {
+  display: none;
+}
+.guide-bubble-step {
+  display: inline-block;
+  margin-bottom: 5px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #e6f6fb;
+  color: #157a8c;
+  font: 700 10.5px/1.3 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.guide-bubble-step[hidden] {
+  display: none;
+}
+.guide-bubble-text {
+  margin: 0;
+  font: 500 14px/1.45 system-ui, -apple-system, sans-serif;
+  color: #173a50;
+}
+.guide-bubble-text.is-typing::after {
+  content: "▍";
+  color: #4baddc;
+  animation: guide-caret 0.65s steps(1) infinite;
+}
+
+/* Fake cursor for auto-click */
+.guide-cursor {
+  position: fixed;
+  left: 0;
+  top: 0;
+  z-index: 1190005;
+  width: 28px;
+  height: 28px;
+  margin-left: -6px;
+  margin-top: -4px;
+  pointer-events: none;
+  filter: drop-shadow(0 4px 10px rgba(0, 0, 0, 0.45));
+  transition: transform 0.14s ease;
+}
+.guide-cursor[hidden] {
+  display: none;
+}
+.guide-cursor.is-pressing {
+  transform: scale(0.82);
+}
+.guide-cursor-ripple {
+  position: fixed;
+  z-index: 1190004;
+  width: 34px;
+  height: 34px;
+  margin-left: -17px;
+  margin-top: -17px;
+  border-radius: 50%;
+  border: 2.5px solid #2dd4bf;
+  pointer-events: none;
+  animation: guide-tap-ripple 0.45s ease-out forwards;
+}
+
+/* Skip button */
+.guide-skip {
+  position: fixed;
+  top: 20px;
+  right: 24px;
+  z-index: 1190006;
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 15px;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(15, 31, 48, 0.78);
+  color: #ffffff;
+  font: 600 13px/1 system-ui, -apple-system, sans-serif;
+  cursor: pointer;
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  box-shadow: 0 8px 24px rgba(5, 12, 22, 0.35);
+  transition: background-color 0.16s ease, transform 0.16s ease, border-color 0.16s ease;
+}
+.guide-skip:hover {
+  background: rgba(25, 48, 72, 0.92);
+  border-color: rgba(94, 234, 212, 0.65);
+  transform: translateY(-1px);
+}
+.guide-skip:focus-visible {
+  outline: 2px solid #5eead4;
+  outline-offset: 2px;
+}
+
+@keyframes guide-fade-in {
+  from { opacity: 0; }
+}
+@keyframes guide-bubble-pop {
+  from { opacity: 0; transform: translateY(6px) scale(0.97); }
+}
+@keyframes guide-caret {
+  50% { opacity: 0; }
+}
+@keyframes guide-ring-pulse {
+  0%, 100% {
+    box-shadow:
+      0 0 0 4px rgba(45, 212, 191, 0.22),
+      0 0 20px rgba(59, 130, 246, 0.42);
+  }
+  50% {
+    box-shadow:
+      0 0 0 10px rgba(45, 212, 191, 0.08),
+      0 0 30px rgba(59, 130, 246, 0.65);
+  }
+}
+@keyframes guide-tap-ripple {
+  from { transform: scale(0.45); opacity: 0.95; }
+  to { transform: scale(1.65); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .guide-backdrop,
+  .guide-bubble,
+  .guide-ring {
+    animation: none !important;
+    transition: none !important;
+  }
+}

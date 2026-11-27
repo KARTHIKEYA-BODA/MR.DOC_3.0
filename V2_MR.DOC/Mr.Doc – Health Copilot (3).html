@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mr.Doc – Health Copilot</title>
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="assets/h_happy.png"
+    />
+    <link
+      rel="preload"
+      as="image"
+      href="assets/b_b_down.png"
+    />
+    <script>
+      (() => {
+        try {
+          document.documentElement.dataset.theme =
+            localStorage.getItem("mrdoc-theme") === "dark" ? "dark" : "light";
+        } catch (_) {
+          document.documentElement.dataset.theme = "light";
+        }
+      })();
+    </script>
+    <link rel="stylesheet" href="styles.css?v=body-label-motion-20261025" />
+    <link rel="stylesheet" href="guide-overlay.css?v=20261126e" />
+  </head>
+  <body>
+
+<!-- Top Navigation Header -->
+    <header class="top-bar">
+      <div class="top-left">
+        <!-- Hamburger Menu Button -->
+        <button
+          class="burger-btn"
+          id="burger-btn"
+          data-guide-id="nav-burger"
+          title="Toggle sidebar"
+          aria-label="Expand sidebar"
+          aria-controls="drawer"
+          aria-expanded="false"
+        >
+          <svg class="sidebar-toggle-icon" viewBox="0 0 18 14" fill="none" aria-hidden="true"><rect x="1" y="1" width="16" height="12" rx="2" stroke="currentColor" stroke-width="1.3"/><path d="M6 1.7v10.6" stroke="currentColor" stroke-width="1.3"/></svg>
+        </button>
+        <!-- Rounded New Chat Button on the Left Corner with Simple Chat Icon -->
+        <button class="round-chat-btn" id="new" title="New Chat">
+          <svg
+            viewBox="0 0 24 24"
+            width="18"
+            height="18"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <path
+              d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"
+            ></path>
+            <line x1="12" y1="8" x2="12" y2="14"></line>
+            <line x1="9" y1="11" x2="15" y2="11"></line>
+          </svg>
+        </button>
+        <span class="app-brand-mark brand-mark-crop" aria-hidden="true"><img src="assets/mrdoc-health-logo.svg" alt=""></span>
+        <div class="brand-title">Mr.Doc</div>
+        <a class="back-to-start" href="/entry/index.html" aria-label="Back to Get Started" title="Back to Get Started"><span aria-hidden="true">←</span><span>Get Started</span></a>
+        <button class="subtle-guide-btn top-guidance-btn" id="subtle-guide-btn" data-page="guide" data-guide-id="nav-guidance" data-label="Health guidance" aria-label="Health guidance">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4.2 12.6c.8.6 1.2 1.4 1.2 2.4h6c0-1 .4-1.8 1.2-2.4A7 7 0 0 0 12 2Z"/></svg>
+          <span data-i18n="guidance">Health guidance</span>
+        </button>
+      </div>
+      <div class="top-right">
+        <!-- Interactive Tutorial Button in Top Bar -->
+        <button
+          class="top-tutorial-btn"
+          id="top-tutorial-btn"
+          data-guide-id="nav-tutorial"
+          type="button"
+          title="Start Interactive Tutorial"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            width="15"
+            height="15"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2.2"
+          >
+            <circle cx="12" cy="12" r="10"></circle>
+            <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path>
+            <line x1="12" y1="17" x2="12.01" y2="17"></line>
+          </svg>
+          <span data-i18n="tutorial">Tutorial</span>
+        </button>
+        <!-- Language Dropdown on Front Page -->
+        <div class="lang-dropdown-wrapper">
+          <button
+            class="lang-dropdown-btn"
+            id="lang-btn"
+            data-guide-id="nav-language"
+            aria-label="Choose language"
+            aria-expanded="false"
+            aria-controls="lang-menu"
+          >
+            <span id="cur-lang-label">ENG</span> ▾
+          </button>
+          <div class="lang-dropdown-menu" id="lang-menu">
+            <button data-lang="en">English (ENG)</button>
+            <button data-lang="hi">हिन्दी (Hindi)</button>
+            <button data-lang="te">తెలుగు (Telugu)</button>
+            <button data-lang="ta">தமிழ் (Tamil)</button>
+          </div>
+        </div>
+        <button class="top-feature-btn top-qr-btn" id="top-qr-btn" data-guide-id="nav-qr" type="button" aria-label="Open my health QR">My QR</button>
+        <button class="top-feature-btn" id="top-appointments-btn" data-page="appointments" type="button">Appointments</button>
+        <div class="profile-menu-wrap">
+          <button class="top-my-health-btn" id="top-my-health-btn" data-page="me" data-guide-id="nav-my-health" data-label="My Health" aria-label="My Health" aria-haspopup="menu" aria-expanded="false">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
+            <span class="user-meta-single" data-i18n="myHealth">My Health</span><span aria-hidden="true">▾</span>
+          </button>
+          <button class="reminder-bell-btn" id="reminders-button" data-guide-id="nav-reminders" type="button" data-open-reminders title="Medicine reminders" aria-label="Open medicine reminders">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
+          </button>
+          <div class="profile-mini-menu" id="profile-mini-menu" role="menu" hidden>
+            <button type="button" data-profile-go="me" data-guide-id="menu-my-profile" role="menuitem">My profile</button>
+            <button type="button" data-profile-go="family" data-guide-id="menu-my-family" role="menuitem">My family</button>
+          </div>
+        </div>
+        <div id="top-page-nav" style="display: none">
+          <button class="btn-back-chat" id="btn-back-chat">
+            ← Back to Chat
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Burger Sidebar Overlay Drawer -->
+    <div class="drawer-backdrop" id="drawer-backdrop"></div>
+    <aside
+      class="drawer"
+      id="drawer"
+      aria-label="Recent chats and navigation"
+    >
+      <div class="drawer-header">
+        <div class="brand"><span class="drawer-brand-mark brand-mark-crop"><img src="assets/mrdoc-health-logo.svg" alt=""></span><span>Mr.Doc</span><small>Health Copilot</small></div>
+        <button class="drawer-close" id="drawer-close" aria-label="Close menu">
+          ✕
+        </button>
+      </div>
+
+      <!-- Recent Chats Placed Above Navigation -->
+      <div class="theme-mode-controls" role="group" aria-label="Color theme">
+        <button class="theme-mode-btn" id="theme-light" data-guide-id="theme-light" type="button" data-theme="light" data-label="Light mode" aria-label="Light mode" aria-pressed="true">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
+        </button>
+        <button class="theme-mode-btn" id="theme-dark" data-guide-id="theme-dark" type="button" data-theme="dark" data-label="Dark mode" aria-label="Dark mode" aria-pressed="false">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.7 8.7 0 1 0 10.8 10.8Z"/></svg>
+        </button>
+      </div>
+      <div class="drawer-chats-sec">
+        <button class="drawer-chats-trigger" id="drawer-chats-toggle" type="button" aria-label="Recent chats" aria-controls="drawer-chats-list" aria-expanded="false" data-label="Recent chats">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/><path d="M3.5 7.5 6 8l-.5-2.5"/></svg>
+          <span class="drawer-chats-label" data-i18n="recentChats">Recent chats</span>
+          <span class="drawer-chats-caret" aria-hidden="true">⌄</span>
+        </button>
+        <div class="sec-label" data-i18n="recentChats">Recent chats</div>
+        <div id="drawer-chats-list"></div>
+      </div>
+
+      <!-- Navigation Items without Logos -->
+      <div class="drawer-nav">
+        <button class="nav-item on" data-page="chat" data-guide-id="nav-chat" data-label="New chat" aria-label="New chat">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4H12"/><path d="M15.5 3.5v7m-3.5-3.5h7"/></svg>
+          <span class="nav-label" data-i18n="newChat">New chat</span>
+        </button>
+        <button class="nav-item" data-page="records" data-guide-id="nav-records" data-label="Medical records" aria-label="Medical records">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6m-6 4h6"/></svg>
+          <span class="nav-label" data-i18n="records">Medical records</span>
+        </button>
+        <button class="nav-item" data-page="appointments" data-guide-id="nav-appointments" data-label="Appointments" aria-label="Appointments"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3m-3 3h6"/></svg><span class="nav-label">Appointments</span></button>
+        <button class="nav-item" data-page="timeline" data-guide-id="nav-timeline" data-label="Health timeline" aria-label="Health timeline"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="nav-label" data-i18n="timeline">Health timeline</span></button>
+        <button class="nav-item body-check-nav" data-page="body" data-guide-id="nav-body" data-label="Full Body Check" aria-label="Full Body Check"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.4"/><path d="M12 8v6m-4-3 4-2 4 2m-4 3-3 6m3-6 3 6"/></svg><span class="nav-label" data-i18n="bodyCheck">Full Body Check</span><small data-i18n="bodyCheckHint">See marked health areas</small></button>
+        <button class="nav-item" data-page="details" data-guide-id="nav-details" data-label="Health details" aria-label="Health details"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 8.8c0 5.2-8.5 10.2-8.5 10.2S3.5 14 3.5 8.8A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8.5 1.8Z"/></svg><span class="nav-label" data-i18n="details">Health details</span></button>
+        <button class="nav-item" data-page="family-records" data-guide-id="nav-family-records" data-label="Family health records" aria-label="Family health records"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0 0-6m1 9a5 5 0 0 1 3 4.5"/></svg><span class="nav-label">Family health records</span></button>
+      </div>
+    </aside>
+
+    <!-- Main Viewports Container -->
+    <main id="app-main">
+      <!-- VIEW 1: CHAT VIEW (Default) -->
+      <div class="page-view active" id="view-chat">
+        <!-- Character Stagebox - Design 100% Intact -->
+        <div class="stagebox vo-character-lift" id="sb" data-mode="idle">
+          <div class="stage">
+            <div class="figure char" id="stage">
+              <canvas id="mrdoc3d" class="mrdoc3d" aria-hidden="true"></canvas>
+              <div id="bd"></div>
+              <div id="hw"><div id="hd"></div></div>
+              <div class="bubble"><i></i><i></i><i></i></div>
+            </div>
+          </div>
+          <div class="cap" id="cap">Mr.Doc</div>
+        </div>
+
+        <!-- Chat Conversation Section -->
+        <section class="chat">
+          <!-- Suggestions stay stacked for quick scanning. -->
+          <div class="chips-top" id="chips"></div>
+
+          <!-- Message Stream -->
+          <div
+            id="msgs"
+            role="log"
+            aria-label="Conversation"
+            aria-live="polite"
+          ></div>
+          <p id="chat-status" class="chat-status" role="status"></p>
+          <div class="speech-controls">
+            <button id="stop-speech" type="button" hidden>Stop speech</button>
+          </div>
+
+          <!-- Chat Input Bar -->
+          <div class="bar">
+            <div class="attachment-picker" id="attachment-picker">
+              <button class="attachment-plus" id="attachment-toggle" type="button" aria-label="Add a health report" aria-expanded="false">+</button>
+              <div class="attachment-menu" id="attachment-menu" hidden>
+                <button class="attachment-choice" id="rec-up" type="button"><span aria-hidden="true">⇧</span><b data-i18n="uploadReport">Upload report</b><small>PDF or image</small></button>
+                <button class="attachment-choice" id="rec-take" type="button"><span aria-hidden="true">◉</span><b data-i18n="takePhoto">Take photo</b><small>Use your camera</small></button>
+              </div>
+            </div>
+            <input
+              type="file"
+              id="file-inp"
+              accept="image/png,image/jpeg,image/webp,application/pdf"
+              style="display: none"
+            />
+
+            <input
+              type="file"
+              id="file-take"
+              accept="image/*"
+              capture="environment"
+              style="display: none"
+            />
+
+            <!-- Text Input -->
+            <input
+              id="inp"
+              class="mr-input"
+              aria-label="Message Mr.Doc"
+              maxlength="6000"
+              placeholder="Ask Mr.Doc about your symptoms or medical records…"
+              autocomplete="off"
+            />
+
+            <!-- Clear, native voice input control -->
+            <button
+              class="orb-mic"
+              id="mic"
+              type="button"
+              title="Speak a message"
+              aria-label="Speak a message"
+              aria-pressed="false"
+            >
+              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
+            </button>
+
+            <!-- Send Button -->
+            <button class="ib send" id="go" title="Send">➤</button>
+          </div>
+
+          <div class="foot">
+            Mr.Doc provides guidance, not a diagnosis. In emergencies, call your
+            local hospital.
+          </div>
+        </section>
+      </div>
+
+      <!-- VIEW 2: FULL PAGE FOR MEDICAL RECORDS -->
+      <div class="page-view" id="view-records">
+        <div class="full-page-container" id="page-records-content"></div>
+      </div>
+
+      <!-- VIEW 3: FULL PAGE FOR HEALTH TIMELINE -->
+      <div class="page-view" id="view-timeline">
+        <div class="full-page-container" id="page-timeline-content"></div>
+      </div>
+
+      <!-- VIEW 4: FULL PAGE FOR MY HEALTH PROFILE -->
+      <div class="page-view" id="view-me">
+        <div class="full-page-container" id="page-me-content"></div>
+      </div>
+
+      <!-- VIEW 5: FULL PAGE FOR HEALTH GUIDANCE -->
+      <div class="page-view" id="view-guide">
+        <div class="full-page-container" id="page-guide-content"></div>
+      </div>
+      <div class="page-view" id="view-details">
+        <div class="full-page-container" id="page-details-content"></div>
+      </div>
+      <div class="page-view" id="view-body">
+        <div class="full-page-container" id="page-body-content"></div>
+      </div>
+      <div class="page-view" id="view-appointments">
+        <div class="full-page-container" id="page-appointments-content"></div>
+      </div>
+      <div class="page-view" id="view-family">
+        <div class="full-page-container" id="page-family-content"></div>
+      </div>
+      <div class="page-view" id="view-family-records">
+        <div class="full-page-container" id="page-family-records-content"></div>
+      </div>
+    </main>
+
+          <!-- Upload Retry Banner -->
+          <div role="status" id="upload-retry-banner" class="upload-retry-banner" hidden>
+            <div class="retry-msg">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <circle cx="12" cy="12" r="10"></circle>
+                <line x1="12" y1="8" x2="12" y2="12"></line>
+                <line x1="12" y1="16" x2="12.01" y2="16"></line>
+              </svg>
+              <div><strong id="upload-retry-file" class="upload-file-name"></strong><span id="upload-retry-text">Upload was interrupted or service was busy.</span></div>
+            </div>
+            <button class="btn-sm btn-pri" id="upload-retry-btn" type="button">Try again</button>
+            <button id="upload-retry-dismiss" type="button" class="btn-sm btn-sec" aria-label="Dismiss upload message">Dismiss</button>
+          </div>
+
+
+    <div id="analysis-overlay" class="analysis-overlay" role="status" aria-live="polite" hidden>
+      <div class="analysis-card">
+        <h2>Reading your report</h2>
+        <p id="analysis-file-name" class="upload-file-name"></p>
+        <p id="analysis-status-text">Reading your report and writing a simple summary...</p>
+        <div class="upload-progress-bar" role="progressbar" aria-label="Report analysis" aria-valuemin="0" aria-valuemax="100">
+          <div class="upload-progress-fill" id="upload-progress-fill"></div>
+        </div>
+        <small>This can take a few moments. Please keep this page open.</small>
+      </div>
+    </div>
+    <div id="ocr-review-overlay" class="ocr-review-overlay" hidden>
+      <section class="ocr-review-dialog" role="dialog" aria-modal="true" aria-labelledby="ocr-review-title" tabindex="-1">
+        <div class="ocr-review-dialog-head"><div><span class="health-source-tag">Only unclear details need your attention</span><h2 id="ocr-review-title">Please check these parts</h2><p>Compare each flagged item with the original upload. Clear details are already saved.</p></div><button id="ocr-review-close" type="button" class="btn-sm btn-sec">Review later</button></div>
+        <div id="ocr-review-content"></div>
+        <div class="ocr-review-actions"><button id="ocr-review-save" type="button" class="btn-sm btn-pri">Save corrections</button></div>
+      </section>
+    </div>
+
+    <div id="app-status" class="app-status" hidden>
+      <span id="status-text" role="status" aria-live="polite"></span
+      ><button id="dismiss-status" aria-label="Dismiss message">×</button>
+    </div>
+
+    <div class="vo" id="voice-recording-overlay" role="dialog" aria-modal="true" aria-label="Voice chat" hidden>
+      <div class="vo-glow" aria-hidden="true"></div>
+      <div class="vo-ring" aria-hidden="true"></div>
+      <button class="vo-close" id="voice-recording-cancel" type="button" aria-label="End voice chat">×</button>
+      <div class="vo-stage">
+        <div class="vo-pill" id="voice-recording-pill">
+          <span class="vo-pill-dot" aria-hidden="true"></span>
+          <span id="voice-recording-badge">Listening</span>
+        </div>
+        <div class="vo-heard" id="voice-recording-heard" hidden></div>
+        <div class="vo-status" id="voice-recording-status" role="status" aria-live="polite" hidden></div>
+        <div class="vo-meter" id="voice-recording-meter" aria-hidden="true">
+          <span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="vo-hint" id="voice-recording-hint" hidden></div>
+        <button class="vo-send-btn" id="voice-recording-done" type="button" hidden>Done speaking — Send</button>
+      </div>
+    </div>
+
+    <div class="reminders-overlay" id="reminders-overlay" hidden>
+      <section class="reminders-dialog" role="dialog" aria-modal="true" aria-labelledby="reminders-title">
+        <button class="reminders-close" id="reminders-close" type="button" aria-label="Close reminders">×</button>
+        <span class="health-source-tag">Saved on this device</span>
+        <h2 id="reminders-title">Medicine reminders</h2>
+        <p class="reminders-intro">Your scheduled medicine reminders stay saved when you refresh this page.</p>
+        <div id="reminders-list" class="reminders-list" role="list" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <div class="medicine-reminder-setup-overlay" id="medicine-reminder-setup-overlay" hidden>
+      <form class="medicine-reminder-setup" id="medicine-reminder-setup" role="dialog" aria-modal="true" aria-labelledby="medicine-reminder-setup-title">
+        <button class="reminders-close" id="medicine-reminder-setup-close" type="button" aria-label="Close reminder setup">×</button>
+        <span class="health-source-tag">Saved on this device</span>
+        <h2 id="medicine-reminder-setup-title">Set medicine reminder</h2>
+        <p class="reminders-intro" id="medicine-reminder-medicine-name"></p>
+        <p class="medicine-reminder-safety" id="medicine-reminder-safety">Choose reminder times that match your prescription or your clinician’s instructions. This reminder does not set or change your dose. Alerts run while Mr.Doc is open in this browser.</p>
+        <label>Repeat
+          <select id="medicine-reminder-repeat"><option value="daily">Every day</option><option value="weekly">Selected days</option></select>
+        </label>
+        <fieldset class="medicine-reminder-days" id="medicine-reminder-days" hidden>
+          <legend>Reminder days</legend>
+          <label><input type="checkbox" value="1"> Mon</label><label><input type="checkbox" value="2"> Tue</label><label><input type="checkbox" value="3"> Wed</label><label><input type="checkbox" value="4"> Thu</label><label><input type="checkbox" value="5"> Fri</label><label><input type="checkbox" value="6"> Sat</label><label><input type="checkbox" value="0"> Sun</label>
+        </fieldset>
+        <label>Reminder time</label>
+        <div class="reminder-time-selects" aria-label="Reminder time">
+          <select id="medicine-reminder-hour" required aria-label="Hour"><option value="">Hour</option></select>
+          <select id="medicine-reminder-minute" required aria-label="Minute"><option value="">Minute</option></select>
+          <select id="medicine-reminder-period" required aria-label="AM or PM"><option value="">AM/PM</option><option value="AM">AM</option><option value="PM">PM</option></select>
+        </div>
+        <div class="medicine-reminder-date-row"><label>Start date <input id="medicine-reminder-start" type="date" required></label><label>End date <span>(optional)</span><input id="medicine-reminder-end" type="date"></label></div>
+        <div class="medicine-reminder-setup-actions"><button class="btn-sm btn-sec" id="medicine-reminder-setup-cancel" type="button">Cancel</button><button class="btn-sm btn-pri" type="submit">Save reminder</button></div>
+      </form>
+    </div>
+
+    <div class="medicine-alert-overlay" id="medicine-alert-overlay" hidden>
+      <section class="medicine-alert-dialog" role="alertdialog" aria-modal="true" aria-labelledby="medicine-alert-title" aria-describedby="medicine-alert-message">
+        <span class="medicine-alert-icon" aria-hidden="true">🔔</span>
+        <span class="health-source-tag">Scheduled reminder</span>
+        <h2 id="medicine-alert-title">Medicine reminder</h2>
+        <p id="medicine-alert-message"></p>
+        <div class="medicine-alert-prescription" id="medicine-alert-prescription" hidden></div>
+        <p class="medicine-alert-safety">Follow the prescription. This reminder does not confirm or change your dose.</p>
+        <div class="medicine-alert-actions"><button class="btn-sm btn-sec" id="medicine-alert-dismiss" type="button">Dismiss</button><button class="btn-sm btn-sec" id="medicine-alert-taken" type="button" hidden>Mark as taken</button><button class="btn-sm btn-pri" id="medicine-alert-open-record" type="button">Open prescription</button></div>
+      </section>
+    </div>
+
+    <div class="health-qr-overlay" id="health-qr-overlay" hidden>
+      <section class="health-qr-dialog" role="dialog" aria-modal="true" aria-labelledby="health-qr-title">
+        <button class="health-qr-close" id="health-qr-close" type="button" aria-label="Close health QR">×</button>
+        <span class="health-source-tag">Patient-controlled sharing</span>
+        <h2 id="health-qr-title">My health QR</h2>
+        <p>Show this QR only to a trusted care provider. It identifies this Mr.Doc profile; sending reports back requires a connected hospital service.</p>
+        <canvas id="health-qr-canvas" width="240" height="240" aria-label="Health profile QR code"></canvas>
+        <strong id="health-qr-name"></strong>
+        <small id="health-qr-id"></small>
+        <button class="btn-sm btn-sec" id="health-qr-reports" type="button">Check your reports</button>
+      </section>
+    </div>
+
+
+    <script src="assets/vendor/qrcode.min.js"></script>
+    <script src="health-data.js"></script>
+    <script src="/entry/floating-doctor.js?v=20261126e"></script>
+    <script src="guides-registry.js?v=20261126e"></script>
+    <script src="guide-overlay.js?v=20261126e"></script>
+    <script src="guide-engine.js?v=20261126f"></script>
+    <script src="app.js?v=recent-chat-hover-20261025"></script>
+    <script src="body3d.js?v=body-label-motion-20261025"></script>
+    <script>
+      // Keep the illustrated stage as the default. Add ?preview3d=1 when
+      // explicitly reviewing the GLB character through a local server.
+      if (location.protocol !== "file:" && new URLSearchParams(location.search).get("preview3d") === "1") {
+        var mrdocStage = document.createElement("script");
+        mrdocStage.type = "module";
+        mrdocStage.src = "mrdoc3d.js?v=illustrated-20261022";
+        document.body.appendChild(mrdocStage);
+      }
+    </script>
+  </body>
+</html>

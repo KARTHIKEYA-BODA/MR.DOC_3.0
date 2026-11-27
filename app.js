@@ -32,9 +32,13 @@
         try {
           const response = await fetch(url, {
             method: payload === undefined ? "GET" : "POST",
+            credentials: "same-origin",
             headers: payload === undefined
               ? {}
-              : { "Content-Type": "application/json" },
+              : {
+                  "Content-Type": "application/json",
+                  ...(window.mrdocCsrfToken ? { "X-CSRF-Token": window.mrdocCsrfToken } : {}),
+                },
             body: payload === undefined ? undefined : JSON.stringify(payload),
             signal: controller.signal,
           });
@@ -474,69 +478,147 @@
         storageWarning =
           "Saved data could not be read. Changes will stay in this session if browser storage is unavailable.";
       }
-      S.chats = (Array.isArray(S.chats) ? S.chats : [])
-        .filter((c) => c && typeof c.id === "string")
-        .map((c) => ({
-          id: c.id,
-          title: stringValue(c.title) || "New chat",
-          msgs: (Array.isArray(c.msgs) ? c.msgs : [])
-            .filter((m) => m && typeof m.text === "string")
-            .map((m) => ({
-              role: m.role === "user" ? "user" : "assistant",
-              text: m.text,
-              recordId: typeof m.recordId === "string" ? m.recordId : undefined,
-            })),
-        }));
-      S.records = (Array.isArray(S.records) ? S.records : [])
-        .map(normalizeRecord)
-        .filter(Boolean);
-      S.profile = Object.fromEntries(
-        Object.entries(objectValue(S.profile)).map(([k, v]) => [
-          k,
-          stringValue(v),
-        ]),
-      );
-      S.healthItems = (Array.isArray(S.healthItems) ? S.healthItems : [])
-        .filter((item) => item && typeof item.id === "string")
-        .map((item) => ({
-          id: item.id,
-          label: stringValue(item.label),
-          bodySite: stringValue(item.bodySite),
-          cause: stringValue(item.cause),
-          startedAt: stringValue(item.startedAt),
-          severity: ["low", "medium", "serious"].includes(item.severity) ? item.severity : "medium",
-          healed: Boolean(item.healed),
-          recordId: stringValue(item.recordId),
-        }));
-      S.reminders = (Array.isArray(S.reminders) ? S.reminders : [])
-        .filter((item) => item && typeof item.recordId === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time || "") && (item.type === "care" ? typeof item.message === "string" && item.message.trim() : Number.isInteger(item.medicineIndex) && item.medicineIndex >= 0))
-        .map((item) => ({ id: stringValue(item.id) || crypto.randomUUID(), type: item.type === "care" ? "care" : "medicine", recordId: item.recordId, medicineIndex: Number.isInteger(item.medicineIndex) ? item.medicineIndex : -1, message: stringValue(item.message), days: Array.isArray(item.days) ? [...new Set(item.days.map(Number).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6))] : [], startDate: /^\d{4}-\d{2}-\d{2}$/.test(item.startDate || "") ? item.startDate : "", endDate: /^\d{4}-\d{2}-\d{2}$/.test(item.endDate || "") ? item.endDate : "", time: item.time, scheduledAt: Number.isFinite(Date.parse(item.scheduledAt || "")) ? item.scheduledAt : "", firedAt: stringValue(item.firedAt), lastFired: stringValue(item.lastFired), takenDates: Array.isArray(item.takenDates) ? [...new Set(item.takenDates.filter((date) => typeof date === "string"))] : [] }));
-      if (!S.chats.some((c) => c.id === S.active))
-        S.active = S.chats[0]?.id || null;
-      if (!["en", "hi", "te", "ta"].includes(S.lang)) S.lang = "en";
-      delete S.abha;
-      S.voice = S.voice !== false;
-      S.readerMode = S.readerMode === true;
-      S.profileId = stringValue(S.profileId) || crypto.randomUUID();
-      S.appointments = (Array.isArray(S.appointments) ? S.appointments : [])
-        .filter((item) => item && typeof item.id === "string")
-        .map((item) => ({ id: item.id, date: stringValue(item.date), time: stringValue(item.time), clinician: stringValue(item.clinician), facility: stringValue(item.facility), tests: stringValue(item.tests), notes: stringValue(item.notes) }));
-      S.familyRole = ["father", "mother", "son", "daughter", "custom"].includes(stringValue(S.familyRole)) ? stringValue(S.familyRole) : "";
-      S.familyCustomName = stringValue(S.familyCustomName);
-      S.familySelfName = stringValue(S.familySelfName) || stringValue(S.profile?.name);
-      S.familySelfAge = stringValue(S.familySelfAge);
-      S.familySelfPhoto = typeof S.familySelfPhoto === "string" && S.familySelfPhoto.startsWith("data:image/") ? S.familySelfPhoto.slice(0, 500000) : "";
-      S.familyMembers = (Array.isArray(S.familyMembers) ? S.familyMembers : [])
-        .filter((item) => item && typeof item.id === "string" && typeof item.relation === "string")
-        .filter((item, index, list) => list.findIndex((other) => other.relation === item.relation) === index)
-        .map((item) => ({ id: item.id, relation: item.relation, name: stringValue(item.name), age: stringValue(item.age), photo: typeof item.photo === "string" && item.photo.startsWith("data:image/") ? item.photo.slice(0, 500000) : "", records: (Array.isArray(item.records) ? item.records : []).map(normalizeRecord).filter(Boolean) }));
-      S.familySelectedMemberId = stringValue(S.familySelectedMemberId);
-      if (!S.familyMembers.some((member) => member.id === S.familySelectedMemberId)) S.familySelectedMemberId = S.familyMembers[0]?.id || "";
-      S.watchConnected = S.watchConnected === true;
+      const isStoredPhotoUrl = (value) =>
+        typeof value === "string" &&
+        (value.startsWith("data:image/") || value.startsWith("/api/files/download"));
+
+      function hydrateWorkspaceState(raw) {
+        const next = objectValue(raw);
+        next.chats = (Array.isArray(next.chats) ? next.chats : [])
+          .filter((c) => c && typeof c.id === "string")
+          .map((c) => ({
+            id: c.id,
+            title: stringValue(c.title) || "New chat",
+            msgs: (Array.isArray(c.msgs) ? c.msgs : [])
+              .filter((m) => m && typeof m.text === "string")
+              .map((m) => ({
+                role: m.role === "user" ? "user" : "assistant",
+                text: m.text,
+                recordId: typeof m.recordId === "string" ? m.recordId : undefined,
+              })),
+          }));
+        next.records = (Array.isArray(next.records) ? next.records : [])
+          .map(normalizeRecord)
+          .filter(Boolean);
+        next.profile = Object.fromEntries(
+          Object.entries(objectValue(next.profile)).map(([k, v]) => [
+            k,
+            stringValue(v),
+          ]),
+        );
+        next.healthItems = (Array.isArray(next.healthItems) ? next.healthItems : [])
+          .filter((item) => item && typeof item.id === "string")
+          .map((item) => ({
+            id: item.id,
+            label: stringValue(item.label),
+            bodySite: stringValue(item.bodySite),
+            cause: stringValue(item.cause),
+            startedAt: stringValue(item.startedAt),
+            severity: ["low", "medium", "serious"].includes(item.severity) ? item.severity : "medium",
+            healed: Boolean(item.healed),
+            healedAt: stringValue(item.healedAt),
+            recordId: stringValue(item.recordId),
+          }));
+        next.reminders = (Array.isArray(next.reminders) ? next.reminders : [])
+          .filter((item) => item && typeof item.recordId === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time || "") && (item.type === "care" ? typeof item.message === "string" && item.message.trim() : Number.isInteger(item.medicineIndex) && item.medicineIndex >= 0))
+          .map((item) => ({ id: stringValue(item.id) || crypto.randomUUID(), type: item.type === "care" ? "care" : "medicine", recordId: item.recordId, medicineIndex: Number.isInteger(item.medicineIndex) ? item.medicineIndex : -1, message: stringValue(item.message), days: Array.isArray(item.days) ? [...new Set(item.days.map(Number).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6))] : [], startDate: /^\d{4}-\d{2}-\d{2}$/.test(item.startDate || "") ? item.startDate : "", endDate: /^\d{4}-\d{2}-\d{2}$/.test(item.endDate || "") ? item.endDate : "", time: item.time, scheduledAt: Number.isFinite(Date.parse(item.scheduledAt || "")) ? item.scheduledAt : "", firedAt: stringValue(item.firedAt), lastFired: stringValue(item.lastFired), takenDates: Array.isArray(item.takenDates) ? [...new Set(item.takenDates.filter((date) => typeof date === "string"))] : [] }));
+        if (!next.chats.some((c) => c.id === next.active))
+          next.active = next.chats[0]?.id || null;
+        if (!["en", "hi", "te", "ta"].includes(next.lang)) next.lang = "en";
+        delete next.abha;
+        next.voice = next.voice !== false;
+        next.readerMode = next.readerMode === true;
+        next.profileId = stringValue(next.profileId) || crypto.randomUUID();
+        next.appointments = (Array.isArray(next.appointments) ? next.appointments : [])
+          .filter((item) => item && typeof item.id === "string")
+          .map((item) => ({ id: item.id, date: stringValue(item.date), time: stringValue(item.time), clinician: stringValue(item.clinician), facility: stringValue(item.facility), tests: stringValue(item.tests), notes: stringValue(item.notes) }));
+        next.familyRole = ["father", "mother", "son", "daughter", "custom"].includes(stringValue(next.familyRole)) ? stringValue(next.familyRole) : "";
+        next.familyCustomName = stringValue(next.familyCustomName);
+        next.familySelfName = stringValue(next.familySelfName) || stringValue(next.profile?.name);
+        next.familySelfAge = stringValue(next.familySelfAge);
+        next.familySelfPhoto = isStoredPhotoUrl(next.familySelfPhoto) ? next.familySelfPhoto.slice(0, 500000) : "";
+        next.familyMembers = (Array.isArray(next.familyMembers) ? next.familyMembers : [])
+          .filter((item) => item && typeof item.id === "string" && typeof item.relation === "string")
+          .filter((item, index, list) => list.findIndex((other) => other.relation === item.relation) === index)
+          .map((item) => ({ id: item.id, relation: item.relation, name: stringValue(item.name), age: stringValue(item.age), photo: isStoredPhotoUrl(item.photo) ? item.photo.slice(0, 500000) : "", records: (Array.isArray(item.records) ? item.records : []).map(normalizeRecord).filter(Boolean) }));
+        next.familySelectedMemberId = stringValue(next.familySelectedMemberId);
+        if (!next.familyMembers.some((member) => member.id === next.familySelectedMemberId)) next.familySelectedMemberId = next.familyMembers[0]?.id || "";
+        next.watchConnected = next.watchConnected === true;
+        return next;
+      }
+
+      S = hydrateWorkspaceState(S);
       document.body.classList.toggle("reader-mode", S.readerMode);
+      let cloudAuth = null;
+      window.mrdocCsrfToken = "";
+      let cloudSaveTimer = 0;
+      let cloudSavePromise = null;
+      let cloudSaveQueued = false;
+
+      function syncAccountWorkspace() {
+        if (!cloudAuth) return Promise.resolve(false);
+        if (cloudSavePromise) { cloudSaveQueued = true; return cloudSavePromise; }
+        cloudSavePromise = (async () => {
+          do {
+            cloudSaveQueued = false;
+            const snapshot = JSON.stringify(S);
+            if (snapshot.length > 8 * 1024 * 1024) {
+              notify("This workspace is too large to sync to your account. Download a backup and reduce stored chat or report data.", true);
+              return false;
+            }
+            try {
+              const response = await fetch("/api/account/data", {
+                method: "POST",
+                headers: { "Content-Type": "application/json", "X-CSRF-Token": cloudAuth.csrfToken },
+                credentials: "same-origin",
+                body: JSON.stringify({ data: JSON.parse(snapshot) }),
+              });
+              const result = await response.json();
+              if (!response.ok || !result.success) throw new Error(result.error || "Your workspace could not be synced.");
+              if (localStorage.getItem("carely") === snapshot) {
+                localStorage.setItem("mrdoc_cloud_dirty", "0");
+                if (result.updatedAt) localStorage.setItem("mrdoc_cloud_updated_at", result.updatedAt);
+              }
+            } catch (error) {
+              if (error?.name !== "AbortError") notify(`${error.message || "Account sync failed."} Your latest changes remain on this device.`, true);
+              return false;
+            }
+          } while (cloudSaveQueued);
+          return true;
+        })().finally(() => { cloudSavePromise = null; });
+        return cloudSavePromise;
+      }
+
+      function queueAccountSync() {
+        if (!cloudAuth) return;
+        try { localStorage.setItem("mrdoc_cloud_dirty", "1"); } catch (_) {}
+        clearTimeout(cloudSaveTimer);
+        cloudSaveTimer = setTimeout(syncAccountWorkspace, 700);
+      }
+
+      async function uploadAvatarToStorage(blob, purpose, familyMemberId = "") {
+        if (!cloudAuth) return "";
+        const base64 = await new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(String(reader.result).split(",")[1] || "");
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+        const resp = await requestJson("/api/files/upload", {
+          fileName: `${purpose}-${Date.now()}.jpg`,
+          mimeType: "image/jpeg",
+          data: base64,
+          bucketId: "profile-avatars",
+          purpose,
+          familyMemberId,
+        });
+        return resp?.file?.download_url || "";
+      }
+
       const save = () => {
         try {
           localStorage.setItem("carely", JSON.stringify(S));
+          queueAccountSync();
           return true;
         } catch (_) {
           notify(
@@ -1450,7 +1532,13 @@
                 canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
                 const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.78));
                 if (!blob) throw new Error("Image could not be prepared");
-                const photo = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
+                let photo = "";
+                if (cloudAuth) {
+                  try { photo = await uploadAvatarToStorage(blob, "family_photo", member.id); } catch (_) {}
+                }
+                if (!photo) {
+                  photo = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
+                }
                 member.photo = String(photo); row.querySelector(".family-avatar").innerHTML = `<img src="${esc(member.photo)}" alt="">`;
               } catch (_) { notify("That photo could not be loaded. Choose another image.", true); }
             });
@@ -1493,7 +1581,13 @@
             const bitmap = await createImageBitmap(file); const scale = Math.min(1, 240 / Math.max(bitmap.width, bitmap.height));
             const canvas = document.createElement("canvas"); canvas.width = Math.max(1, Math.round(bitmap.width * scale)); canvas.height = Math.max(1, Math.round(bitmap.height * scale)); canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height); bitmap.close();
             const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/jpeg", 0.78)); if (!blob) throw new Error("Image could not be prepared");
-            const photo = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
+            let photo = "";
+            if (cloudAuth) {
+              try { photo = await uploadAvatarToStorage(blob, "self_photo"); } catch (_) {}
+            }
+            if (!photo) {
+              photo = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
+            }
             S.familySelfPhoto = String(photo); el.querySelector(".family-self-row .family-avatar").innerHTML = `<img src="${esc(S.familySelfPhoto)}" alt="">`;
           } catch (_) { notify("That photo could not be loaded. Choose another image.", true); }
         });
@@ -1534,7 +1628,7 @@
         el.innerHTML = `<header class="feature-page-head family-records-head"><div><span class="body-check-eyebrow">SEPARATE FAMILY PROFILES</span><h1>Family health records</h1><p>Each person’s reports stay with their profile and remain separate from your medical records.</p></div><button class="btn-sm btn-sec" type="button" id="edit-family-profiles">Edit family</button></header>
           <section class="family-section family-records-members"><h2>Choose a family member</h2><div class="family-record-member-list">${members.map((item) => { const itemRelation = familyRelations.find(([value]) => value === item.relation); const itemAvatar = item.photo ? `<img src="${esc(item.photo)}" alt="">` : (itemRelation?.[2] || "👤"); return `<button type="button" class="family-record-member${item.id === member.id ? " selected" : ""}" data-family-record-member="${esc(item.id)}" aria-pressed="${item.id === member.id}"><span class="family-avatar">${itemAvatar}</span><span><b>${esc(item.name || itemRelation?.[1] || "Family member")}</b><small>${esc(itemRelation?.[1] || "Family member")} · ${(item.records || []).length} ${(item.records || []).length === 1 ? "report" : "reports"}</small></span></button>`; }).join("")}</div></section>
           <section class="family-section family-records-panel"><div class="family-records-panel-head"><div class="family-records-person"><span class="family-avatar">${avatar}</span><div><h2>${esc(member.name || relationLabel)}</h2><p>${esc(relationLabel)}${member.age ? ` · Age ${esc(member.age)}` : ""}</p></div></div><label class="btn-sm btn-pri family-report-upload" for="family-report-file">＋ Add health report</label><input id="family-report-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden></div>
-          <div class="family-health-record-list">${records.length ? records.map((record) => `<article class="family-health-record"><div class="family-health-record-meta"><span>${esc(record.recordType || "Medical report")}</span><time>${esc(record.date || "Date not shown")}</time></div><h3>${esc(record.title || record.recordType || "Health report")}</h3>${record.facility ? `<p class="family-record-source">${esc(record.facility)}${record.doctorName ? ` · ${esc(record.doctorName)}` : ""}</p>` : ""}${record.summary ? `<p>${esc(record.summary)}</p>` : ""}${record.diagnoses?.length ? `<p><b>Conditions written in report:</b> ${esc(record.diagnoses.join(" · "))}</p>` : ""}${record.bodySite ? `<p><b>Body area:</b> ${esc(record.bodySite)}</p>` : ""}${record.injuryDescription ? `<p><b>Injury:</b> ${esc(record.injuryDescription)}</p>` : ""}${record.labTests?.length ? `<details><summary>Recorded lab results (${record.labTests.length})</summary><ul>${record.labTests.map((test) => `<li><b>${esc(test.test || "Test")}:</b> ${esc([test.value, test.unit].filter(Boolean).join(" "))}${test.status ? ` · ${esc(test.status)}` : ""}</li>`).join("")}</ul></details>` : ""}${record.medicines?.length ? `<details><summary>Medicines listed (${record.medicines.length})</summary><ul>${record.medicines.map((medicine) => `<li><b>${esc(medicine.name || "Medicine")}</b>${medicine.dosage ? ` · ${esc(medicine.dosage)}` : ""}${medicine.frequency ? ` · ${esc(medicine.frequency)}` : ""}</li>`).join("")}</ul></details>` : ""}${record.verbatimTranscription ? `<details><summary>View extracted report text</summary><pre>${esc(record.verbatimTranscription)}</pre></details>` : ""}${record.selfCareTips?.length ? `<details><summary>Care suggestions from this report</summary><ul>${record.selfCareTips.map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul></details>` : ""}<small>Report details are extracted from the uploaded document. Confirm medical instructions with the member’s clinician.</small></article>`).join("") : `<div class="family-health-record-empty"><b>No reports for ${esc(member.name || relationLabel)} yet</b><p>Add a prescription, lab report, or other health document to keep it with this member.</p></div>`}</div></section>`;
+          <div class="family-health-record-list">${records.length ? records.map((record) => `<article class="family-health-record"><div class="family-health-record-meta"><span>${esc(record.recordType || "Medical report")}</span><time>${esc(record.date || "Date not shown")}</time></div><h3>${esc(record.title || record.recordType || "Health report")}</h3>${record.facility ? `<p class="family-record-source">${esc(record.facility)}${record.doctorName ? ` · ${esc(record.doctorName)}` : ""}</p>` : ""}${record.summary ? `<p>${esc(record.summary)}</p>` : ""}${record.diagnoses?.length ? `<p><b>Conditions written in report:</b> ${esc(record.diagnoses.join(" · "))}</p>` : ""}${record.bodySite ? `<p><b>Body area:</b> ${esc(record.bodySite)}</p>` : ""}${record.injuryDescription ? `<p><b>Injury:</b> ${esc(record.injuryDescription)}</p>` : ""}${record.labTests?.length ? `<details><summary>Recorded lab results (${record.labTests.length})</summary><ul>${record.labTests.map((test) => `<li><b>${esc(test.test || "Test")}:</b> ${esc([test.value, test.unit].filter(Boolean).join(" "))}${test.status ? ` · ${esc(test.status)}` : ""}</li>`).join("")}</ul></details>` : ""}${record.medicines?.length ? `<details><summary>Medicines listed (${record.medicines.length})</summary><ul>${record.medicines.map((medicine) => `<li><b>${esc(medicine.name || "Medicine")}</b>${medicine.dosage ? ` · ${esc(medicine.dosage)}` : ""}${medicine.frequency ? ` · ${esc(medicine.frequency)}` : ""}</li>`).join("")}</ul></details>` : ""}${record.verbatimTranscription ? `<details><summary>View extracted report text</summary><pre>${esc(record.verbatimTranscription)}</pre></details>` : ""}${record.selfCareTips?.length ? `<details><summary>Care suggestions from this report</summary><ul>${record.selfCareTips.map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul></details>` : ""}${record.fileUrl ? `<p><a class="btn-sm btn-sec" href="${esc(record.fileUrl)}&download=1" download="${esc(record.fileName || "family-record")}">Download original file</a></p>` : ""}<small>Report details are extracted from the uploaded document. Confirm medical instructions with the member’s clinician.</small></article>`).join("") : `<div class="family-health-record-empty"><b>No reports for ${esc(member.name || relationLabel)} yet</b><p>Add a prescription, lab report, or other health document to keep it with this member.</p></div>`}</div></section>`;
         el.querySelector("#edit-family-profiles").onclick = () => switchPage("family");
         el.querySelectorAll("[data-family-record-member]").forEach((button) => button.addEventListener("click", () => {
           S.familySelectedMemberId = button.dataset.familyRecordMember;
@@ -2022,7 +2116,10 @@
           .map((language) => sourceLanguageNames[language])
           .filter(Boolean);
         const needsOcrUpdate = isOcrRecord && selected.ocrVersion < 2;
-        const previewUrl = selected ? recordPreviews.get(selected.id) : "";
+        const previewUrl = selected
+          ? (recordPreviews.get(selected.id) || (selected.fileUrl && !/pdf$/i.test(selected.fileMimeType || "") ? selected.fileUrl : ""))
+          : "";
+        const storedFileUrl = selected?.fileUrl || "";
         const recordProgress = selected ? S.healthItems.find((item) => item.recordId === selected.id) : null;
         const injuryStarted = curR?.injuryStartDate || "";
         const injuryStartTime = injuryStarted ? new Date(`${injuryStarted}T12:00:00`).getTime() : NaN;
@@ -2173,7 +2270,7 @@
             <div class="rec-title">${curR.title || curR.recordType}</div>
             <div class="rec-meta">${curR.facility || ""} • ${curR.doctorName || ""} • ${curR.date || ""}</div>
           </div>
-          <div class="record-actions"><button class="btn-listen-summary" id="btn-listen-summary" type="button" title="Listen to summary" aria-label="Listen to summary"><span class="mic-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="listen-label">Listen Summary</span></button><button class="btn-sm btn-sec" id="print-record" data-guide-id="btn-download-record">Print / PDF</button></div>
+          <div class="record-actions"><button class="btn-listen-summary" id="btn-listen-summary" type="button" title="Listen to summary" aria-label="Listen to summary"><span class="mic-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="listen-label">Listen Summary</span></button>${storedFileUrl ? `<a class="btn-sm btn-sec" href="${esc(storedFileUrl)}&download=1" download="${esc(selected.fileName || "medical-record")}">Download original</a>` : ""}<button class="btn-sm btn-sec" id="print-record" data-guide-id="btn-download-record">Print / PDF</button></div>
         </div>
 
         <div class="rec-summary">
@@ -2332,9 +2429,13 @@
           recordQuery = e.target.value;
           renderRecordResults();
         };
-        el.querySelector("#delete-all-records")?.addEventListener("click", () => {
+        el.querySelector("#delete-all-records")?.addEventListener("click", async () => {
           if (uploading) return notify("Please wait until the current file finishes before clearing saved data.");
-          if (!window.confirm("Clear all Mr.Doc data saved in this browser? This permanently deletes your medical records, chat history, reminders, health progress, and profile details. This cannot be undone.")) return;
+          if (!window.confirm("Clear all Mr.Doc data saved in your account and browser? This permanently deletes your medical records, chat history, reminders, health progress, and profile details. This cannot be undone.")) return;
+          if (cloudAuth) {
+            S = hydrateWorkspaceState({ lang: S.lang, voice: S.voice, readerMode: S.readerMode });
+            try { await syncAccountWorkspace(); } catch (_) {}
+          }
           try {
             localStorage.removeItem("carely");
             localStorage.removeItem("mrdoc_tour_done_v2");
@@ -2342,7 +2443,7 @@
             notify("Browser storage could not be cleared. Please try again.", true);
             return;
           }
-          recordPreviews.forEach(url => URL.revokeObjectURL(url));
+          recordPreviews.forEach(url => { if (String(url).startsWith("blob:")) URL.revokeObjectURL(url); });
           recordPreviews.clear();
           lastUploadFile = null;
           cancelPendingChat();
@@ -3272,13 +3373,15 @@
           lastUploadFile = file; canRetry = true;
           const data = await requestJson(CONFIG.ocrEndpoint, {
             image: encoded, processedImage, mimeType: mime, language: S.lang, voice,
+            fileName: file.name,
+            familyMemberId,
             age: familyMember ? familyMember.age || "" : S.profile.age || "",
             gender: familyMember ? familyMember.gender || "" : S.profile.gender || "",
             profileName: familyMember ? familyMember.name || "" : S.profile.name || "",
           });
           progress.setAttribute("aria-valuenow", "100"); progress.setAttribute("aria-valuetext", "Report ready");
           bar.classList.add("complete"); await sleep(180);
-          const previewUrl = mime.startsWith("image/") ? URL.createObjectURL(file) : "";
+          const previewUrl = mime.startsWith("image/") ? (data?.record?.fileUrl || URL.createObjectURL(file)) : "";
           handleAnalyzedRecord(data.record, data.audio, previewUrl, familyMemberId);
           lastUploadFile = null;
           lastUploadFamilyMemberId = "";
@@ -3429,7 +3532,7 @@
         const overlay = $("#ocr-review-overlay");
         const content = $("#ocr-review-content");
         if (!overlay || !content) return;
-        const preview = recordPreviews.get(record.id);
+        const preview = recordPreviews.get(record.id) || (record.fileUrl && !/pdf$/i.test(record.fileMimeType || "") ? record.fileUrl : "");
         const medicines = record.medicines
           .map((medicine, index) => ({ medicine, index }))
           .filter(({ medicine }) => medicine.needsReview);
@@ -3605,7 +3708,8 @@
           throw new Error(
             "Analysis returned an incomplete record. Please try again.",
           );
-        if (previewUrl) recordPreviews.set(record.id, previewUrl);
+        const resolvedPreview = previewUrl || (record.fileUrl && !/pdf$/i.test(record.fileMimeType || "") ? record.fileUrl : "");
+        if (resolvedPreview) recordPreviews.set(record.id, resolvedPreview);
         if (record.id.startsWith("REC-OCR-") && record.medicines.length) {
           const clearMedicines = record.medicines.every((medicine) => !medicine.needsReview && medicine.name && medicine.name.toLowerCase() !== "illegible");
           record.medicinesConfirmed = clearMedicines;
@@ -3614,7 +3718,8 @@
         if (familyMemberId) {
           const familyMember = S.familyMembers.find((member) => member.id === familyMemberId);
           if (!familyMember) throw new Error("The family profile could not be found. Your report was not added.");
-          if (previewUrl) recordPreviews.set(record.id, previewUrl);
+          const resolvedPreview = previewUrl || (record.fileUrl && !/pdf$/i.test(record.fileMimeType || "") ? record.fileUrl : "");
+        if (resolvedPreview) recordPreviews.set(record.id, resolvedPreview);
           const previousRecords = familyMember.records || [];
           const existingIndex = previousRecords.findIndex((item) => item.id === record.id);
           familyMember.records = [...previousRecords];
@@ -5216,6 +5321,97 @@
       renderDrawerChats();
       $("#drawer").inert = true;
       if (storageWarning) notify(storageWarning, true);
+
+      const signOutButton = $("#drawer-signout-btn");
+      if (signOutButton) {
+        signOutButton.onclick = async () => {
+          if (!cloudAuth) {
+            window.location.href = "/entry/index.html";
+            return;
+          }
+          const confirmed = window.confirm(
+            "Sign out of your Mr.Doc account on this device? Your account data remains saved securely in Supabase.",
+          );
+          if (!confirmed) return;
+          try {
+            clearTimeout(cloudSaveTimer);
+            const saved = await syncAccountWorkspace();
+            if (!saved) throw new Error("Your latest changes could not be confirmed as saved. Stay signed in and try again before signing out.");
+            const response = await fetch("/api/auth/logout", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json", "X-CSRF-Token": cloudAuth.csrfToken },
+              body: "{}",
+            });
+            if (!response.ok) throw new Error("Sign out could not be completed. Check your connection and try again.");
+          } catch (error) {
+            notify(error.message, true);
+            return;
+          }
+          cloudAuth = null;
+          window.mrdocCsrfToken = "";
+          localStorage.removeItem("mrdoc_auth_completed");
+          localStorage.setItem("mrdoc_has_signed_out", "1");
+          localStorage.removeItem("carely");
+          localStorage.removeItem("mrdoc_account_id");
+          localStorage.removeItem("mrdoc_cloud_dirty");
+          localStorage.removeItem("mrdoc_guest_mode");
+          window.location.href = "/entry/index.html";
+        };
+      }
+
+      async function restoreAccountSession() {
+        if (window.location.protocol === "file:") return;
+        try {
+          const response = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
+          const result = await response.json();
+          if (!response.ok || !result.authenticated || !result.user) {
+            localStorage.removeItem("mrdoc_auth_completed");
+            if (signOutButton) {
+              signOutButton.hidden = false;
+              signOutButton.dataset.label = "Sign in";
+              signOutButton.setAttribute("aria-label", "Sign in");
+              signOutButton.innerHTML = '<span aria-hidden="true">→</span>Sign in';
+            }
+            return;
+          }
+          cloudAuth = { user: result.user, csrfToken: result.csrfToken };
+          window.mrdocCsrfToken = result.csrfToken || "";
+          if (signOutButton) {
+            signOutButton.hidden = false;
+            signOutButton.dataset.label = `Sign out (${result.user.username || result.user.email})`;
+            signOutButton.setAttribute("aria-label", "Sign out");
+            signOutButton.innerHTML = '<span aria-hidden="true">⎋</span>Sign out';
+          }
+          const dataResponse = await fetch("/api/account/data", { credentials: "same-origin", cache: "no-store" });
+          const workspace = await dataResponse.json();
+          if (!dataResponse.ok || !workspace.success) return;
+          const currentAccount = localStorage.getItem("mrdoc_account_id");
+          const remoteObj = workspace.data && typeof workspace.data === "object" ? workspace.data : null;
+          if (currentAccount !== result.user.id || (localStorage.getItem("mrdoc_cloud_dirty") !== "1" && remoteObj)) {
+            S = hydrateWorkspaceState(remoteObj || { profile: { name: result.user.username || "" } });
+            localStorage.setItem("carely", JSON.stringify(S));
+            localStorage.setItem("mrdoc_account_id", result.user.id);
+            localStorage.setItem("mrdoc_cloud_dirty", "0");
+            if (workspace.updatedAt) localStorage.setItem("mrdoc_cloud_updated_at", workspace.updatedAt);
+          } else if (localStorage.getItem("mrdoc_cloud_dirty") === "1") {
+            queueAccountSync();
+          }
+          localStorage.setItem("mrdoc_auth_email", result.user.email || "");
+          localStorage.setItem("mrdoc_auth_username", result.user.username || "");
+          localStorage.setItem("mrdoc_auth_completed", "1");
+          document.body.classList.toggle("reader-mode", S.readerMode);
+          voice = S.voice;
+          updateLangUI();
+          renderChat();
+          renderDrawerChats();
+          if (activePage !== "chat") renderActivePage();
+        } catch (_) {
+          cloudAuth = null;
+          window.mrdocCsrfToken = "";
+        }
+      }
+      restoreAccountSession();
       window.addEventListener("afterprint", () =>
         document.body.classList.remove("printing-record", "printing-visit-summary"),
       );

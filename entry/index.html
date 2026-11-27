@@ -27,8 +27,29 @@
         } catch (_) {
           document.documentElement.dataset.theme = "light";
         }
+        if (/[?&](oauth=success|recovery=1)\b/.test(window.location.search)) {
+          document.documentElement.classList.add("oauth-resuming");
+        }
       })();
     </script>
+    <style>
+      html.oauth-resuming body .copilot-intro { opacity: 0 !important; pointer-events: none !important; }
+      html.oauth-resuming body::before {
+        content: "Completing sign-in…";
+        position: fixed;
+        inset: 0;
+        z-index: 9999;
+        display: grid;
+        place-items: center;
+        background: #f6f9fb;
+        color: #14232d;
+        font: 600 16px/1.4 Inter, system-ui, sans-serif;
+      }
+      html[data-theme="dark"].oauth-resuming body::before {
+        background: #0f171e;
+        color: #e6eef4;
+      }
+    </style>
         <link data-entry-style href="assets/intro/css/ovo-credix.webflow.shared.984ff156b.css" rel="stylesheet" type="text/css" />
     <link href="https://fonts.googleapis.com" rel="preconnect" />
     <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin="anonymous" />

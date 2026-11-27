@@ -5322,6 +5322,39 @@
       $("#drawer").inert = true;
       if (storageWarning) notify(storageWarning, true);
 
+      const LOGOUT_ICON_SVG = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
+      const LOGIN_ICON_SVG = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>';
+
+      function confirmSignOutDialog() {
+        return new Promise((resolve) => {
+          document.getElementById("signout-confirm-overlay")?.remove();
+          const overlay = document.createElement("div");
+          overlay.id = "signout-confirm-overlay";
+          overlay.className = "signout-confirm-overlay";
+          overlay.innerHTML = `<div class="signout-confirm-card" role="dialog" aria-modal="true" aria-labelledby="signout-confirm-title">
+            <div class="signout-confirm-icon" aria-hidden="true">${LOGOUT_ICON_SVG}</div>
+            <h3 id="signout-confirm-title">Sign out of Mr.Doc?</h3>
+            <p>Your health profile, records, and chats remain saved securely in Supabase.</p>
+            <div class="signout-confirm-actions">
+              <button type="button" class="signout-cancel-btn">Stay signed in</button>
+              <button type="button" class="signout-proceed-btn">Sign out</button>
+            </div>
+          </div>`;
+          const finish = (choice) => {
+            window.removeEventListener("keydown", onKey);
+            overlay.remove();
+            resolve(choice);
+          };
+          const onKey = (e) => { if (e.key === "Escape") finish(false); };
+          window.addEventListener("keydown", onKey);
+          overlay.addEventListener("click", (e) => { if (e.target === overlay) finish(false); });
+          overlay.querySelector(".signout-cancel-btn").onclick = () => finish(false);
+          overlay.querySelector(".signout-proceed-btn").onclick = () => finish(true);
+          document.body.appendChild(overlay);
+          overlay.querySelector(".signout-cancel-btn").focus();
+        });
+      }
+
       const signOutButton = $("#drawer-signout-btn");
       if (signOutButton) {
         signOutButton.onclick = async () => {
@@ -5329,9 +5362,7 @@
             window.location.href = "/entry/index.html";
             return;
           }
-          const confirmed = window.confirm(
-            "Sign out of your Mr.Doc account on this device? Your account data remains saved securely in Supabase.",
-          );
+          const confirmed = await confirmSignOutDialog();
           if (!confirmed) return;
           try {
             clearTimeout(cloudSaveTimer);
@@ -5371,7 +5402,7 @@
               signOutButton.hidden = false;
               signOutButton.dataset.label = "Sign in";
               signOutButton.setAttribute("aria-label", "Sign in");
-              signOutButton.innerHTML = '<span aria-hidden="true">→</span>Sign in';
+              signOutButton.innerHTML = `${LOGIN_ICON_SVG}Sign in`;
             }
             return;
           }
@@ -5381,7 +5412,7 @@
             signOutButton.hidden = false;
             signOutButton.dataset.label = `Sign out (${result.user.username || result.user.email})`;
             signOutButton.setAttribute("aria-label", "Sign out");
-            signOutButton.innerHTML = '<span aria-hidden="true">⎋</span>Sign out';
+            signOutButton.innerHTML = `${LOGOUT_ICON_SVG}Sign out`;
           }
           const dataResponse = await fetch("/api/account/data", { credentials: "same-origin", cache: "no-store" });
           const workspace = await dataResponse.json();

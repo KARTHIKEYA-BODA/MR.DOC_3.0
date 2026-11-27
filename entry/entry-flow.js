@@ -399,16 +399,16 @@
       const clean = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
       window.history.replaceState(null, "", clean);
     }
-    if (recovery) {
-      showResetComplete();
-      return;
-    }
-    if (authError) {
-      showAuth(false);
-      setStatus(authError);
-      return;
-    }
     try {
+      if (recovery) {
+        showResetComplete();
+        return;
+      }
+      if (authError) {
+        showAuth(false);
+        setStatus(authError);
+        return;
+      }
       const resp = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
       const sess = await resp.json();
       if (resp.ok && sess.authenticated && sess.user) {
@@ -417,6 +417,9 @@
           await hydrateAuthenticatedUser(sess.user, sess.csrfToken, false);
         }
       }
-    } catch (_) {}
+    } catch (_) {
+    } finally {
+      document.documentElement.classList.remove("oauth-resuming");
+    }
   })();
 })();

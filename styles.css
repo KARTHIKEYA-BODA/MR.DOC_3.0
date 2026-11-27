@@ -5942,7 +5942,8 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus
   body.sidebar-persistent .profile-bottom-btn > .user-meta-single,
   body.sidebar-persistent .profile-bottom-btn > .chevron { display: none; }
   body.sidebar-persistent .drawer-signout-btn { display: grid; border: 0; background: transparent; color: #8e5960; }
-  body.sidebar-persistent .drawer-signout-btn > span { font-size: 18px; }
+  body.sidebar-persistent .drawer-signout-btn > span,
+  body.sidebar-persistent .drawer-signout-btn > svg { font-size: 18px; width: 18px; height: 18px; justify-self: center; }
   body.sidebar-persistent .drawer .drawer-close,
   body.sidebar-persistent #new { display: none; }
   body.sidebar-persistent .burger-btn { display: grid; position: relative; z-index: 1001; }
@@ -6233,7 +6234,27 @@ body.sidebar-persistent.sidebar-expanded .profile-bottom-btn::after,
 body.sidebar-persistent.sidebar-expanded .drawer-signout-btn::after { display:none !important; }
 body.sidebar-persistent.sidebar-expanded .drawer-profile-bottom { flex:none; margin-top:auto; padding:10px 12px max(10px,env(safe-area-inset-bottom)); }
 body.sidebar-persistent.sidebar-expanded .drawer-signout-btn { display:flex; width:100%; min-width:0; height:42px; min-height:42px; justify-content:flex-start; gap:10px; padding:9px 12px; font-size:13px; text-align:left; }
-body.sidebar-persistent.sidebar-expanded .drawer-signout-btn > span { font-size:18px; }
+body.sidebar-persistent.sidebar-expanded .drawer-signout-btn > span,
+body.sidebar-persistent.sidebar-expanded .drawer-signout-btn > svg { font-size:18px; width:18px; height:18px; flex-shrink:0; }
+
+/* In-app Sign-out confirmation modal */
+.signout-confirm-overlay { position: fixed; inset: 0; z-index: 12000; display: grid; place-items: center; padding: 20px; background: rgba(15, 23, 30, 0.48); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.signout-confirm-card { width: 100%; max-width: 390px; background: #ffffff; color: #14232d; border: 1px solid #e2e8f0; border-radius: 20px; padding: 24px; box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.22); text-align: center; }
+.signout-confirm-icon { width: 44px; height: 44px; margin: 0 auto 14px; border-radius: 12px; background: #fff1f2; color: #be123c; display: grid; place-items: center; border: 1px solid #fecdd3; }
+.signout-confirm-icon svg { width: 20px; height: 20px; }
+.signout-confirm-card h3 { margin: 0 0 8px; font-size: 18px; font-weight: 700; }
+.signout-confirm-card p { margin: 0 0 20px; font-size: 13.5px; line-height: 1.5; color: #526471; }
+.signout-confirm-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.signout-cancel-btn, .signout-proceed-btn { min-height: 40px; border-radius: 12px; font-size: 14px; font-weight: 600; cursor: pointer; transition: background .15s ease, border-color .15s ease; }
+.signout-cancel-btn { background: #f8fafc; color: #1e293b; border: 1px solid #cbd5e1; }
+.signout-cancel-btn:hover { background: #f1f5f9; }
+.signout-proceed-btn { background: #e11d48; color: #ffffff; border: 1px solid #e11d48; }
+.signout-proceed-btn:hover { background: #be123c; }
+html[data-theme="dark"] .signout-confirm-card { background: #18242c; color: #e6eef4; border-color: #2b3c47; }
+html[data-theme="dark"] .signout-confirm-card p { color: #9fb0bd; }
+html[data-theme="dark"] .signout-cancel-btn { background: #22313b; color: #e6eef4; border-color: #354957; }
+html[data-theme="dark"] .signout-cancel-btn:hover { background: #2b3c47; }
+html[data-theme="dark"] .signout-confirm-icon { background: rgba(225, 29, 72, 0.14); border-color: rgba(225, 29, 72, 0.35); color: #fda4af; }
 body.sidebar-persistent.sidebar-expanded #app-main { width:calc(100% - min(270px,75vw)); margin-left:min(270px,75vw); }
 @media (max-height:560px) {
   body.sidebar-persistent.sidebar-expanded .drawer { border-radius:0; }

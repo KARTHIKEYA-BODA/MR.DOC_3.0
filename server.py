@@ -51,6 +51,7 @@ GEMINI_TTS_VOICE = os.environ.get("GEMINI_TTS_VOICE", "Puck")
 SARVAM_KEY = os.environ.get("SARVAM_API_KEY", "").strip()
 SARVAM_TTS_MODEL = os.environ.get("SARVAM_TTS_MODEL", "bulbul:v4-flash").strip()
 SARVAM_TTS_SPEAKER = os.environ.get("SARVAM_TTS_SPEAKER", "dev_en_conversational").strip()
+SARVAM_VOICE_ID = os.environ.get("SARVAM_VOICE_ID", "").strip()
 PORT = int(os.environ.get("PORT", "8000"))
 SECONDARY_OCR_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="unlimited-ocr")
 
@@ -515,7 +516,10 @@ def call_sarvam_tts(text: str, language: str = "en") -> str:
         "ta": ("ta-IN", os.environ.get("SARVAM_TTS_SPEAKER_TA", "gokul_ta_narration").strip()),
     }
     lang_code, speaker = lang_map.get(language, ("en-IN", SARVAM_TTS_SPEAKER or "dev_en_conversational"))
-    cache_key = hashlib.sha256(f"{SARVAM_TTS_MODEL}|{lang_code}|{speaker}|1.0|0.6|{clean}".encode("utf-8")).hexdigest()[:32]
+    use_cloned = bool(SARVAM_VOICE_ID)
+    tts_input = clean[:950] if use_cloned else clean
+    mode_tag = f"svc|{SARVAM_VOICE_ID}|1.0" if use_cloned else f"{SARVAM_TTS_MODEL}|{speaker}|1.0|0.6"
+    cache_key = hashlib.sha256(f"{mode_tag}|{lang_code}|{tts_input}".encode("utf-8")).hexdigest()[:32]
 
     with _TTS_CACHE_LOCK:
         cached = _TTS_MEM_CACHE.get(cache_key)
@@ -537,14 +541,35 @@ def call_sarvam_tts(text: str, language: str = "en") -> str:
             if _SARVAM_CLIENT is None:
                 _SARVAM_CLIENT = SarvamAI(api_subscription_key=SARVAM_KEY)
             client = _SARVAM_CLIENT
-        response = client.text_to_speech.convert(
-            text=clean,
-            language_code=lang_code,
-            model=SARVAM_TTS_MODEL,
-            speaker=speaker,
-            pace=1.0,
-        )
-        audio_b64 = _combine_wav_chunks(getattr(response, "audios", None) or [])
+        audio_b64 = ""
+        if use_cloned:
+            try:
+                cloned_resp = client.voice_cloning.convert(
+                    voice_id=SARVAM_VOICE_ID,
+                    text=tts_input,
+                    language_code=lang_code,
+                    pace=1.0,
+                    output_audio_codec="wav",
+                    enable_text_normalization=True,
+                )
+                audio_b64 = getattr(cloned_resp, "audio_b64", "") or getattr(cloned_resp, "audio", "")
+            except Exception as clone_err:
+                print(f"[Sarvam Voice Clone] Falling back to preset TTS ({type(clone_err).__name__}): {clone_err}", flush=True)
+                fallback_key = hashlib.sha256(f"{SARVAM_TTS_MODEL}|{lang_code}|{speaker}|1.0|0.6|{clean}".encode("utf-8")).hexdigest()[:32]
+                with _TTS_CACHE_LOCK:
+                    cached_fb = _TTS_MEM_CACHE.get(fallback_key)
+                    if cached_fb:
+                        return cached_fb
+                cache_key = fallback_key
+        if not audio_b64:
+            response = client.text_to_speech.convert(
+                text=clean,
+                language_code=lang_code,
+                model=SARVAM_TTS_MODEL,
+                speaker=speaker,
+                pace=1.0,
+            )
+            audio_b64 = _combine_wav_chunks(getattr(response, "audios", None) or [])
         if audio_b64:
             with _TTS_CACHE_LOCK:
                 if len(_TTS_MEM_CACHE) > 200:

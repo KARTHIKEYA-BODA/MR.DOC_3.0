@@ -191,7 +191,7 @@
     if(key===screenKey) return; screenKey=key; cancelMotion(); root.style.removeProperty('left'); root.style.removeProperty('top'); root.style.removeProperty('right'); root.style.removeProperty('bottom');
     if(key==='video'||key==='chat') { tip.hidden=true; panel.hidden=true; launcher.setAttribute('aria-expanded','false'); clearTimeout(typeTimer); sleep(); return; }
     clearTimeout(wakeTimer); document.body.classList.remove('mda-home-wake'); root.classList.remove('sleeping'); root.querySelector('.mda-title').innerHTML='Ask Mr.Doc<small>How can I help?</small>'; launcher.setAttribute('aria-label','Open Mr.Doc assistant');
-    const guide= key==='auth'?['Need a hand signing in?','Sign in is not connected yet. Continue as Guest to set up your profile.']:key==='setup'?['At your pace.','Share the details you know. You can skip optional fields or choose Do this later.']:key==='welcome'?['Hi, I’m Mr.Doc!','I’m here to help you explore. Tap me to ask a question, or drag me to move me.']:guides[key];
+    const guide= key==='auth'?['Need a hand signing in?','Sign in with your email or Google, or continue as Guest to set up your profile.']:key==='setup'?['At your pace.','Share the details you know. You can skip optional fields or choose Do this later.']:key==='welcome'?['Hi, I’m Mr.Doc!','I’m here to help you explore. Tap me to ask a question, or drag me to move me.']:guides[key];
     if(guide) setTimeout(()=>{if(screenKey===key && !guiding)showTip(...guide,true)},600);
   }
   const screenObserver=new MutationObserver(syncScreen);

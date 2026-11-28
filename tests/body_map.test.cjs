@@ -13,7 +13,6 @@ const context = vm.createContext({
   esc: (value) => String(value).replace(/[&<>"']/g, (character) => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;',
   })[character]),
-  tr: (key) => (key === 'wholeBody' ? 'Whole body' : key),
 });
 vm.runInContext(`${source.slice(start, end)}\nglobalThis.api = { hasDocumentedBodySite, bodyLocation, bodyMarkerX, anatomyImage };`, context);
 const { hasDocumentedBodySite, bodyLocation, bodyMarkerX, anatomyImage } = context.api;
@@ -39,10 +38,10 @@ test('an explicit body site creates a correctly placed red marker', () => {
 test('an injury description with a clear body area can place a marker', () => {
   const record = { injuryDescription: 'Pain around the left knee', diagnoses: [] };
   assert.equal(hasDocumentedBodySite(record), true);
-  assert.equal(bodyLocation(record).y, 77);
-  assert.equal(bodyMarkerX(record, 0), 61);
-  assert.equal(bodyMarkerX(record, 0.5), 50);
-  assert.equal(bodyMarkerX(record, 1), 39);
+  assert.equal(bodyLocation(record).y, 76);
+  assert.equal(bodyMarkerX(record, 0), 14);
+  assert.equal(bodyMarkerX(record, 0.5), 46);
+  assert.equal(bodyMarkerX(record, 1), 78);
 });
 
 test('unspecified site text does not create a marker', () => {

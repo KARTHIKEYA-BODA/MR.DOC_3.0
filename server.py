@@ -9,8 +9,9 @@ Features:
 import base64
 import binascii
 import hashlib
+import hmac
 from pathlib import Path
-from urllib.parse import urlsplit, unquote
+from urllib.parse import urlsplit, unquote, parse_qs, quote
 import json
 import math
 import socket
@@ -24,6 +25,13 @@ import uuid
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+from supabase_client import (
+    SupabaseClient,
+    SupabaseConfig,
+    SupabaseError,
+    csrf_token_for_access_token,
+    generate_pkce_pair,
+)
 from unlimited_ocr import UnlimitedOCRClient, PDFReaderUnavailable, PDFPageLimitExceeded, apply_secondary_review
 
 # Load simple .env file if present
@@ -53,6 +61,11 @@ SARVAM_TTS_MODEL = os.environ.get("SARVAM_TTS_MODEL", "bulbul:v4-flash").strip()
 SARVAM_TTS_SPEAKER = os.environ.get("SARVAM_TTS_SPEAKER", "dev_en_conversational").strip()
 SARVAM_VOICE_ID = os.environ.get("SARVAM_VOICE_ID", "").strip()
 PORT = int(os.environ.get("PORT", "8000"))
+SUPABASE_CLIENT = SupabaseClient(SupabaseConfig.from_env())
+AUTH_SESSION_DAYS = 14
+AUTH_RATE_LIMIT = {}
+AUTH_RATE_LOCK = threading.Lock()
+OAUTH_ALLOWED_PROVIDERS = {"google", "github", "twitter"}
 SECONDARY_OCR_POOL = ThreadPoolExecutor(max_workers=2, thread_name_prefix="unlimited-ocr")
 
 SYSTEM_PROMPT = (
@@ -1251,6 +1264,101 @@ def validate_upload(encoded, mime_type):
     }
     if not matches[mime_type]:
         raise ValueError("The file contents do not match its format.")
+    return data
+
+
+def auth_rate_limited(key: str, limit: int = 12, window: int = 900) -> bool:
+    now = time.monotonic()
+    with AUTH_RATE_LOCK:
+        attempts = [t for t in AUTH_RATE_LIMIT.get(key, []) if now - t < window]
+        if len(attempts) >= limit:
+            AUTH_RATE_LIMIT[key] = attempts
+            return True
+        attempts.append(now)
+        AUTH_RATE_LIMIT[key] = attempts
+        return False
+
+
+def _oauth_callback_html() -> bytes:
+    return b"""<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Signing you in to Mr.Doc...</title>
+  <style>
+    body { font-family: Inter, system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #f8fafc; color: #0f172a; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px 32px; max-width: 420px; text-align: center; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); }
+    p { color: #475569; font-size: 14px; line-height: 1.5; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1 style="font-size: 20px; margin: 0 0 8px;">Completing sign-in...</h1>
+    <p id="status">Verifying your Supabase session securely.</p>
+  </div>
+  <script>
+    (async function () {
+      var statusEl = document.getElementById("status");
+      var query = new URLSearchParams(window.location.search);
+      var hash = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
+      var err = query.get("error_description") || hash.get("error_description") || query.get("error") || hash.get("error");
+      if (err) {
+        window.location.replace("/entry/index.html?auth_error=" + encodeURIComponent(err));
+        return;
+      }
+      var type = query.get("type") || hash.get("type") || "";
+      var code = query.get("code") || "";
+      var accessToken = hash.get("access_token") || "";
+      var refreshToken = hash.get("refresh_token") || "";
+      if (type === "recovery") {
+        if (accessToken) {
+          sessionStorage.setItem("mrdoc_recovery_token", accessToken);
+          window.location.replace("/entry/index.html?recovery=1");
+          return;
+        }
+        if (code) {
+          try {
+            var recResp = await fetch("/api/auth/oauth/callback", {
+              method: "POST",
+              credentials: "same-origin",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ code: code })
+            });
+            var recData = await recResp.json();
+            if (recResp.ok && recData.success) {
+              window.location.replace("/entry/index.html?recovery=1");
+              return;
+            }
+          } catch (_) {}
+        }
+      }
+      if (!code && !accessToken) {
+        window.location.replace("/entry/index.html?auth_error=" + encodeURIComponent("Sign-in could not be completed. Please try again."));
+        return;
+      }
+      try {
+        var resp = await fetch("/api/auth/oauth/callback", {
+          method: "POST",
+          credentials: "same-origin",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ code: code, access_token: accessToken, refresh_token: refreshToken })
+        });
+        var result = await resp.json();
+        if (!resp.ok || !result.success) {
+          throw new Error(result.error || "Sign-in could not be completed.");
+        }
+        window.location.replace("/entry/index.html?oauth=success");
+      } catch (error) {
+        statusEl.textContent = error.message || "Authentication failed.";
+        setTimeout(function () {
+          window.location.replace("/entry/index.html?auth_error=" + encodeURIComponent(error.message || "Authentication failed."));
+        }, 1200);
+      }
+    })();
+  </script>
+</body>
+</html>"""
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -1313,9 +1421,257 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Location", "/entry/index.html" + (f"?{query}" if query else ""))
             self.end_headers()
             return
+        if route == "/auth/callback":
+            body = _oauth_callback_html()
+            self.send_response(200)
+            self.send_header("Content-Type", "text/html; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            self.end_headers()
+            self.wfile.write(body)
+            return
+        if route == "/api/auth/config":
+            sb = self.get_supabase()
+            return self.reply(200, {
+                "configured": sb.config.configured,
+                "googleEnabled": True,
+                "publicUrl": sb.config.public_url,
+            })
+        if route == "/api/auth/oauth":
+            qs = parse_qs(urlsplit(self.path).query)
+            provider = str((qs.get("provider") or ["google"])[0]).strip().lower()
+            if provider not in OAUTH_ALLOWED_PROVIDERS:
+                return self.reply(400, {"success": False, "error": "Unsupported sign-in provider."})
+            sb = self.get_supabase()
+            verifier, challenge = generate_pkce_pair()
+            redirect_to = f"{self.request_public_origin(sb)}/auth/callback"
+            try:
+                auth_url = sb.get_oauth_authorize_url(provider, redirect_to=redirect_to, code_challenge=challenge)
+            except SupabaseError as err:
+                return self.reply(err.status_code, {"success": False, "error": str(err)})
+            secure = "; Secure" if self.use_secure_cookies() else ""
+            self.send_response(302)
+            self.send_header("Set-Cookie", f"mrdoc_pkce_verifier={verifier}; Path=/; Max-Age=600; HttpOnly; SameSite=Lax{secure}")
+            self.send_header("Location", auth_url)
+            self.end_headers()
+            return
+        if route == "/api/auth/session":
+            session = self.current_session()
+            if not session:
+                return self.reply(200, {"authenticated": False}, cookies=getattr(self, "_pending_cookies", None))
+            return self.reply(
+                200,
+                {
+                    "authenticated": True,
+                    "user": session["user"],
+                    "csrfToken": session["csrf_token"],
+                },
+                cookies=getattr(self, "_pending_cookies", None),
+            )
+        if route == "/api/account/data":
+            session = self.current_session()
+            if not session:
+                return self.reply(401, {"success": False, "error": "Sign in to access your saved health workspace."})
+            try:
+                sb = self.get_supabase()
+                data, updated_at = sb.load_workspace(session["user"]["id"], access_token=session["access_token"])
+                return self.reply(
+                    200,
+                    {"success": True, "data": data, "updatedAt": updated_at},
+                    cookies=getattr(self, "_pending_cookies", None),
+                )
+            except SupabaseError as err:
+                return self.reply(err.status_code, {"success": False, "error": str(err)})
+        if route == "/api/files/list":
+            session = self.current_session()
+            if not session:
+                return self.reply(401, {"success": False, "error": "Sign in to view your uploaded files."})
+            qs = parse_qs(urlsplit(self.path).query)
+            record_id = str((qs.get("recordId") or [""])[0]).strip()
+            try:
+                files = self.get_supabase().list_files(
+                    session["user"]["id"],
+                    record_id=record_id,
+                    access_token=session["access_token"],
+                )
+                return self.reply(200, {"success": True, "files": files}, cookies=getattr(self, "_pending_cookies", None))
+            except SupabaseError as err:
+                return self.reply(err.status_code, {"success": False, "error": str(err)})
+        if route == "/api/files/signed-url":
+            session = self.current_session()
+            if not session:
+                return self.reply(401, {"success": False, "error": "Sign in to access your uploaded files."})
+            qs = parse_qs(urlsplit(self.path).query)
+            file_id = str((qs.get("fileId") or [""])[0]).strip()
+            storage_path = str((qs.get("path") or [""])[0]).strip()
+            if not file_id and not storage_path:
+                return self.reply(400, {"success": False, "error": "fileId or path is required."})
+            try:
+                res = self.get_supabase().create_signed_url(
+                    session["user"]["id"],
+                    file_id=file_id,
+                    storage_path=storage_path,
+                    access_token=session["access_token"],
+                )
+                return self.reply(200, {"success": True, **res}, cookies=getattr(self, "_pending_cookies", None))
+            except SupabaseError as err:
+                return self.reply(err.status_code, {"success": False, "error": str(err)})
+        if route == "/api/files/download":
+            session = self.current_session()
+            if not session:
+                return self.reply(401, {"success": False, "error": "Sign in to download your uploaded files."})
+            qs = parse_qs(urlsplit(self.path).query)
+            file_id = str((qs.get("fileId") or [""])[0]).strip()
+            storage_path = str((qs.get("path") or [""])[0]).strip()
+            as_attachment = str((qs.get("download") or ["0"])[0]) == "1"
+            if not file_id and not storage_path:
+                return self.reply(400, {"success": False, "error": "fileId or path is required."})
+            try:
+                content, meta = self.get_supabase().download_file(
+                    session["user"]["id"],
+                    file_id=file_id,
+                    storage_path=storage_path,
+                    access_token=session["access_token"],
+                )
+                self.send_response(200)
+                for cookie in (getattr(self, "_pending_cookies", None) or []):
+                    self.send_header("Set-Cookie", cookie)
+                self.send_header("Content-Type", str(meta.get("mime_type") or "application/octet-stream"))
+                disp = "attachment" if as_attachment else "inline"
+                fname = str(meta.get("file_name") or "document").replace('"', "")
+                self.send_header("Content-Disposition", f'{disp}; filename="{fname}"')
+                self.send_header("Cache-Control", "private, max-age=300")
+                self.send_header("Content-Length", str(len(content)))
+                self.end_headers()
+                self.wfile.write(content)
+                return
+            except SupabaseError as err:
+                return self.reply(err.status_code, {"success": False, "error": str(err)})
         if route == "/api/sample-records":
             return self.reply(200, SAMPLE_RECORDS)
         return super().do_GET()
+
+    def get_supabase(self) -> SupabaseClient:
+        return SUPABASE_CLIENT
+
+    def use_secure_cookies(self) -> bool:
+        return os.environ.get("AUTH_COOKIE_SECURE", "").lower() in ("1", "true", "yes")
+
+    def request_public_origin(self, sb: SupabaseClient) -> str:
+        host = self.headers.get("Host", "").strip()
+        if host:
+            proto = self.headers.get("X-Forwarded-Proto", "").strip().lower()
+            if proto not in ("http", "https"):
+                proto = "https" if self.use_secure_cookies() else "http"
+            return f"{proto}://{host}"
+        return sb.config.public_url
+
+    def parse_cookies(self) -> dict[str, str]:
+        raw = self.headers.get("Cookie", "")
+        cookies: dict[str, str] = {}
+        for part in raw.split(";"):
+            name, sep, val = part.strip().partition("=")
+            if sep and name:
+                cookies[name.strip()] = unquote(val.strip())
+        return cookies
+
+    def request_origin_is_same(self) -> bool:
+        origin = self.headers.get("Origin", "")
+        host = self.headers.get("Host", "")
+        if not origin or not host:
+            return False
+        parsed = urlsplit(origin)
+        return parsed.scheme in ("http", "https") and parsed.netloc.casefold() == host.casefold()
+
+    def build_session_cookies(
+        self,
+        access_token: str = "",
+        refresh_token: str = "",
+        *,
+        clear: bool = False,
+        remember: bool = True,
+    ) -> list[str]:
+        secure = "; Secure" if self.use_secure_cookies() else ""
+        if clear:
+            return [
+                f"mrdoc_access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{secure}",
+                f"mrdoc_refresh_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{secure}",
+            ]
+        max_age_access = f"; Max-Age={AUTH_SESSION_DAYS * 86400}" if remember else ""
+        max_age_refresh = f"; Max-Age={AUTH_SESSION_DAYS * 86400}" if remember else ""
+        out = [
+            f"mrdoc_access_token={quote(access_token, safe='')}; Path=/{max_age_access}; HttpOnly; SameSite=Lax{secure}"
+        ]
+        if refresh_token:
+            out.append(
+                f"mrdoc_refresh_token={quote(refresh_token, safe='')}; Path=/{max_age_refresh}; HttpOnly; SameSite=Lax{secure}"
+            )
+        return out
+
+    def current_session(self):
+        self._pending_cookies = None
+        sb = self.get_supabase()
+        if not sb.config.configured:
+            return None
+        auth_header = self.headers.get("Authorization", "")
+        if auth_header.lower().startswith("bearer "):
+            token = auth_header[7:].strip()
+            if not token:
+                return None
+            try:
+                user = sb.get_user(token)
+                return {
+                    "user": user,
+                    "access_token": token,
+                    "auth_mode": "bearer",
+                    "csrf_token": csrf_token_for_access_token(token, sb.config.secret_key),
+                }
+            except SupabaseError:
+                return None
+
+        cookies = self.parse_cookies()
+        access_token = cookies.get("mrdoc_access_token", "")
+        refresh_token = cookies.get("mrdoc_refresh_token", "")
+        if access_token:
+            try:
+                user = sb.get_user(access_token)
+                return {
+                    "user": user,
+                    "access_token": access_token,
+                    "auth_mode": "cookie",
+                    "csrf_token": csrf_token_for_access_token(access_token, sb.config.secret_key),
+                }
+            except SupabaseError:
+                pass
+        if refresh_token:
+            try:
+                refreshed = sb.refresh_session(refresh_token)
+                sess = refreshed.get("session") or {}
+                new_access = str(sess.get("access_token") or "")
+                new_refresh = str(sess.get("refresh_token") or refresh_token)
+                if new_access:
+                    self._pending_cookies = self.build_session_cookies(new_access, new_refresh)
+                    return {
+                        "user": refreshed["user"],
+                        "access_token": new_access,
+                        "auth_mode": "cookie",
+                        "csrf_token": csrf_token_for_access_token(new_access, sb.config.secret_key),
+                    }
+            except SupabaseError:
+                self._pending_cookies = self.build_session_cookies(clear=True)
+        return None
+
+    def require_csrf(self, session) -> bool:
+        if not session:
+            return False
+        if session.get("auth_mode") == "bearer":
+            return True
+        if not self.request_origin_is_same():
+            return False
+        supplied = self.headers.get("X-CSRF-Token", "")
+        if not supplied or len(supplied) > 128:
+            return False
+        return hmac.compare_digest(supplied, session.get("csrf_token", ""))
 
     def read_json(self):
         if self.headers.get_content_type() != "application/json":
@@ -1335,10 +1691,224 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         route = urlsplit(self.path).path
-        if route not in ("/api/chat", "/api/analyze-record", "/api/analyze-abha", "/api/translate-record", "/api/transcribe", "/api/tts"):
+        allowed_routes = (
+            "/api/auth/register",
+            "/api/auth/login",
+            "/api/auth/logout",
+            "/api/auth/oauth/callback",
+            "/api/auth/request-reset",
+            "/api/auth/reset-password",
+            "/api/account/data",
+            "/api/files/upload",
+            "/api/files/delete",
+            "/api/chat",
+            "/api/analyze-record",
+            "/api/analyze-abha",
+            "/api/translate-record",
+            "/api/transcribe",
+            "/api/tts",
+        )
+        if route not in allowed_routes:
             return self.reply(404, {"error": "Unknown endpoint."})
         try:
             data = self.read_json()
+            sb = self.get_supabase()
+
+            if route == "/api/auth/oauth/callback":
+                code = str(data.get("code") or "").strip()
+                access_token = str(data.get("access_token") or "").strip()
+                refresh_token = str(data.get("refresh_token") or "").strip()
+                if code:
+                    verifier = self.parse_cookies().get("mrdoc_pkce_verifier", "")
+                    if not verifier:
+                        return self.reply(400, {"success": False, "error": "Sign-in verification expired. Please try Google sign-in again."})
+                    auth_res = sb.exchange_pkce_code(code, verifier)
+                    sess = auth_res.get("session") or {}
+                    access_token = str(sess.get("access_token") or "")
+                    refresh_token = str(sess.get("refresh_token") or "")
+                    user = auth_res["user"]
+                elif access_token:
+                    user = sb.get_user(access_token)
+                else:
+                    return self.reply(400, {"success": False, "error": "Missing OAuth authorization code or token."})
+                if not access_token or not user.get("id"):
+                    return self.reply(401, {"success": False, "error": "Could not verify your Google account session."})
+                try:
+                    sb.ensure_profile(user["id"], user["email"], user["username"], access_token=access_token)
+                except SupabaseError:
+                    pass
+                cookies = self.build_session_cookies(access_token, refresh_token)
+                secure = "; Secure" if self.use_secure_cookies() else ""
+                cookies.append(f"mrdoc_pkce_verifier=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{secure}")
+                csrf = csrf_token_for_access_token(access_token, sb.config.secret_key)
+                return self.reply(200, {"success": True, "authenticated": True, "user": user, "csrfToken": csrf}, cookies=cookies)
+
+            if route == "/api/auth/request-reset":
+                if self.headers.get("Origin") and not self.request_origin_is_same():
+                    return self.reply(403, {"success": False, "error": "This request could not be verified. Reload the page and try again."})
+                email = data.get("email", "")
+                if not isinstance(email, str) or len(email.strip()) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email.strip()):
+                    raise ValueError("Enter a valid email address.")
+                email = email.strip().casefold()
+                limit_key = f"reset:{self.client_address[0]}:{hashlib.sha256(email.encode('utf-8')).hexdigest()}"
+                if auth_rate_limited(limit_key, limit=6):
+                    return self.reply(429, {"success": False, "error": "Too many reset requests. Wait 15 minutes and try again."})
+                try:
+                    sb.request_password_reset(email, redirect_to=f"{self.request_public_origin(sb)}/auth/callback?type=recovery")
+                except SupabaseError as err:
+                    if err.status_code >= 500:
+                        return self.reply(err.status_code, {"success": False, "error": str(err)})
+                return self.reply(200, {"success": True, "message": "If an account uses that email, a password reset link will arrive shortly. Check your inbox and spam folder."})
+
+            if route == "/api/auth/reset-password":
+                if self.headers.get("Origin") and not self.request_origin_is_same():
+                    return self.reply(403, {"success": False, "error": "This request could not be verified. Reload the page and try again."})
+                password = data.get("password", "")
+                if not isinstance(password, str) or len(password) < 6 or len(password) > 128:
+                    raise ValueError("Use a new password with 6–128 characters.")
+                recovery_token = str(data.get("token") or "").strip()
+                if not recovery_token:
+                    sess = self.current_session()
+                    recovery_token = sess["access_token"] if sess else ""
+                if not recovery_token:
+                    return self.reply(401, {"success": False, "error": "This reset session is invalid or expired. Request a new reset link."})
+                sb.update_user_password(recovery_token, password)
+                return self.reply(
+                    200,
+                    {"success": True, "message": "Your password has been updated. Sign in with your new password."},
+                    cookies=self.build_session_cookies(clear=True),
+                )
+
+            if route in ("/api/auth/register", "/api/auth/login"):
+                if self.headers.get("Origin") and not self.request_origin_is_same():
+                    return self.reply(403, {"success": False, "error": "This sign-in request could not be verified. Reload the page and try again."})
+                email = data.get("email", "")
+                password = data.get("password", "")
+                remember = data.get("remember", True) is not False
+                if not isinstance(email, str) or len(email.strip()) > 254 or not re.fullmatch(r"[^\s@]+@[^\s@]+\.[^\s@]+", email.strip()):
+                    raise ValueError("Enter a valid email address.")
+                if not isinstance(password, str) or len(password) < 6 or len(password) > 128:
+                    raise ValueError("Password must be 6–128 characters.")
+                email = email.strip().casefold()
+                rate_key = f"{self.client_address[0]}:{email}"
+                if auth_rate_limited(rate_key):
+                    return self.reply(429, {"success": False, "error": "Too many sign-in attempts. Wait 15 minutes and try again."})
+                if route == "/api/auth/register":
+                    username = str(data.get("username") or "").strip()
+                    if not re.fullmatch(r"[A-Za-z0-9._ -]{3,40}", username):
+                        raise ValueError("Username must be 3–40 letters, numbers, spaces, dots, underscores, or hyphens.")
+                    initial_data = data.get("initialData")
+                    if initial_data is not None and (not isinstance(initial_data, dict) or len(json.dumps(initial_data, ensure_ascii=False)) > 8 * 1024 * 1024):
+                        raise ValueError("Your saved workspace is too large to import.")
+                    auth_res = sb.sign_up(email, password, username=username, redirect_to=f"{self.request_public_origin(sb)}/auth/callback")
+                    if auth_res["requires_confirmation"]:
+                        return self.reply(201, {
+                            "success": True,
+                            "authenticated": False,
+                            "requiresConfirmation": True,
+                            "user": auth_res["user"],
+                            "message": "Account created! Please check your email to confirm your address before signing in.",
+                        })
+                    sess = auth_res.get("session") or {}
+                    access_token = str(sess.get("access_token") or "")
+                    refresh_token = str(sess.get("refresh_token") or "")
+                    user = auth_res["user"]
+                    sb.ensure_profile(user["id"], user["email"], user["username"], access_token=access_token)
+                    if isinstance(initial_data, dict) and initial_data:
+                        sb.save_workspace(user["id"], initial_data, access_token=access_token, email=user["email"], username=user["username"])
+                    csrf = csrf_token_for_access_token(access_token, sb.config.secret_key)
+                    return self.reply(
+                        201,
+                        {"success": True, "authenticated": True, "requiresConfirmation": False, "user": user, "csrfToken": csrf},
+                        cookies=self.build_session_cookies(access_token, refresh_token, remember=remember),
+                    )
+                else:
+                    auth_res = sb.sign_in_with_password(email, password)
+                    sess = auth_res.get("session") or {}
+                    access_token = str(sess.get("access_token") or "")
+                    refresh_token = str(sess.get("refresh_token") or "")
+                    user = auth_res["user"]
+                    sb.ensure_profile(user["id"], user["email"], user["username"], access_token=access_token)
+                    csrf = csrf_token_for_access_token(access_token, sb.config.secret_key)
+                    return self.reply(
+                        200,
+                        {"success": True, "authenticated": True, "user": user, "csrfToken": csrf},
+                        cookies=self.build_session_cookies(access_token, refresh_token, remember=remember),
+                    )
+
+            if route == "/api/auth/logout":
+                session = self.current_session()
+                if session:
+                    if not self.require_csrf(session):
+                        return self.reply(403, {"success": False, "error": "This request could not be verified. Reload the page and try again."})
+                    sb.sign_out(session["access_token"])
+                return self.reply(200, {"success": True}, cookies=self.build_session_cookies(clear=True))
+
+            if route == "/api/account/data":
+                session = self.current_session()
+                if not session:
+                    return self.reply(401, {"success": False, "error": "Your session expired. Sign in again to save your workspace."})
+                if not self.require_csrf(session):
+                    return self.reply(403, {"success": False, "error": "This save could not be verified. Reload the page and sign in again."})
+                app_data = data.get("data")
+                if not isinstance(app_data, dict) or len(json.dumps(app_data, ensure_ascii=False)) > 8 * 1024 * 1024:
+                    raise ValueError("The saved workspace is too large to store in one account.")
+                updated_at = sb.save_workspace(
+                    session["user"]["id"],
+                    app_data,
+                    access_token=session["access_token"],
+                    email=session["user"]["email"],
+                    username=session["user"]["username"],
+                )
+                return self.reply(
+                    200,
+                    {"success": True, "updatedAt": updated_at},
+                    cookies=getattr(self, "_pending_cookies", None),
+                )
+
+            if route == "/api/files/upload":
+                session = self.current_session()
+                if not session:
+                    return self.reply(401, {"success": False, "error": "Sign in to upload files to your private health storage."})
+                if not self.require_csrf(session):
+                    return self.reply(403, {"success": False, "error": "This upload could not be verified. Reload the page and try again."})
+                encoded = data.get("data")
+                mime_type = str(data.get("mimeType") or "")
+                file_name = str(data.get("fileName") or "document")
+                bucket_id = str(data.get("bucketId") or "medical-records")
+                if bucket_id not in ("medical-records", "profile-avatars"):
+                    raise ValueError("Unsupported storage bucket.")
+                if bucket_id == "profile-avatars" and mime_type not in ("image/png", "image/jpeg", "image/webp"):
+                    raise ValueError("Avatar photos must be PNG, JPEG, or WebP images.")
+                purpose = str(data.get("purpose") or ("family_photo" if bucket_id == "profile-avatars" else "medical_record"))
+                if purpose not in ("medical_record", "family_photo", "self_photo", "abha_card"):
+                    purpose = "medical_record"
+                raw_bytes = validate_upload(encoded, mime_type)
+                meta = sb.upload_file(
+                    session["user"]["id"],
+                    raw_bytes,
+                    file_name,
+                    mime_type,
+                    bucket_id=bucket_id,
+                    record_id=str(data.get("recordId") or ""),
+                    family_member_id=str(data.get("familyMemberId") or ""),
+                    purpose=purpose,
+                    access_token=session["access_token"],
+                )
+                return self.reply(201, {"success": True, "file": meta}, cookies=getattr(self, "_pending_cookies", None))
+
+            if route == "/api/files/delete":
+                session = self.current_session()
+                if not session:
+                    return self.reply(401, {"success": False, "error": "Sign in to manage your files."})
+                if not self.require_csrf(session):
+                    return self.reply(403, {"success": False, "error": "This request could not be verified."})
+                file_id = str(data.get("fileId") or "").strip()
+                if not file_id:
+                    raise ValueError("fileId is required.")
+                deleted = sb.delete_file(session["user"]["id"], file_id=file_id, access_token=session["access_token"])
+                return self.reply(200, {"success": True, "deleted": deleted}, cookies=getattr(self, "_pending_cookies", None))
+
             language = data.get("language", "en")
             if language not in ("en", "hi", "te", "ta"):
                 raise ValueError("Unsupported language.")
@@ -1412,15 +1982,43 @@ class Handler(SimpleHTTPRequestHandler):
                         raise ValueError("Check the optional sex field in your profile.")
                     if not isinstance(profile_name, str) or len(profile_name) > 200:
                         raise ValueError("The profile name is too long.")
-                    validate_upload(encoded, mime_type)
+                    raw_file_bytes = validate_upload(encoded, mime_type)
                     processed = data.get("processedImage", "")
                     if processed:
                         validate_upload(processed, "image/jpeg")
                         if len(base64.b64decode(processed)) > 4 * 1024 * 1024:
                             raise ValueError("The enhanced image is too large. Choose a smaller photo.")
                     record = analyze_uploaded_image(encoded, mime_type, language, processed if mime_type.startswith("image/") else "", age=age, gender=gender, profile_name=profile_name)
+                    # Persist original upload to Supabase Storage when authenticated
+                    session = self.current_session()
+                    if session and sb.config.configured:
+                        try:
+                            file_name = str(data.get("fileName") or f"{record['id']}.{mime_type.split('/')[-1]}")
+                            family_member_id = str(data.get("familyMemberId") or "")
+                            uploaded_meta = sb.upload_file(
+                                session["user"]["id"],
+                                raw_file_bytes,
+                                file_name,
+                                mime_type,
+                                bucket_id="medical-records",
+                                record_id=record["id"],
+                                family_member_id=family_member_id,
+                                purpose="medical_record",
+                                access_token=session["access_token"],
+                            )
+                            record["fileId"] = uploaded_meta["id"]
+                            record["filePath"] = uploaded_meta["storage_path"]
+                            record["storageBucket"] = uploaded_meta["bucket_id"]
+                            record["fileName"] = uploaded_meta["file_name"]
+                            record["fileMimeType"] = uploaded_meta["mime_type"]
+                            record["fileSize"] = uploaded_meta["size_bytes"]
+                            record["fileUrl"] = uploaded_meta["download_url"]
+                        except Exception as upload_err:
+                            print(f"[Storage] Could not persist record upload: {upload_err}", flush=True)
                 audio, _ = synthesize_tts_audio(record["summary"], language) if data.get("voice", True) else ("", "")
                 return self.reply(200, {"success": True, "record": record, "audio": audio})
+        except SupabaseError as error:
+            return self.reply(error.status_code, {"success": False, "error": str(error)})
         except (ValueError, UnicodeError) as error:
             return self.reply(400, {"success": False, "error": str(error)})
         except RuntimeError as error:
@@ -1429,16 +2027,18 @@ class Handler(SimpleHTTPRequestHandler):
             print(f"[API] Request failed: {type(error).__name__}: {error}", flush=True)
             return self.reply(502, {"success": False, "error": "The service could not complete this request. Please try again."})
 
-    def reply(self, code, obj):
+    def reply(self, code, obj, cookies=None):
         body = json.dumps(obj).encode("utf-8")
-        self.send_response(code)
-        self.send_header("Content-Type", "application/json; charset=utf-8")
-        self.send_header("Cache-Control", "no-store")
-        self.send_header("Content-Length", str(len(body)))
-        self.end_headers()
         try:
+            self.send_response(code)
+            self.send_header("Content-Type", "application/json; charset=utf-8")
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("Content-Length", str(len(body)))
+            for cookie in (cookies or []):
+                self.send_header("Set-Cookie", cookie)
+            self.end_headers()
             self.wfile.write(body)
-        except (BrokenPipeError, ConnectionResetError):
+        except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
             pass
 
 

@@ -44,5 +44,5 @@ test('the stage canvas and module load after the sprite markup', () => {
   const sprites = html.indexOf('id="bd"');
   assert.ok(canvas > 0 && sprites > canvas, 'canvas should sit before the sprite layers');
   assert.match(html, /mrdocStage\.type = "module"/);
-  assert.match(html, /mrdocStage\.src = "mrdoc3d\.js(\?[^"]*)?"/);
+  assert.match(html, /mrdocStage\.src = "mrdoc3d\.js"/);
 });

@@ -23,12 +23,12 @@
         translateEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/translate-record" : "/api/translate-record",
       };
 
-      async function requestJson(url, payload, signal) {
+      async function requestJson(url, payload, signal, timeoutMs = 150000) {
         const controller = new AbortController();
         const abort = () => controller.abort();
         if (signal?.aborted) controller.abort();
         signal?.addEventListener("abort", abort, { once: true });
-        const timer = setTimeout(abort, 150000);
+        const timer = setTimeout(abort, timeoutMs);
         try {
           const response = await fetch(url, {
             method: payload === undefined ? "GET" : "POST",
@@ -66,7 +66,7 @@
       async function askModel(prompt, signal) {
         return requestJson(
           CONFIG.endpoint,
-          { prompt, language: S.lang, voice, allowGuide: true },
+          { prompt, language: S.lang, voice, allowGuide: false },
           signal,
         );
       }
@@ -531,7 +531,7 @@
         next.profileId = stringValue(next.profileId) || crypto.randomUUID();
         next.appointments = (Array.isArray(next.appointments) ? next.appointments : [])
           .filter((item) => item && typeof item.id === "string")
-          .map((item) => ({ id: item.id, date: stringValue(item.date), time: stringValue(item.time), clinician: stringValue(item.clinician), facility: stringValue(item.facility), tests: stringValue(item.tests), notes: stringValue(item.notes) }));
+          .map((item) => ({ id: item.id, date: stringValue(item.date), time: stringValue(item.time), clinician: stringValue(item.clinician), facility: stringValue(item.facility), tests: stringValue(item.tests), notes: stringValue(item.notes), reminderMinutes: [0,60,120].includes(item.reminderMinutes) ? item.reminderMinutes : 0, reminderFiredAt: stringValue(item.reminderFiredAt) }));
         next.familyRole = ["father", "mother", "son", "daughter", "custom"].includes(stringValue(next.familyRole)) ? stringValue(next.familyRole) : "";
         next.familyCustomName = stringValue(next.familyCustomName);
         next.familySelfName = stringValue(next.familySelfName) || stringValue(next.profile?.name);
@@ -1389,6 +1389,56 @@
       // Full Page Views (Spacious, Clear, Perfect Alignment)
       // ---------------------------------------------------------------------------
 
+      function buildTailoredVisitGuide(item) {
+        const specialty = stringValue(item.clinician) || "your doctor";
+        const facility = stringValue(item.facility);
+        const tests = stringValue(item.tests);
+        const dateStr = stringValue(item.date);
+        const timeStr = stringValue(item.time);
+        const tLower = tests.toLowerCase();
+
+        const questions = [];
+        const prep = [];
+
+        if (/sugar|glucose|hba1c|diabet|fasting|ppbs|rbs/.test(tLower)) {
+          questions.push(`Should I fast before my ${tests || "blood sugar test"}${timeStr ? ` at ${timeStr}` : ""}, or eat normally?`);
+          questions.push("Should I take my regular diabetes medicines before the test, or hold them until after the sample is taken?");
+          questions.push("What target blood sugar range should we aim for based on my current medicines and age?");
+          prep.push("Note down your recent home sugar readings and meal times if you track them.");
+        } else if (/bp|pressure|ecg|echo|heart|cardio|lipid|cholesterol/.test(tLower)) {
+          questions.push(`Do I need any fasting or special preparation before ${tests}?`);
+          questions.push("How are my blood pressure or cholesterol targets looking with my current medicines?");
+          prep.push("Bring your recent blood pressure readings and current medicine strip list.");
+        } else if (/kidney|renal|egfr|creatinine|urine/.test(tLower)) {
+          questions.push(`Based on my ${tests}, are all my current medicines and doses safe for my kidneys?`);
+          questions.push("Should I drink water normally before this test?");
+        } else if (tests) {
+          questions.push(`Do I need to fast or follow any special preparation before ${tests}?`);
+          questions.push(`When will the results for ${tests} be ready, and what changes should I watch for?`);
+        }
+
+        const specialtyQuestion = {
+          Cardiology: "Are any of my symptoms (chest discomfort, breathlessness, or swelling) linked to my heart or current medicines?",
+          Endocrinology: "Do my hormone or blood sugar medicine doses need any adjustment right now?",
+          Orthopedics: "Which pain-relief options are safest for my stomach and kidneys?",
+          Neurology: "Are there specific warning signs in headaches, balance, or memory I should watch for?",
+        }[specialty];
+        if (specialtyQuestion) questions.push(specialtyQuestion);
+
+        if (!questions.length) {
+          questions.push(`What are the main priorities for this ${specialty} visit?`);
+          questions.push("Are any of my current medicines causing side effects or needing a dose review?");
+          questions.push("When should I schedule my next follow-up?");
+        }
+
+        if (facility) prep.push(`Arrive 10–15 minutes early at ${facility}${dateStr ? ` on ${dateStr}` : ""} for check-in.`);
+        prep.push("Carry your latest prescriptions, previous lab reports, and a list of all medicines you currently take.");
+
+        const contextParts = [dateStr, timeStr, facility, specialty !== "your doctor" ? specialty : ""].filter(Boolean);
+        return { context: contextParts.join(" · ") || "Saved appointment", questions, prep };
+      }
+
+      let lastSavedAppointmentId = "";
       function renderAppointmentsPage() {
         const el = $("#page-appointments-content");
         if (!el) return;
@@ -1396,69 +1446,202 @@
         const upcoming = [...S.appointments].filter((item) => !item.date || item.date >= today).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
         const specialties = ["General physician", "Cardiology", "Dermatology", "Endocrinology", "Gastroenterology", "Neurology", "Obstetrics & gynecology", "Oncology", "Ophthalmology", "Orthopedics", "Pediatrics", "Psychiatry", "Pulmonology", "Urology", "Other"];
         const timeOptions = Array.from({ length: 48 }, (_, index) => { const hour = Math.floor(index / 2), minute = index % 2 ? "30" : "00", value = `${String(hour).padStart(2, "0")}:${minute}`; return `<option value="${value}">${new Date(2000, 0, 1, hour, Number(minute)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</option>`; }).join("");
-        el.innerHTML = `<header class="feature-page-head"><div><span class="body-check-eyebrow">CARE PLANNER</span><h1>Upcoming appointments</h1><p>Keep the visit, location, and tests you were asked to complete in one place.</p></div></header>
+        el.innerHTML = `<header class="feature-page-head"><div><span class="body-check-eyebrow">CARE PLANNER</span><h1>Upcoming appointments</h1><p>Add your visit details and generate a tailored visit guide for any saved appointment.</p></div></header>
           <section class="appointment-layout">
             <form class="feature-card appointment-form" id="appointment-form"><h2>Add appointment</h2>
-              <details class="appointment-details" open><summary>Appointment details <span>Choose a date and time</span></summary>
-                <div class="feature-form-grid appointment-fields"><label>Date<input required type="date" name="date" min="${today}"></label><label>Time<select required name="time"><option value="">Select a time</option>${timeOptions}</select></label></div>
-                <div class="feature-form-grid appointment-fields"><label>Doctor or department<select name="clinician" id="appointment-clinician"><option value="">Select a specialty</option>${specialties.map((value) => `<option>${value}</option>`).join("")}</select><input name="customClinician" id="appointment-custom-clinician" maxlength="100" placeholder="Enter doctor or department" hidden></label><label>Hospital or clinic<input name="facility" maxlength="120" placeholder="Hospital or clinic name"></label></div>
-                <label>Upcoming tests<textarea name="tests" rows="2" maxlength="500" placeholder="Add tests only if they were listed by your care team"></textarea></label>
-              </details>
-              <section class="question-generator"><div><h3>Doctor visit guide</h3><p>Generate relevant questions and key points to mention during your visit.</p></div><button class="btn-sm btn-sec" id="generate-appointment-questions" data-guide-id="btn-visit-questions" type="button">Generate guide</button></section>
-              <div class="appointment-guide-overlay" id="appointment-guide-overlay" hidden><section class="appointment-guide-dialog" role="dialog" aria-modal="true" aria-labelledby="appointment-guide-title"><button class="appointment-guide-close" type="button" aria-label="Close visit guide">×</button><span class="body-check-eyebrow">VISIT GUIDE</span><h2 id="appointment-guide-title">Questions for your doctor</h2><p class="appointment-guide-context" id="appointment-guide-context"></p><div id="appointment-guide-content"></div><small>Use these as prompts. Your care team is the source for medical instructions.</small></section></div>
-              <button class="btn-sm btn-pri" type="submit">Save appointment</button>
+              <div class="feature-form-grid appointment-fields"><label>Date<input required type="date" name="date" min="${today}"></label><label>Time<select required name="time"><option value="">Select a time</option>${timeOptions}</select></label></div>
+              <div class="feature-form-grid appointment-fields"><label>Doctor or department<select name="clinician" id="appointment-clinician"><option value="">Select a specialty</option>${specialties.map((value) => `<option>${value}</option>`).join("")}</select><input name="customClinician" id="appointment-custom-clinician" maxlength="100" placeholder="Enter doctor or department" hidden></label><label>Hospital or clinic<input name="facility" maxlength="120" placeholder="Hospital or clinic name"></label></div>
+              <label>Upcoming tests<textarea name="tests" rows="1" maxlength="500" placeholder="e.g. Blood sugar test, ECG, CBC"></textarea></label>
+              <label>Appointment reminder<select name="reminderMinutes"><option value="0">No reminder</option><option value="60">1 hour before</option><option value="120">2 hours before</option></select><small>Alerts run while Mr.Doc is open.</small></label>
+              <button class="btn-sm btn-pri" id="btn-save-appointment" data-guide-id="btn-save-appointment" type="submit">Save appointment</button>
             </form>
-            <section class="feature-card"><h2>Next visits</h2><div class="appointment-list">${upcoming.length ? upcoming.map((item) => `<article class="appointment-item"><time>${esc(item.date || "Date not added")}${item.time ? ` · ${esc(item.time)}` : ""}</time><h3>${esc(item.clinician || "Appointment")}</h3><p>${esc(item.facility || "Location not added")}</p><div><b>Tests:</b> ${esc(item.tests || "No tests recorded")}</div><div><b>Doctor questions:</b> ${esc(item.notes || "Not generated")}</div><button class="btn-sm btn-sec" type="button" data-delete-appointment="${esc(item.id)}">Remove</button></article>`).join("") : `<p class="feature-empty">No upcoming appointments added yet.</p>`}</div></section>
+            <section class="feature-card"><h2>Next visits</h2><div class="appointment-list">${upcoming.length ? upcoming.map((item, idx) => `<article class="appointment-item${item.id === lastSavedAppointmentId ? " appointment-item-saved" : ""}" data-appointment-id="${esc(item.id)}" tabindex="-1">${item.id === lastSavedAppointmentId ? '<strong class="appointment-saved-label">Saved to your planner</strong>' : ""}<time>${esc(item.date || "Date not added")}${item.time ? ` · ${esc(item.time)}` : ""}</time><h3>${esc(item.clinician || "Appointment")}</h3><p>${esc(item.facility || "Location not added")}</p><div><b>Visit reason:</b> ${esc(item.tests || "Not provided")}</div><div><b>Reminder:</b> ${item.reminderMinutes ? `${item.reminderMinutes / 60} hour${item.reminderMinutes === 120 ? "s" : ""} before · while Mr.Doc is open` : "None"}</div><div class="appointment-item-actions"><button class="btn-sm btn-pri" type="button" data-visit-guide="${esc(item.id)}"${idx === 0 ? ' data-guide-id="btn-visit-questions"' : ""}>Generate guide</button><button class="btn-sm btn-sec" type="button" data-delete-appointment="${esc(item.id)}">Remove</button></div></article>`).join("") : `<p class="feature-empty">No upcoming appointments saved yet. Add one on the left to generate a tailored visit guide.</p>`}</div></section>
           </section>`;
         const form = el.querySelector("#appointment-form");
         const clinician = form.elements.clinician;
         const customClinician = form.elements.customClinician;
+        const validateAppointmentTime = () => {
+          const day = form.elements.date.value, time = form.elements.time.value;
+          const when = day && time ? new Date(`${day}T${time}:00`).getTime() : NaN;
+          form.elements.time.setCustomValidity(Number.isFinite(when) && when <= Date.now() ? "Choose a future appointment time." : "");
+        };
+        form.elements.date.addEventListener("change", validateAppointmentTime);
+        form.elements.time.addEventListener("change", validateAppointmentTime);
         clinician.addEventListener("change", () => { customClinician.hidden = clinician.value !== "Other"; customClinician.required = clinician.value === "Other"; if (customClinician.hidden) customClinician.value = ""; });
-        const guideOverlay = el.querySelector("#appointment-guide-overlay");
-        const closeGuide = () => { guideOverlay.hidden = true; el.querySelector("#generate-appointment-questions").focus(); };
-        el.querySelector(".appointment-guide-close").addEventListener("click", closeGuide);
-        guideOverlay.addEventListener("click", (event) => { if (event.target === guideOverlay) closeGuide(); });
-        el.querySelector("#generate-appointment-questions").addEventListener("click", () => {
-          const selectedClinician = clinician.value === "Other" ? customClinician.value.trim() : clinician.value;
-          const specialty = selectedClinician || "your doctor";
-          const tests = form.elements.tests.value.trim();
-          const specialtyPoint = {
-            Cardiology: "Describe any heart-related symptoms or changes you have noticed.",
-            Dermatology: "Point out any skin changes and when you first noticed them.",
-            Endocrinology: "Mention relevant changes in symptoms or measurements you have tracked.",
-            Gastroenterology: "Describe digestive or appetite changes and when they occur.",
-            Neurology: "Describe changes in headaches, balance, memory or sensation.",
-            "Obstetrics & gynecology": "Mention symptoms or changes you want the clinician to know about.",
-            Oncology: "Bring up symptoms or treatment effects you have noticed.",
-            Ophthalmology: "Describe any vision changes and when they occur.",
-            Orthopedics: "Point out changes in pain, movement or swelling.",
-            Pediatrics: "Describe changes in your child’s symptoms, sleep or activity.",
-            Psychiatry: "Mention changes in mood, sleep or daily routines.",
-            Pulmonology: "Describe changes in breathing or activity.",
-            Urology: "Describe changes in urinary symptoms.",
-          }[specialty] || "Describe your main concern and when you first noticed it.";
-          const questions = [
-            `What are the main things we should focus on for this ${specialty} visit?`,
-            tests ? `What should I understand about these listed tests: ${tests}?` : "Are any tests or follow-up steps relevant to my concern?",
-            "What changes should I watch for, and when should I contact your office?",
-          ];
-          const points = [specialtyPoint, "Mention medicines or supplements you currently take and any questions about them.", ...(tests ? [`Ask how and when to get the results for: ${tests}.`] : [])];
-          el.querySelector("#appointment-guide-context").textContent = specialty;
-          el.querySelector("#appointment-guide-content").innerHTML = `<section><h3>Questions to ask</h3><ul>${questions.map((question) => `<li>${esc(question)}</li>`).join("")}</ul></section><section><h3>Key points to mention</h3><ul>${points.map((point) => `<li>${esc(point)}</li>`).join("")}</ul></section>`;
-          guideOverlay.hidden = false;
-          el.querySelector(".appointment-guide-close").focus();
+
+        // Mount Visit Guide modal on document.body so backdrop-filter blurs the entire screen including topbar and sidebar
+        document.getElementById("appointment-guide-overlay")?.remove();
+        const guideOverlay = document.createElement("div");
+        guideOverlay.className = "appointment-guide-overlay";
+        guideOverlay.id = "appointment-guide-overlay";
+        guideOverlay.hidden = true;
+        guideOverlay.innerHTML = `<section class="appointment-guide-dialog" role="dialog" aria-modal="true" aria-labelledby="appointment-guide-title"><button class="appointment-guide-close" type="button" aria-label="Close visit guide">×</button><span class="body-check-eyebrow">VISIT GUIDE</span><h2 id="appointment-guide-title">Your tailored visit guide</h2><p class="appointment-guide-context" id="appointment-guide-context"></p><div class="guide-pages-viewport" id="appointment-guide-viewport"></div><div class="guide-pager"><div class="guide-pager-nav"><button class="btn-sm btn-sec" type="button" id="guide-prev-page" disabled>← Previous</button><span id="guide-page-indicator">Page 1 of 1</span><button class="btn-sm btn-sec" type="button" id="guide-next-page" disabled>Next →</button></div><button class="btn-sm btn-pri" type="button" id="guide-more-btn">Generate more questions ✨</button></div><small>Tailored from your saved appointment details. Your care team makes final medical instructions.</small></section>`;
+        document.body.appendChild(guideOverlay);
+
+        const viewport = guideOverlay.querySelector("#appointment-guide-viewport");
+        const prevBtn = guideOverlay.querySelector("#guide-prev-page");
+        const nextBtn = guideOverlay.querySelector("#guide-next-page");
+        const pageIndicator = guideOverlay.querySelector("#guide-page-indicator");
+        const moreBtn = guideOverlay.querySelector("#guide-more-btn");
+        let activeGuideItem = null;
+        let guidePages = [];
+        let guidePageIndex = 0;
+
+        const syncGuidePager = () => {
+          pageIndicator.textContent = `Page ${guidePageIndex + 1} of ${guidePages.length}`;
+          prevBtn.disabled = guidePageIndex <= 0;
+          nextBtn.disabled = guidePageIndex >= guidePages.length - 1;
+        };
+
+        const scrollToGuidePage = (idx) => {
+          guidePageIndex = Math.max(0, Math.min(guidePages.length - 1, idx));
+          viewport.scrollTo({ left: guidePageIndex * viewport.clientWidth, behavior: "smooth" });
+          syncGuidePager();
+        };
+
+        const appendGuidePage = (pageData) => {
+          guidePages.push(pageData);
+          const slide = document.createElement("div");
+          slide.className = "guide-page-slide";
+          slide.innerHTML = `<section><h3>${esc(pageData.title || "Questions for this visit")}</h3><ul>${pageData.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ul></section>${pageData.prep?.length ? `<section><h3>Before you go</h3><ul>${pageData.prep.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></section>` : ""}`;
+          viewport.appendChild(slide);
+          syncGuidePager();
+        };
+
+        prevBtn.addEventListener("click", () => scrollToGuidePage(guidePageIndex - 1));
+        nextBtn.addEventListener("click", () => scrollToGuidePage(guidePageIndex + 1));
+
+        moreBtn.addEventListener("click", async () => {
+          if (!activeGuideItem || moreBtn.disabled) return;
+          moreBtn.disabled = true;
+          moreBtn.textContent = "Generating…";
+          const already = guidePages.flatMap((p) => p.questions).join(" | ");
+          const details = `Date: ${activeGuideItem.date || "unspecified"}, Time: ${activeGuideItem.time || "unspecified"}, Clinic: ${activeGuideItem.facility || "unspecified"}, Specialty: ${activeGuideItem.clinician || "unspecified"}, Tests: ${activeGuideItem.tests || "none"}`;
+          try {
+            const res = await requestJson(CONFIG.endpoint, {
+              prompt: `Generate 4 short, practical, patient-friendly questions specifically for this appointment (${details}). Return ONLY the 4 questions, one per line, starting with '- '. Do NOT repeat any of these: ${already}`,
+              language: S.lang,
+              voice: false,
+              allowGuide: false,
+            });
+            const seen = new Set(guidePages.flatMap(p => p.questions).map(q => q.toLowerCase().replace(/[^a-z0-9]/g,"")));
+            const lines = String(res.text || "")
+              .split(/\r?\n/)
+              .map((l) => l.replace(/^[-*•\d.)\s]+/, "").trim())
+              .filter((l) => { const key = l.toLowerCase().replace(/[^a-z0-9]/g, ""); if (l.length <= 10 || seen.has(key)) return false; seen.add(key); return true; })
+              .slice(0, 5);
+            if (!lines.length) throw new Error("empty");
+            appendGuidePage({ title: `More questions (Set ${guidePages.length + 1})`, questions: lines, prep: [] });
+          } catch (_) {
+            notify("I could not generate a new set of questions. Your previous questions are still available. Please try again.", true);
+          } finally {
+            moreBtn.disabled = false;
+            moreBtn.textContent = "Generate more questions ✨";
+            requestAnimationFrame(() => scrollToGuidePage(guidePages.length - 1));
+          }
         });
+
+        const closeGuide = () => { guideOverlay.hidden = true; };
+        guideOverlay.querySelector(".appointment-guide-close").addEventListener("click", closeGuide);
+        guideOverlay.addEventListener("click", (event) => { if (event.target === guideOverlay) closeGuide(); });
         guideOverlay.addEventListener("keydown", (event) => { if (event.key === "Escape") closeGuide(); });
+
+        el.querySelectorAll("[data-visit-guide]").forEach((button) => {
+          button.addEventListener("click", () => {
+            const item = S.appointments.find((a) => a.id === button.dataset.visitGuide);
+            if (!item) return;
+            activeGuideItem = item;
+            guidePages = [];
+            guidePageIndex = 0;
+            viewport.innerHTML = "";
+            const guide = buildTailoredVisitGuide(item);
+            guideOverlay.querySelector("#appointment-guide-context").textContent = guide.context;
+            appendGuidePage({ title: "Questions for this visit", questions: guide.questions, prep: guide.prep });
+            guideOverlay.hidden = false;
+            viewport.scrollLeft = 0;
+            guideOverlay.querySelector(".appointment-guide-close").focus();
+          });
+        });
+
         form.addEventListener("submit", (event) => {
           event.preventDefault();
           const data = new FormData(event.currentTarget);
-          S.appointments.push({ id: crypto.randomUUID(), date: stringValue(data.get("date")), time: stringValue(data.get("time")), clinician: stringValue(data.get("clinician")) === "Other" ? stringValue(data.get("customClinician")) : stringValue(data.get("clinician")), facility: stringValue(data.get("facility")), tests: stringValue(data.get("tests")), notes: stringValue(data.get("notes")) });
-          save(); renderAppointmentsPage(); notify("Appointment saved on this device.");
+          const date = stringValue(data.get("date")), time = stringValue(data.get("time"));
+          const when = new Date(`${date}T${time}:00`).getTime();
+          if (!Number.isFinite(when) || when <= Date.now()) { notify("Choose an appointment time in the future.", true); return; }
+          const item = { id: crypto.randomUUID(), date, time, clinician: stringValue(data.get("clinician")) === "Other" ? stringValue(data.get("customClinician")) : stringValue(data.get("clinician")), facility: stringValue(data.get("facility")), tests: stringValue(data.get("tests")), notes: stringValue(data.get("notes")), reminderMinutes: [60,120].includes(Number(data.get("reminderMinutes"))) ? Number(data.get("reminderMinutes")) : 0, reminderFiredAt: "" };
+          S.appointments.push(item);
+          if (!save()) { S.appointments = S.appointments.filter(a => a.id !== item.id); return; }
+          voiceTasks?.reset(); lastSavedAppointmentId = item.id;
+          document.dispatchEvent(new CustomEvent("mrdoc:appointment-saved", {detail:{id:item.id}}));
+          renderAppointmentsPage();
+          const message = "Saved in your appointment planner. Your saved appointment is highlighted. This does not book a hospital appointment.";
+          notify(message);
+          setTimeout(() => { const card = document.querySelector(`[data-appointment-id="${item.id}"]`); card?.scrollIntoView({behavior:"smooth", block:"center"}); card?.focus({preventScroll:true}); if (voice) speakText(message); }, 350);
         });
         el.querySelector("[data-go]")?.addEventListener("click", () => switchPage("records"));
         el.querySelectorAll("[data-delete-appointment]").forEach((button) => button.addEventListener("click", () => {
           S.appointments = S.appointments.filter((item) => item.id !== button.dataset.deleteAppointment); save(); renderAppointmentsPage();
         }));
+      }
+
+      function applyAppointmentDraft(draft, options = {}) {
+        if (!draft || typeof draft !== "object") return;
+        switchPage("appointments");
+        requestAnimationFrame(() => {
+          const form = document.querySelector("#appointment-form");
+          if (!form) return;
+          const highlight = (el) => {
+            if (!el) return;
+            el.classList.add("vo-prefilled");
+            setTimeout(() => el.classList.remove("vo-prefilled"), 4000);
+          };
+          if (draft.date && form.elements.date) {
+            form.elements.date.value = draft.date;
+            highlight(form.elements.date);
+          }
+          if (draft.time && form.elements.time) {
+            let match = [...form.elements.time.options].find((o) => o.value === draft.time);
+            if (!match && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(draft.time)) {
+              match = new Option(new Date(`2000-01-01T${draft.time}:00`).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}), draft.time);
+              form.elements.time.add(match);
+            }
+            if (match) {
+              form.elements.time.value = draft.time;
+              highlight(form.elements.time);
+            }
+          }
+          if (draft.clinician && form.elements.clinician) {
+            const opt = [...form.elements.clinician.options].find(
+              (o) => o.value.toLowerCase() === draft.clinician.toLowerCase(),
+            );
+            if (opt) {
+              form.elements.clinician.value = opt.value;
+              highlight(form.elements.clinician);
+            } else {
+              form.elements.clinician.value = "Other";
+              if (form.elements.customClinician) {
+                form.elements.customClinician.hidden = false;
+                form.elements.customClinician.value = draft.clinician;
+                highlight(form.elements.customClinician);
+              }
+            }
+          }
+          if (draft.facility && form.elements.facility) {
+            form.elements.facility.value = draft.facility === "Not specified" ? "" : draft.facility;
+            highlight(form.elements.facility);
+          }
+          if (draft.tests && form.elements.tests) {
+            form.elements.tests.value = draft.tests;
+            highlight(form.elements.tests);
+          }
+          if (draft.reminderMinutes !== undefined && form.elements.reminderMinutes) form.elements.reminderMinutes.value = String(draft.reminderMinutes);
+          form.elements.time.dispatchEvent(new Event("change"));
+          form.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
+          if (!options.voiceTask && guideEngine && form.querySelector("#btn-save-appointment")) {
+            setTimeout(() => guideEngine.startGuide("saveAppointment"), 260);
+          }
+        });
       }
 
       const familyRelations = [
@@ -1484,7 +1667,8 @@
           el.querySelector("#confirm-family-self").addEventListener("click", () => {
             S.familyRole = selectedRole;
             if (selectedRole === "custom") S.familyCustomName = nameInput.value.trim();
-            save(); renderFamilyPage();
+            if (!save()) { S.familyRole = ""; return; } renderFamilyPage();
+            document.dispatchEvent(new Event("mrdoc:family-self-saved"));
             el.querySelector("#family-selection-step")?.scrollIntoView({ behavior: "smooth", block: "start" });
           });
           return;
@@ -1592,6 +1776,7 @@
           } catch (_) { notify("That photo could not be loaded. Choose another image.", true); }
         });
         el.querySelector("#confirm-family-selection").addEventListener("click", () => {
+          const previousFamily = {members:S.familyMembers,selected:S.familySelectedMemberId,name:S.familySelfName,age:S.familySelfAge,custom:S.familyCustomName};
           S.familySelfName = selfName.value.trim(); S.familySelfAge = selfAge.value;
           if (S.familyRole === "custom" && S.familySelfName) S.familyCustomName = S.familySelfName;
           const drafts = allDrafts();
@@ -1605,7 +1790,8 @@
           if (removedWithReports.length && !window.confirm(`Removing ${removedWithReports.map((item) => item.name || "a family member").join(", ")} will also delete their saved health reports. Continue?`)) return;
           S.familyMembers = drafts.map((member) => ({ ...member, name: member.name.trim() }));
           S.familySelectedMemberId = S.familyMembers[0]?.id || "";
-          if (!save()) return;
+          if (!save()) { S.familyMembers=previousFamily.members; S.familySelectedMemberId=previousFamily.selected; S.familySelfName=previousFamily.name; S.familySelfAge=previousFamily.age; S.familyCustomName=previousFamily.custom; return; }
+          document.dispatchEvent(new Event("mrdoc:family-saved"));
           switchPage("family-records");
           notify("Family saved. Choose a member to view or add their health reports.");
         });
@@ -1925,14 +2111,15 @@
       const pendingReminderPopups = [];
       let reminderPopupShowing = false;
       function presentNextReminderPopup() {
-        if (reminderPopupShowing || !pendingReminderPopups.length) return;
+        if (reminderPopupShowing || !pendingReminderPopups.length || document.body.classList.contains("voice-active")) return;
         const alert = pendingReminderPopups.shift();
         const overlay = $("#medicine-alert-overlay");
         overlay.dataset.recordId = alert.recordId;
         overlay.dataset.medicineIndex = alert.medicine ? String(alert.medicineIndex) : "";
         overlay.dataset.type = alert.type;
         overlay.dataset.reminderId = alert.reminderId || "";
-        $("#medicine-alert-title").textContent = alert.type === "care" ? "Care suggestion reminder" : "It’s time for your medicine";
+        $("#medicine-alert-title").textContent = alert.type === "appointment" ? "Appointment reminder" : alert.type === "care" ? "Care suggestion reminder" : "It’s time for your medicine";
+        $(".medicine-alert-safety").hidden = alert.type === "appointment";
         $("#medicine-alert-message").textContent = alert.body;
         const prescription = $("#medicine-alert-prescription");
         const written = alert.medicine ? [alert.medicine.sourceText || alert.medicine.rawText, [alert.medicine.strength || alert.medicine.dosage, alert.medicine.frequency, alert.medicine.timing, alert.medicine.duration, alert.medicine.instructions].filter(Boolean).join(" · ")].filter(Boolean) : [];
@@ -1945,7 +2132,7 @@
         $("#medicine-alert-dismiss").focus();
       }
       function queueReminderPopup(reminder, body, medicine) {
-        pendingReminderPopups.push({ type: reminder.type === "care" ? "care" : "medicine", reminderId: reminder.id, recordId: reminder.recordId, medicineIndex: reminder.medicineIndex, body, medicine });
+        pendingReminderPopups.push({ type: reminder.type === "appointment" ? "appointment" : reminder.type === "care" ? "care" : "medicine", reminderId: reminder.id, recordId: reminder.recordId, medicineIndex: reminder.medicineIndex, body, medicine });
         presentNextReminderPopup();
       }
       function dismissReminderPopup(openRecord = false) {
@@ -2016,7 +2203,8 @@
       }
       function renderReminderCenter() {
         const list = $("#reminders-list");
-        if (!S.reminders.length) {
+        const appointments = S.appointments.filter(item => item.reminderMinutes && item.date && item.time);
+        if (!S.reminders.length && !appointments.length) {
           list.innerHTML = '<div class="reminder-center-empty">No reminders yet. Add one from a reviewed prescription or a report suggestion.</div>';
           return;
         }
@@ -2031,6 +2219,16 @@
           const status = reminderStatus(reminder);
           return `<article class="reminder-center-item" role="listitem"><div><b>${esc(name)}</b>${isCare ? `<small>${esc(reminder.message)}</small>` : ""}<small>${esc(schedule)}</small><small class="reminder-center-status status-${status.toLowerCase().replace(/\s+/g, "-")}">${esc(status)}</small></div><div class="reminder-center-actions">${status === "Not taken" && !isCare ? `<button class="btn-sm btn-pri" type="button" data-mark-reminder-taken="${esc(reminder.id)}">Mark taken</button>` : ""}<button class="btn-sm btn-sec" type="button" data-remove-saved-reminder="${index}" aria-label="Remove reminder for ${esc(name)}">Remove</button></div></article>`;
         }).join("");
+        list.insertAdjacentHTML("beforeend", appointments.map(item => {
+          const at = new Date(`${item.date}T${item.time}:00`), alertAt = new Date(at.getTime() - item.reminderMinutes * 60000);
+          const status = item.reminderFiredAt ? "Alert shown" : at.getTime() <= Date.now() ? "Appointment time passed" : "Upcoming";
+          return `<article class="reminder-center-item" role="listitem"><div><b>Appointment${item.facility ? ` · ${esc(item.facility)}` : ""}</b><small>Alert: ${esc(alertAt.toLocaleString([], {dateStyle:"medium", timeStyle:"short"}))}</small><small>${esc(status)} · while Mr.Doc is open</small></div><button class="btn-sm btn-sec" type="button" data-remove-appointment-reminder="${esc(item.id)}">Remove reminder</button></article>`;
+        }).join(""));
+        list.querySelectorAll("[data-remove-appointment-reminder]").forEach(button => button.addEventListener("click", () => {
+          const item = S.appointments.find(a => a.id === button.dataset.removeAppointmentReminder);
+          if (!item) return; item.reminderMinutes = 0; save(); renderReminderCenter();
+          if (activePage === "appointments") renderAppointmentsPage();
+        }));
         list.querySelectorAll("[data-remove-saved-reminder]").forEach((button) => button.addEventListener("click", () => {
           const index = Number(button.dataset.removeSavedReminder);
           if (!Number.isInteger(index) || index < 0 || index >= S.reminders.length) return;
@@ -2041,6 +2239,20 @@
         }));
         list.querySelectorAll("[data-mark-reminder-taken]").forEach((button) => button.addEventListener("click", () => markReminderTaken(button.dataset.markReminderTaken)));
       }
+      function checkAppointmentReminders() {
+        const now = Date.now();
+        for (const item of S.appointments) {
+          if (!window.MrDocVoiceTasks?.reminderDue(item, now)) continue;
+          item.reminderFiredAt = new Date().toISOString(); save();
+          const message = `Your appointment${item.facility ? ` at ${item.facility}` : ""} is at ${item.time} on ${item.date}.`;
+          notify(message);
+          queueReminderPopup({type:"appointment", id:item.id, recordId:""}, message, null);
+          if ("Notification" in window && Notification.permission === "granted") new Notification("Mr.Doc · Appointment reminder", {body:message, tag:`appointment-${item.id}`});
+          if (voice && !document.body.classList.contains("voice-active")) speakText(message);
+        }
+      }
+      setTimeout(checkAppointmentReminders, 1500);
+      setInterval(checkAppointmentReminders, 5000);
       setTimeout(checkMedicineReminders, 1500);
       setInterval(checkMedicineReminders, 5000);
 
@@ -2975,9 +3187,10 @@
     <div class="mh-grid">
       <div class="mh-col">
       <section class="mh-card">
-        <div class="mh-card-heading"><h3 class="mh-h">Personal details <small>Saved on this browser</small></h3><button type="button" class="btn-sm btn-sec" id="edit-profile">Edit</button></div>
+        <div class="mh-card-heading"><h3 class="mh-h">Personal details <small>Saved on this browser</small></h3><button type="button" class="btn-sm btn-sec" id="edit-profile" data-guide-id="btn-edit-profile">Edit</button></div>
         <dl class="profile-details-list">${F.map(([k, label]) => `<div><dt>${esc(label.replace(/\s*\(.*\)$/, ""))}</dt><dd>${esc(plain(S.profile[k]).trim() || "Not added")}</dd></div>`).join("")}</dl>
         <div class="mh-profile-edit" id="mh-profile-edit" hidden>
+        <div class="mh-profile-savebar"><span>Review your changes, then save.</span><button type="button" class="form-btn" id="btn-save-prof" data-guide-id="btn-save-profile">Save Profile</button></div>
         <p class="note">Uploads provide your record details automatically. Some lab ranges depend on age and sex; Mr.Doc keeps the range printed on the report.</p>
         <div class="mh-form">
           ${F.map(
@@ -2985,19 +3198,18 @@
             <div>
               <label for="prof-${k}">${l}</label>
               ${
-                k === "gender" ? `<select id="prof-gender"><option value="">Not provided</option>${[["female","Female"],["male","Male"],["other","Other"],["unknown","Prefer not to say"]].map(([value,label]) => `<option value="${value}" ${S.profile.gender === value ? "selected" : ""}>${label}</option>`).join("")}</select>` : ["notes", "conditions", "meds", "allergies"].includes(k)
+                k === "gender" ? `<select id="prof-gender" data-guide-id="profile-field-gender"><option value="">Not provided</option>${[["female","Female"],["male","Male"],["other","Other"],["unknown","Prefer not to say"]].map(([value,label]) => `<option value="${value}" ${S.profile.gender === value ? "selected" : ""}>${label}</option>`).join("")}</select>` : ["notes", "conditions", "meds", "allergies"].includes(k)
                   ? `
-                <textarea id="prof-${k}" rows="2">${esc(S.profile[k] || "")}</textarea>
+                <textarea id="prof-${k}" data-guide-id="profile-field-${k}" rows="2">${esc(S.profile[k] || "")}</textarea>
               `
                   : `
-                <input id="prof-${k}" ${k === "age" ? 'type="number" min="0" max="130" step="1"' : 'type="text"'} value="${esc(S.profile[k] || "")}">
+                <input id="prof-${k}" data-guide-id="profile-field-${k}" ${k === "age" ? 'type="number" min="0" max="130" step="1"' : 'type="text"'} value="${esc(S.profile[k] || "")}">
               `
               }
             </div>
           `,
           ).join("")}
         </div>
-        <button type="button" class="form-btn" id="btn-save-prof" data-guide-id="btn-save-profile">Save Profile</button>
         </div>
       </section>
       ${profileToolsHtml()}
@@ -3093,9 +3305,8 @@
           if (inp) {
             inp.oninput = () => {
               if (k === "age" && inp.value && (!/^\d{1,3}$/.test(inp.value) || Number(inp.value) > 130)) return;
-              S.profile[k] = inp.value;
-              save();
-              updateHero();
+              inp.setAttribute("aria-invalid", String(k === "age" && inp.value && (!/^\d{1,3}$/.test(inp.value) || Number(inp.value) > 130)));
+              // Keep edits in the visible form until the user presses Save Profile.
             };
           }
         });
@@ -3115,7 +3326,12 @@
         const sBtn = el.querySelector("#btn-save-prof");
         if (sBtn)
           sBtn.onclick = () => {
+            const age = el.querySelector("#prof-age").value;
+            if (age && (!/^\d{1,3}$/.test(age) || Number(age) > 130)) { notify("Please enter an age between zero and 130.", true); return; }
+            const previous = {...S.profile};
+            F.forEach(([key]) => { S.profile[key] = el.querySelector(`#prof-${key}`).value; });
             if (save()) {
+              document.dispatchEvent(new Event("mrdoc:profile-saved"));
               notify("Health profile saved on this browser.");
               const old = sBtn.textContent;
               sBtn.textContent = "✓ Saved";
@@ -3124,7 +3340,7 @@
               }, 1600);
               el.querySelector("#mh-profile-edit").hidden = true;
               renderProfilePage();
-            }
+            } else { S.profile = previous; }
             renderDrawerChats();
           };
         el.querySelector("#edit-profile")?.addEventListener("click", () => {
@@ -3184,6 +3400,7 @@
             const fields = MrDocHealth.validateAbha(el.querySelector("#abha-number").value, el.querySelector("#abha-address").value.trim());
             const previous = { ...S.profile }; Object.assign(S.profile, fields);
             if (!save()) { S.profile = previous; return; }
+            document.dispatchEvent(new Event("mrdoc:abha-saved"));
             renderProfilePage(); notify("Card details saved in this browser. No ABHA account was connected.");
           } catch(error) { notify(error.message, true); }
         };
@@ -3651,6 +3868,7 @@
             notify("Your corrections are still shown here, but this browser could not save them. Free some browser storage, then select Save corrections again.", true);
             return;
           }
+          document.dispatchEvent(new Event("mrdoc:record-reviewed"));
           overlay.hidden = true;
           renderChat();
           if (activePage === "details") renderHealthDetailsPage();
@@ -3776,7 +3994,7 @@
         const key = `${S.lang}::${clean}`;
         if (ttsAudioCache.has(key)) return ttsAudioCache.get(key);
         try {
-          const data = await requestJson(CONFIG.ttsEndpoint, { text: clean, language: S.lang }, signal);
+          const data = await requestJson(CONFIG.ttsEndpoint, { text: clean, language: S.lang }, signal, 8000);
           const audio = data?.audio || "";
           if (audio) {
             if (ttsAudioCache.size >= 60) ttsAudioCache.delete(ttsAudioCache.keys().next().value);
@@ -3962,10 +4180,216 @@
         }
       }
 
+      function voiceEditableForm() {
+        const candidates = [
+          ["#ocr-review-overlay:not([hidden])", "#ocr-review-save", "mrdoc:record-reviewed"],
+          ["#mh-profile-edit:not([hidden])", "#btn-save-prof", "mrdoc:profile-saved"],
+          ["#appointment-form", "#btn-save-appointment", "mrdoc:appointment-saved"],
+          ["#family-selection-step", "#confirm-family-selection", "mrdoc:family-saved"],
+        ];
+        for (const [selector,target,event] of candidates) {
+          const container=document.querySelector(selector); if(!container || !container.getBoundingClientRect().height || !container.closest('.page-view.active, #ocr-review-overlay'))continue;
+          const fields=[...container.querySelectorAll('input:not([type="file"]):not([type="checkbox"]):not([type="hidden"]), textarea, select')].filter(el => el.getBoundingClientRect().height>0).map((el,i) => {
+            el.dataset.voiceField=el.dataset.voiceField || `field-${++voiceGuideSequence}`;
+            const label=el.labels?.[0];const text=label ? [...label.childNodes].filter(n=>n.nodeType===3).map(n=>n.textContent).join(' ').trim() : '';
+            const section=el.closest('.ocr-uncertain-item')?.querySelector('h3')?.textContent || '';
+            return {key:String(i+1),label:[section,text||el.name||el.id||'Field '+(i+1)].filter(Boolean).join(' · '),selector:`[data-voice-field="${el.dataset.voiceField}"]`,type:el.type,min:el.min,max:el.max,maxLength:el.maxLength,required:el.required,options:el.tagName==='SELECT'?[...el.options].filter(o=>o.value).map(o=>({value:o.value,label:o.textContent.trim()})):[]};
+          });
+          return {fields,target,event};
+        }
+        return null;
+      }
+      function voiceActionContext() {
+        const records = [...personalRecords()].filter(r => !isUnavailable(r)).sort((a,b) => (b.date || "").localeCompare(a.date || ""));
+        return {
+          familyRole:S.familyRole, form:voiceEditableForm(),
+          records:records.map(r => ({id:r.id,label:[r.title || r.recordType || "Report",r.date].filter(Boolean).join(" · ")})),
+          members:S.familyMembers.map(m => ({id:m.id,label:`${m.name || m.relation} (${m.relation})`})),
+          appointments:[...S.appointments].filter(a => !a.date || a.date >= new Date().toLocaleDateString("en-CA")).sort((a,b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map(a => ({id:a.id,label:[a.facility || "Appointment",a.date,a.time].join(" · ")})),
+          medicines:records.flatMap(r => r.medicinesConfirmed ? (r.medicines || []).flatMap((m,i) => m.userVerified && !m.needsReview && m.name && m.name.toLowerCase() !== "illegible" ? [{recordId:r.id,medicineIndex:i,label:[m.name,m.strength || m.dosage,r.date].filter(Boolean).join(" · ")}] : []) : []),
+          careSuggestions:records.filter(r => !isDemo(r)).flatMap(r => (r.translations?.[S.lang]?.selfCareTips || r.selfCareTips || []).map(message => ({recordId:r.id,message,label:message})))
+        };
+      }
+      const voiceActions = window.MrDocVoiceActions?.create({getContext:voiceActionContext});
+      let pendingVoiceFamily = null;
+      let voiceGuideSequence = 0;
+      function routeVoiceTask(text) {
+        if (voiceTasks?.isActive()) {
+          const explicitSwitch = /^(?:please )?(?:where|how|show|open|go to|take me|navigate|edit (?:my )?profile|add (?:my )?(?:mother|father|son|daughter|family)|fill abha|set (?:a )?(?:medicine|care)|cancel|close (?:it|voice chat))/i.test(String(text || "").trim());
+          if (!explicitSwitch) {
+            const taskReply = voiceTasks.handle(text);
+            if (taskReply) return taskReply;
+          }
+        }
+        const action = voiceActions?.handle(text);
+        if (action) { voiceTasks?.reset(); return action; }
+        return voiceTasks?.handle(text);
+      }
+      function voiceField(selector, value, events = true) {
+        const field = document.querySelector(selector); if (!field) return false;
+        field.value = value;
+        if (events) { field.dispatchEvent(new Event("input", {bubbles:true})); field.dispatchEvent(new Event("change", {bubbles:true})); }
+        return true;
+      }
+      function guideVoiceControl(selector, say, completeEvent = "") {
+        setTimeout(() => {
+          const target = document.querySelector(selector);
+          if (!target) { notify("That control is not available on this screen yet. Please check the required details.", true); return; }
+          target.closest("details")?.setAttribute("open", "");
+          target.dataset.guideId = target.dataset.guideId || `voice-control-${++voiceGuideSequence}`;
+          window.MrDocGuides.GUIDES.voiceTaskReview = [{targetId:target.dataset.guideId,say,autoClick:false,keepUntilAction:true,reviewMode:true,validateForm:true,completeEvent:completeEvent || undefined,final:true}];
+          guideEngine?.startGuide("voiceTaskReview");
+        }, 380);
+      }
+      function applyVoiceFamilyDraft(v) {
+        switchPage("family");
+        if (!S.familyRole) {
+          document.querySelector(`[data-self-role="${v.selfRole || "custom"}"]`)?.click();
+          if (v.selfName) voiceField("#family-self-name", v.selfName);
+          pendingVoiceFamily = v;
+          guideVoiceControl("#confirm-family-self", "Review your own profile choice, then tap Continue to family. I will then fill your family member's details.", "mrdoc:family-self-saved");
+          return;
+        }
+        if (v.relation === "custom") {
+          document.querySelector("#toggle-custom-family")?.click();
+          const form = document.querySelector("#family-custom-form");
+          if (form) { voiceField('#family-custom-form [name="name"]', v.name); voiceField('#family-custom-form [name="age"]', v.age); form.requestSubmit(); }
+        } else {
+          const pick = document.querySelector(`[data-family-pick="${v.relation}"]`);
+          if (pick?.getAttribute("aria-pressed") !== "true") pick?.click();
+          voiceField(`[data-family-draft="${v.relation}"] [data-family-name]`, v.name);
+          voiceField(`[data-family-draft="${v.relation}"] [data-family-age]`, v.age);
+        }
+        guideVoiceControl("#confirm-family-selection", "Your family member's details are filled in. Review them and tap Save family to finish.", "mrdoc:family-saved");
+      }
+      document.addEventListener("mrdoc:family-self-saved", () => {
+        const draft = pendingVoiceFamily; pendingVoiceFamily = null;
+        if (draft) setTimeout(() => applyVoiceFamilyDraft(draft), 200);
+      });
+      function performVoiceAction(task) {
+        const v = task.values || {};
+        const manual = (selector, say, event) => { task.guided=true; guideVoiceControl(selector,say,event); return say; };
+        if (task.action === "message") return task.reply;
+        if (task.action === "guide") {
+          task.guided=true;
+          if (v.guideId === "editProfileField" && Object.prototype.hasOwnProperty.call(window.MrDocVoiceActions.profileFields,v.field)) {
+            // Profile fields mount on navigation; use stable guide IDs already generated by that view.
+            const targetId=`profile-field-${v.field}`;
+            window.MrDocGuides.GUIDES.editProfileField = [
+              ...(activePage === "me" ? [] : [
+                {targetId:"nav-my-health",say:"Open My Health to find your personal details."},
+                {targetId:"menu-my-profile",route:"me",say:"Choose My profile."},
+              ]),
+              ...(activePage === "me" && !document.querySelector("#mh-profile-edit")?.hidden ? [] : [{targetId:"btn-edit-profile",say:`Tap Edit to change your ${v.label}.`}]),
+              {targetId, say:`Change your ${v.label} here. When you are ready, tap Save Profile above the form. Your changes are not saved yet.`,advanceEvent:"change",autoClick:false,keepUntilAction:true,reviewMode:true},
+              {targetId:"btn-save-profile",say:"Review your change, then tap Save Profile to finish.",autoClick:false,keepUntilAction:true,reviewMode:true,completeEvent:"mrdoc:profile-saved",final:true},
+            ];
+          }
+          setTimeout(() => guideEngine?.startGuide(v.guideId),250);
+          return task.reply;
+        }
+        if (task.action === "close") { guideEngine?.cancel(); ["appointment-guide-overlay","reminders-overlay","medicine-reminder-setup-overlay","health-qr-overlay"].forEach(id => { const modal=document.getElementById(id); if(modal)modal.hidden=true; }); return task.reply; }
+        if (task.action === "navigate") { pendingVoiceFamily=null; guideEngine?.cancel(); switchPage(v.page); return task.reply; }
+        if (task.action === "theme") { document.querySelector(v.theme === "dark" ? "#theme-dark" : "#theme-light")?.click(); return task.reply; }
+        if (task.action === "language") { document.querySelector(`[data-lang="${v.language}"]`)?.click(); return task.reply; }
+        if (task.action === "reader") { switchPage("me"); if (S.readerMode !== v.enabled) document.querySelector("#reader-mode")?.click(); return task.reply; }
+        if (task.action === "formDraft") {
+          Object.entries(v.changes).forEach(([selector,value]) => voiceField(selector,value));
+          return manual(v.target,"Your changes are filled in. Check them carefully against the original information, then use the highlighted Save control.",v.event);
+        }
+        if (task.action === "notifications" || task.action === "watch") { switchPage("me"); return manual(task.action === "notifications"?"#enable-notifications":"#connect-watch",task.action === "notifications"?"Tap Enable notifications, then choose whether to allow them in your browser.":"Tap Connect a watch to read the setup information. This prototype does not receive watch data."); }
+        if (task.action === "anatomy" || task.action === "resetAnatomy") { if(activePage!=="body")switchPage("body");document.querySelector(task.action === "anatomy"?`[data-anatomy-view="${v.view}"]`:'[data-body-reset]')?.click(); return task.reply; }
+        if (task.action === "reviewReport") { const record=S.records.find(r=>r.id===v.id);if(!record)return "That report is no longer available.";S.curRecord=record.id;switchPage("records");openOcrReview(record);return "The report review is open. Compare the original, then say fill this form to correct fields by voice. Save corrections only after checking them."; }
+        if (task.action === "profileDraft") {
+          switchPage("me"); document.querySelector("#mh-profile-edit").hidden=false;
+          Object.entries(v).forEach(([key,value]) => voiceField(`#prof-${key}`,value,false));
+          return manual("#btn-save-prof","Your profile changes are filled in. Review them and tap Save Profile to finish.","mrdoc:profile-saved");
+        }
+        if (task.action === "familyDraft") { task.guided=true; applyVoiceFamilyDraft(v); return task.reply; }
+        if (task.action === "reminderDraft") {
+          if (v.type === "care") openCareReminderSetup(v.recordId,v.message); else openMedicineReminderSetup(v.recordId,v.medicineIndex);
+          if (document.querySelector("#medicine-reminder-setup-overlay").hidden) return "Please review and confirm the source report first.";
+          setupReminderTimeChoices(v.time); voiceField("#medicine-reminder-repeat",v.days.length?"weekly":"daily");
+          document.querySelectorAll('#medicine-reminder-days input').forEach(el => { el.checked=v.days.includes(Number(el.value)); });
+          return manual("#save-medicine-reminder","The reminder is filled in with the time and repeat days you chose. Review it and tap Save reminder.","mrdoc:reminder-saved");
+        }
+        if (task.action === "abhaDraft" || task.action === "scanAbha") {
+          switchPage("me"); document.querySelector("#abha-number")?.closest("details")?.setAttribute("open", "");
+          if (task.action === "scanAbha") return manual("#scan-abha","Tap Scan card photo to choose your card image. Then check the details before saving.");
+          voiceField("#abha-number",v.number); voiceField("#abha-address",v.address);
+          return manual("#save-abha","Check the card number and address against your card, then tap Save card details. This only stores the details in Mr.Doc.","mrdoc:abha-saved");
+        }
+        if (task.action === "reminders") { document.querySelector("#reminders-button")?.click(); return task.reply; }
+        if (task.action === "qr") { openHealthQr(); return task.reply; }
+        if (task.action === "tutorial") { window.startTour?.(true); return "The tutorial is open."; }
+        if (["backup","import"].includes(task.action)) { switchPage("me"); return manual(task.action === "backup" ? "#download-health" : "#import-health",task.action === "backup" ? "Tap Download health backup to save your health file." : "Tap Import health file and choose the file. Review the import confirmation before accepting."); }
+        if (["upload","camera"].includes(task.action)) { switchPage("records"); return manual(task.action === "upload" ? "#browse-record" : "#take-record",task.action === "upload" ? "Tap Choose file to select your report. I will read it after you choose it." : "Tap Take photo to open the camera and capture your report."); }
+        if (task.action === "familyUpload") { S.familySelectedMemberId=v.id; switchPage("family-records"); return manual('label[for="family-report-file"]',"Check the selected family member, then tap Add health report to choose their report."); }
+        if (["readReport","selectReport","printReport"].includes(task.action)) {
+          const record=S.records.find(r=>r.id===v.id); if(!record)return "That report is no longer available.";
+          S.curRecord=record.id; switchPage("records");
+          if(task.action === "printReport")return manual("#print-record","Check the selected report, then tap Print / PDF to export it.");
+          return task.action === "readReport" ? String(record.translations?.[S.lang]?.summary || record.summary || "This report has no readable summary.") : "Your selected report is open. You can ask me about it.";
+        }
+        if (task.action === "visitGuide") { switchPage("appointments"); document.querySelector(`[data-visit-guide="${CSS.escape(v.id)}"]`)?.click(); return "Your visit guide is open. You can say next page, previous page, or more questions."; }
+        if (["nextQuestions","previousQuestions","moreQuestions"].includes(task.action)) {
+          const overlay=document.querySelector("#appointment-guide-overlay");
+          if(!overlay || overlay.hidden)return "Open a saved appointment's visit guide first. Say prepare doctor questions.";
+          const button=overlay.querySelector(task.action === "nextQuestions"?"#guide-next-page":task.action === "previousQuestions"?"#guide-prev-page":"#guide-more-btn");
+          if(button.disabled)return task.action === "moreQuestions" ? "Questions are already being generated." : "There is no page in that direction.";
+          button.click();return task.action === "moreQuestions" ? "I am generating a new set of questions." : "Showing the question page.";
+        }
+        return "That action is not available on this screen.";
+      }
+      function focusFieldWithGuide(selector, say) {
+        setTimeout(() => {
+          const field = document.querySelector(selector);
+          if (!field) return;
+          field.closest("details")?.setAttribute("open", "");
+          field.classList.remove("motion-shake");
+          void field.offsetWidth;
+          field.classList.add("motion-shake");
+          setTimeout(() => field.classList.remove("motion-shake"), 420);
+          field.dataset.guideId = field.dataset.guideId || `voice-field-${++voiceGuideSequence}`;
+          window.MrDocGuides.GUIDES.voiceFieldFix = [{ targetId: field.dataset.guideId, say, autoClick: false, final: true }];
+          guideEngine?.startGuide("voiceFieldFix");
+        }, 320);
+      }
+
+      const voiceTasks = window.MrDocVoiceTasks?.create();
+      function executeVoiceTask(task) {
+        if (task.type === "action") return performVoiceAction(task);
+        if (task.type === "ask") {
+          if (task.focusSelector) {
+            task.guided = true;
+            focusFieldWithGuide(task.focusSelector, task.reply);
+          }
+          return task.reply;
+        }
+        if (task.type === "navigate") { switchPage(task.page); return task.reply; }
+        if (["draft","ready","exit"].includes(task.type)) {
+          applyAppointmentDraft(task.draft, { voiceTask: true });
+          if (task.type === "draft" && task.focusField) {
+            task.guided = true;
+            focusFieldWithGuide(`#appointment-form [name="${task.focusField}"]`, task.reply);
+          }
+          return task.reply;
+        }
+        if (task.type === "cancel") { voiceTasks?.reset(); switchPage("appointments"); }
+        return task.reply;
+      }
+      window.MrDocHandleCommand = (text) => {
+        const task = routeVoiceTask(text); if(!task) return null;
+        const reply = executeVoiceTask(task);
+        if(task.type === "ready") setTimeout(() => guideEngine?.startGuide("saveAppointment"),400);
+        else if(voice && !task.guided) speakText(reply);
+        return {reply};
+      };
       let pendingChat = null;
       function setChatBusy(value) {
         busy = value;
         $("#go").disabled = value;
+        if ($("#stop-request")) $("#stop-request").hidden = !value;
         $("#go").setAttribute(
           "aria-label",
           value ? "Waiting for reply" : "Send message",
@@ -3983,6 +4407,20 @@
       async function send(text, options = {}) {
         text = (text || "").trim();
         if (!text || busy) return;
+        if (!options.fromVoiceOverlay && voiceTasks) {
+          const task = routeVoiceTask(text);
+          if (task) {
+            const chat = cur() || newChat();
+            chat.msgs.push({ role: "user", text });
+            $("#inp").value = "";
+            const reply = executeVoiceTask(task);
+            chat.msgs.push({ role: "assistant", text: reply }); save();
+            if (activePage === "chat") { bubble("user", text); bubble("assistant", reply); }
+            if (task.type === "ready") { setTimeout(() => guideEngine?.startGuide("saveAppointment"), 400); }
+            else if (voice && !task.guided) speakText(reply);
+            return;
+          }
+        }
         if (text.length > 6000)
           return notify(
             "Please keep each message under 6,000 characters.",
@@ -4035,7 +4473,7 @@
           ta: "Tamil",
         }[S.lang];
         const prompt =
-          "You are Mr.Doc, a health assistant. Answer only questions about health, symptoms, wellness, medicines, medical reports, or using Mr.Doc. Do not answer unrelated trivia, celebrity, entertainment, sports, or political questions in detail. For an unrelated question, briefly acknowledge it if obvious, then redirect in one short sentence: 'I can help with your health, medical reports, medicines, or wellness. What would you like to know?' If a message contains both unrelated and health questions, answer only its health part. Do not speculate about private health. Reply to the latest message in " +
+          "You are Mr.Doc, a health assistant. App actions are executed by the interface controller, not by your text replies. Never claim an appointment, profile, family member, reminder, file or setting was created, saved, changed, deleted or booked. If an app command was not recognized, ask the user to say voice help or name the section. Answer only questions about health, symptoms, wellness, medicines, medical reports, or using Mr.Doc. Do not answer unrelated trivia, celebrity, entertainment, sports, or political questions in detail. For an unrelated question, briefly acknowledge it if obvious, then redirect in one short sentence: 'I can help with your health, medical reports, medicines, or wellness. What would you like to know?' If a message contains both unrelated and health questions, answer only its health part. Do not speculate about private health. Reply to the latest message in " +
           language +
           ". Use simple, everyday language and organize every answer with short paragraphs, clear section headings where useful, and **bold** for key dates, record findings, medicine names, doses, and important actions. For questions about uploaded records, use this order when information is available: Record uploaded on: **date**; Prescription/report says: **document-stated finding**; **Medicines listed** followed by one bullet per confirmed medicine in the format **Name (strength)** — exact confirmed instructions; **Please check:** remind the user to verify the original document or clinician if needed; finish with 'How can I help you today?' Do not invent missing dates, diagnoses, medicine details, or instructions. For a general health question, clearly distinguish what the record says from general information and use brief headings such as **What may help** and **When to get care** when relevant. Aim for 120–180 words for a condition explanation; simple factual answers can be shorter. Do not imply diet cures disease or every question needs a specialist. Never diagnose; for emergency signs, advise contacting emergency services immediately. When asked about medicines or a specific time, use only confirmed medicine names and timing explicitly present in the records. If information is absent, unclear, or unconfirmed, say so and ask the user to check the prescription or clinician; never guess a medicine, dose, or time. Use this patient health information only when relevant (demonstration records excluded): " +
           profText().slice(0, 10000) +
@@ -4058,11 +4496,20 @@
             throw new Error(
               "The service returned an empty reply. Please try again.",
             );
-          const guideId =
+          const rawGuideId =
             typeof result.guideId === "string" &&
             window.MrDocGuides?.GUIDES?.[result.guideId]
               ? result.guideId
               : "";
+          // Never point the user to a page they are already viewing
+          const firstRoute = rawGuideId ? window.MrDocGuides.GUIDES[rawGuideId]?.[0]?.route : "";
+          const guideId = rawGuideId && firstRoute && firstRoute === activePage && (window.MrDocGuides.GUIDES[rawGuideId].length === 1 || rawGuideId === "openAppointments")
+            ? ""
+            : rawGuideId;
+          const appointmentDraft =
+            result.appointmentDraft && typeof result.appointmentDraft === "object"
+              ? result.appointmentDraft
+              : null;
           chat.msgs.push({ role: "assistant", text: reply });
           save();
           bubble("assistant", reply);
@@ -4073,9 +4520,12 @@
               audio: result.audio || "",
               fixedVoice: !result.fixedVoice,
               guideId,
+              appointmentDraft,
             };
           }
-          if (guideId && guideEngine) {
+          if (appointmentDraft) {
+            applyAppointmentDraft(appointmentDraft);
+          } else if (guideId && guideEngine) {
             guideEngine.startGuide(guideId);
           } else if (voice) {
             speakText(reply, result.audio || "", !result.fixedVoice);
@@ -4143,6 +4593,7 @@
         if (e.key === "Enter" && !e.isComposing) send($("#inp").value);
       });
       $("#go").onclick = () => send($("#inp").value);
+      $("#stop-request").onclick = () => { cancelPendingChat(); stopSpeech(); setExp("happy"); notify("Request stopped. You can correct your message and send it again."); };
 
       // New Chat Corner Button
       $("#new").onclick = () => {
@@ -4257,9 +4708,11 @@
           return;
         }
         const message = type === "care" ? $("#medicine-reminder-medicine-name").textContent : "";
+        const previousReminders = [...S.reminders];
         S.reminders = S.reminders.filter((item) => !(item.type === type && item.recordId === recordId && (type === "care" ? item.message === message : item.medicineIndex === medicineIndex) && !item.scheduledAt));
         S.reminders.push({ id: crypto.randomUUID(), type, recordId, medicineIndex, message, time, scheduledAt: "", days, startDate, endDate, firedAt: "", lastFired: "", takenDates: [] });
-        save();
+        if (!save()) { S.reminders = previousReminders; return; }
+        document.dispatchEvent(new Event("mrdoc:reminder-saved"));
         closeReminderSetup();
         notify(type === "care" ? "Care suggestion reminder saved." : `Reminder saved for ${medicine.name}.`);
         if (activePage === "records") renderRecordsPage();
@@ -4635,7 +5088,13 @@
           session.ctx?.close().catch(() => {});
           cancelPendingChat();
           document.body.classList.remove("voice-active");
-          voiceOverlay.hidden = true;
+          document.body.classList.remove("vo-open");
+        const sbEl = document.getElementById("sb");
+        const viewChat = document.getElementById("view-chat");
+        if (sbEl && viewChat && sbEl.parentElement === voiceOverlay) {
+          viewChat.prepend(sbEl);
+        }
+        voiceOverlay.hidden = true;
           voiceOverlay.removeAttribute("data-state");
           voiceOverlay.dataset.hearing = "false";
           voiceOverlay.style.setProperty("--level", "0");
@@ -4648,6 +5107,7 @@
           setExp("happy");
           if (!guideEngine?.isActive()) window.MrDocAssistant?.stopGuideVisual?.();
           if (activePage === "chat") micBtn.focus();
+          setTimeout(presentNextReminderPopup, 200);
         };
         guideCloseVoiceOverlay = closeVoiceOverlay;
         window.MrDocStartVoiceChat = () => {
@@ -4702,6 +5162,7 @@
             speakSafetyTimer: 0,
             captionTimer: 0,
             audioEl: null,
+            idlePrompts: 0,
           };
           voiceSession = session;
 
@@ -4777,7 +5238,7 @@
                         if (session.alive && session.vadActive && session.vadSpeaking) {
                           session.vadFinishTurn?.();
                         }
-                      }, 950);
+                      }, 1800);
                     }
                   } else {
                     session.vadHighFrames = 0;
@@ -4919,12 +5380,32 @@
 
           const handleTranscript = async (transcript) => {
             if (!session.alive || !transcript) return;
+            session.idlePrompts = 0;
             stopCapture(session);
             setVoiceHeard(transcript);
             setVoiceState(session, "thinking", voiceCopy().thinking);
             try {
+              const task = routeVoiceTask(transcript);
+              if (task) {
+                const taskReply = executeVoiceTask(task);
+                if (task.type === "ready") {
+                  closeVoiceOverlay();
+                  setTimeout(() => guideEngine?.startGuide("saveAppointment"), 400);
+                  return;
+                }
+                if (task.handoff) { closeVoiceOverlay(); if (!task.guided && taskReply) speakText(taskReply); return; }
+                await speak(taskReply);
+                if (task.type === "cancel" || task.type === "exit" || task.close) { closeVoiceOverlay(); return; }
+                if (session.alive) listen();
+                return;
+              }
               const result = await send(transcript, { fromVoiceOverlay: true });
               if (!session.alive) return;
+              if (result?.appointmentDraft) {
+                await speak("I could not understand the appointment details. Please say the appointment date and time again.");
+                if (session.alive) listen();
+                return;
+              }
               if (result?.guideId && guideEngine) {
                 guideEngine.startGuide(result.guideId);
                 return;
@@ -4933,23 +5414,26 @@
                 setVoiceHeard("");
                 await speak(result);
               }
-            } catch (_) {
+            } catch (err) {
+              console.error("[VoiceChat]", err);
               if (!session.alive) return;
               setVoiceHeard("");
               await speak(voiceCopy().errorReply);
             }
             if (!session.alive) return;
             setVoiceHeard("");
-            await speak(voiceCopy().listeningSpeech, { displayText: voiceCopy().listening });
             if (session.alive) listen();
           };
+
+          const voiceCommandHelp = document.querySelector("#voice-command-help");
+          if (voiceCommandHelp) voiceCommandHelp.onclick = () => { if (session.alive) handleTranscript("voice help"); };
 
           // 3) Listen using adaptive VAD + MediaRecorder -> /api/transcribe (with SpeechRecognition fallback)
           const listenWithBrowserSR = ({ keepStatus = false } = {}) => {
             if (!session.alive) return;
             stopCapture(session);
             if (!SR) {
-              setVoiceState(session, "listening", "Voice transcription needs a Gemini API key or Chrome/Edge.");
+              setVoiceState(session, "listening", "Voice transcription needs a Sarvam or Gemini API key, or browser speech support.");
               return;
             }
             setVoiceState(session, "listening", keepStatus ? undefined : voiceCopy().listening);
@@ -4962,6 +5446,8 @@
                 if (heard || !session.alive) return;
                 heard = true;
                 stopCapture(session);
+                session.idlePrompts += 1;
+                if (session.idlePrompts >= 2) { closeVoiceOverlay(); return; }
                 await speak(voiceCopy().retry);
                 if (session.alive) listen({ keepStatus: true });
               }, VOICE_SILENCE_MS);
@@ -5066,6 +5552,8 @@
               if (!session.alive || finished || session.vadSpeaking) return;
               finished = true;
               stopCapture(session);
+              session.idlePrompts += 1;
+              if (session.idlePrompts >= 2) { closeVoiceOverlay(); return; }
               await speak(voiceCopy().retry);
               if (session.alive) listen({ keepStatus: true });
             }, VOICE_SILENCE_MS);
@@ -5100,7 +5588,7 @@
                   audio: btoa(binary),
                   mimeType: (blob.type || mimeType || "audio/webm").split(";")[0],
                   language: speechLanguage().slice(0, 2),
-                });
+                }, undefined, 20000);
                 const transcript = data?.text?.trim();
                 if (!session.alive) return;
                 if (transcript) {
@@ -5115,7 +5603,8 @@
                 }
               } catch (err) {
                 if (!session.alive) return;
-                if (/API key/i.test(err?.message || "")) {
+                if (SR && !session.forceBrowserSR) {
+                  notify("Server speech input is unavailable. Switching to browser speech input.");
                   session.forceBrowserSR = true;
                   listenWithBrowserSR({ keepStatus });
                   return;
@@ -5131,7 +5620,12 @@
             const ready = await startMeter();
             if (!ready || !session.alive) return;
             document.body.classList.add("voice-active");
-            voiceOverlay.hidden = false;
+            document.body.classList.add("vo-open");
+        const sbEl = document.getElementById("sb");
+        if (sbEl && sbEl.parentElement !== voiceOverlay) {
+          voiceOverlay.insertBefore(sbEl, voiceOverlay.querySelector(".vo-stage"));
+        }
+        voiceOverlay.hidden = false;
             micBtn.classList.add("on");
             micBtn.setAttribute("aria-pressed", "true");
             voiceCloseBtn.focus();
@@ -5963,4 +6457,38 @@
             window.startTour(true);
           }, 200);
         }
+      })();
+
+      // Motion Rules 01 (Exaggeration shake on invalid) & 17 (Solid drawing pointer tilt)
+      (() => {
+        if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+        document.addEventListener("invalid", (e) => {
+          const el = e.target?.closest?.("input, select, textarea, .feature-card") || e.target;
+          if (!el?.classList) return;
+          el.classList.remove("motion-shake");
+          void el.offsetWidth;
+          el.classList.add("motion-shake");
+          setTimeout(() => el.classList.remove("motion-shake"), 420);
+        }, true);
+        let tilted = null;
+        document.addEventListener("pointermove", (e) => {
+          const card = e.target?.closest?.(".record-card, .appointment-item, .family-role-card, .family-member-card");
+          if (tilted && tilted !== card) {
+            tilted.style.transform = "";
+            tilted = null;
+          }
+          if (!card) return;
+          tilted = card;
+          const r = card.getBoundingClientRect();
+          if (!r.width || !r.height) return;
+          const rx = ((e.clientY - (r.top + r.height / 2)) / r.height) * -3;
+          const ry = ((e.clientX - (r.left + r.width / 2)) / r.width) * 3;
+          card.style.transform = `perspective(700px) rotateX(${rx.toFixed(2)}deg) rotateY(${ry.toFixed(2)}deg) translateY(-1px)`;
+        }, { passive: true });
+        document.addEventListener("pointerleave", () => {
+          if (tilted) {
+            tilted.style.transform = "";
+            tilted = null;
+          }
+        });
       })();

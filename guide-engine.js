@@ -70,8 +70,10 @@
       clearInterval(run.countdownTimer);
       clearTimeout(run.finalTimer);
       if (run.targetEl && run.clickHandler) {
-        run.targetEl.removeEventListener("click", run.clickHandler, true);
+        run.targetEl.removeEventListener(run.advanceEvent || "click", run.clickHandler, true);
       }
+      if (run.completeHandler) document.removeEventListener(run.completeEvent, run.completeHandler);
+      if (run.endHandler) document.removeEventListener(run.endEvent, run.endHandler);
       overlay.setSpeaking(false);
       overlay.hide();
       deps.stopSpeech();
@@ -84,6 +86,7 @@
     }
 
     overlay.onSkip(cancel);
+    overlay.onPause?.(() => activeRun?.togglePause?.());
     document.addEventListener("keydown", (event) => {
       if (event.key === "Escape" && activeRun) {
         event.preventDefault();
@@ -110,7 +113,7 @@
      */
     function buildSteps(rawSteps) {
       const steps = rawSteps.map((s) => ({ ...s }));
-      const sidebarIds = new Set(["nav-chat", "nav-records", "nav-appointments", "nav-timeline", "nav-body", "nav-details", "nav-family-records", "theme-light", "theme-dark"]);
+      const sidebarIds = new Set(["nav-chat", "nav-records", "nav-timeline", "nav-body", "nav-details", "nav-family-records", "theme-light", "theme-dark"]);
       if (steps.length && sidebarIds.has(steps[0].targetId) && !deps.isDrawerOpenForSidebarTarget()) {
         steps.unshift({
           targetId: "nav-burger",
@@ -139,19 +142,23 @@
       }
 
       run.targetEl = target;
+      const stepText = typeof step.say === "function" ? step.say(target) : step.say;
       const isFinal = Boolean(step.final);
-      const autoSec = Math.round(registry.AUTO_CLICK_MS / 1000);
+      const shouldAutoClick = step.autoClick !== false;
+      const autoSec = Math.ceil(Math.max(registry.AUTO_CLICK_MS, stepText.length * 65 + 1800) / 1000);
       let remaining = autoSec;
 
       overlay.showStep({
         target,
-        say: step.say,
+        say: stepText,
         stepIndex: index,
         totalSteps: run.steps.length,
-        hint: isFinal ? "Tap the highlighted button" : `Auto-taps in ${remaining}s`,
+        hint: step.advanceEvent ? "EDIT HERE" : "TAP HERE",
+        reviewMode: Boolean(step.reviewMode),
       });
 
-      speakStep(run, step.say);
+      speakStep(run, stepText);
+      overlay.setPausable?.(shouldAutoClick);
 
       let advanced = false;
       const advance = () => {
@@ -160,48 +167,91 @@
         clearTimeout(run.autoTimer);
         clearInterval(run.countdownTimer);
         clearTimeout(run.finalTimer);
-        target.removeEventListener("click", run.clickHandler, true);
+        target.removeEventListener(run.advanceEvent || "click", run.clickHandler, true);
+        if (run.completeHandler) document.removeEventListener(run.completeEvent, run.completeHandler);
+        run.completeHandler = null;
         run.targetEl = null;
 
         if (isFinal) {
           // Wait one tick so the real click event fires cleanly on the target before closing overlay
           setTimeout(() => {
-            if (!run.cancelled) cleanupRun();
-          }, 120);
+            if (!run.cancelled) {
+              cleanupRun();
+              if (step.afterOpenSay) {
+                setTimeout(async () => {
+                  window.MrDocAssistant?.startGuideVisual?.({
+                    text: step.afterOpenSay,
+                    stepLabel: "",
+                    targetRect: null,
+                  });
+                  window.MrDocAssistant?.setGuideSpeaking?.(true);
+                  try {
+                    await deps.speak(step.afterOpenSay);
+                  } finally {
+                    window.MrDocAssistant?.setGuideSpeaking?.(false);
+                    setTimeout(() => window.MrDocAssistant?.stopGuideVisual?.(), 1600);
+                  }
+                }, 220);
+              }
+            }
+          }, 150);
         } else {
           // Let click handler / route switch settle, then run next step
           setTimeout(() => runStep(run, index + 1), 160);
         }
       };
 
+      if (step.completeEvent) {
+        run.completeEvent = step.completeEvent;
+        run.completeHandler = () => { advance(); };
+        document.addEventListener(step.completeEvent, run.completeHandler, { once: true });
+      }
       run.clickHandler = () => {
+        if (step.completeEvent) return;
+        if (step.validateForm && target.form && !target.form.checkValidity()) return;
         advance();
       };
-      target.addEventListener("click", run.clickHandler, true);
+      // Editable fields advance only after the user commits a change, not when focused.
+      run.advanceEvent = step.advanceEvent || "click";
+      target.addEventListener(run.advanceEvent, run.clickHandler, true);
 
-      if (isFinal) {
-        // Final step NEVER auto-clicks; auto-dismiss after 20s idle and speak closing line without adding to chat
+      if (!shouldAutoClick && !step.keepUntilAction) {
+        // File-picker or download steps wait for a real user tap
         run.finalTimer = setTimeout(() => {
           if (run.cancelled || advanced) return;
           cleanupRun();
           deps.speak("Whenever you're ready, just tap that highlighted button — or ask me again anytime.");
         }, registry.FINAL_IDLE_MS);
-      } else {
-        run.countdownTimer = setInterval(() => {
-          remaining = Math.max(0, remaining - 1);
-          if (!run.cancelled && !advanced) {
-            overlay.setHint(remaining > 0 ? `Auto-taps in ${remaining}s` : "Opening…");
-          }
-        }, 1000);
-
-        run.autoTimer = setTimeout(async () => {
+      } else if (shouldAutoClick) {
+        const autoClick = async () => {
           if (run.cancelled || advanced) return;
           clearInterval(run.countdownTimer);
-          overlay.setHint("Tapping for you…");
-          await overlay.playAutoClick();
+          overlay.setPausable?.(false);
+          overlay.setHint("AUTO CLICKING...");
+          await overlay.playAutoClick(1600);
           if (run.cancelled || advanced) return;
           target.click();
-        }, registry.AUTO_CLICK_MS);
+        };
+        const resume = () => {
+          overlay.setHint(`TAP HERE · opens in ${remaining}s`);
+          run.countdownTimer = setInterval(() => {
+            if (run.cancelled || advanced) return;
+            remaining = Math.max(0, remaining - 1);
+            overlay.setHint(`TAP HERE · opens in ${remaining}s`);
+          }, 1000);
+          run.autoTimer = setTimeout(autoClick, remaining * 1000);
+        };
+        run.togglePause = () => {
+          run.paused = !run.paused;
+          clearTimeout(run.autoTimer);
+          clearInterval(run.countdownTimer);
+          overlay.setPaused?.(run.paused);
+          if (run.paused) overlay.setHint("PAUSED · tap the target when ready");
+          else resume();
+        };
+        run.paused = false;
+        overlay.setPaused?.(false);
+        resume();
       }
     }
 
@@ -217,6 +267,14 @@
       cancel();
 
       const launch = () => {
+        // Close any open modal overlay (e.g. QR or Reminders) so cross-section navigation works cleanly
+        ["qr-overlay", "reminders-overlay"].forEach((id) => {
+          const modal = document.getElementById(id);
+          if (modal && !modal.hidden) {
+            modal.querySelector("[id$='-close'], .close-btn, button[aria-label*='Close']")?.click();
+            modal.hidden = true;
+          }
+        });
         const run = {
           guideId,
           steps: buildSteps(rawSteps),
@@ -228,6 +286,13 @@
           clickHandler: null,
         };
         activeRun = run;
+        // A successful save can happen while the user is still on an earlier field step.
+        // Listen for it throughout the guide so a quick Save cannot leave guidance stuck.
+        run.endEvent = rawSteps[rawSteps.length - 1].completeEvent;
+        if (run.endEvent) {
+          run.endHandler = () => { if (activeRun === run) cleanupRun(); };
+          document.addEventListener(run.endEvent, run.endHandler, { once: true });
+        }
         runStep(run, 0);
       };
 

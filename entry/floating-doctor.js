@@ -4,7 +4,7 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const style = document.createElement("style");
   style.textContent = `
-  .mda { position:fixed; right:16px; bottom:16px; z-index:1100000; color:#173a50; font:14px/1.45 system-ui,sans-serif; }
+  .mda { position:fixed; left:auto; right:16px; bottom:16px; z-index:1100000; color:#173a50; font:14px/1.45 system-ui,sans-serif; }
 
   .mda * { box-sizing:border-box; } .mda [hidden] { display:none!important; }
   .mda-launcher { position:relative; display:flex; align-items:center; width:208px; height:59px; border:1px solid #b9ddec; border-radius:18px; padding:0 11px 0 44px; background:linear-gradient(135deg,#e7f7ff,#c3eafa); color:#174960; box-shadow:0 9px 28px rgba(21,76,103,.19); cursor:pointer; text-align:left; font:inherit; touch-action:none; user-select:none; -webkit-user-select:none; }
@@ -25,11 +25,14 @@
   .mda.sleeping .mda-character { transform:translateY(110%); opacity:0; }
   .mda.sleeping .mda-title { padding-right:0; }
 
+  /* The home/chat screen uses the main character and chat controls. */
+  body:not(.onboarding-active):not(.auth-active):has(#view-chat.active) .mda { display:none; }
+  .mda-tip, .mda-panel { max-width:calc(100vw - 32px); }
   body.mda-home-wake #sb { visibility:hidden; }
-  .mda-tip { position:absolute; bottom:125px; right:0; width:230px; padding:13px 31px 13px 15px; border:1px solid #d6eaf2; border-radius:15px; background:#fff; box-shadow:0 10px 30px rgba(22,68,90,.15); font-size:12px; }
-  .mda-tip:after { content:""; position:absolute; bottom:-8px; right:35px; width:14px; height:14px; background:#fff; border-right:1px solid #d6eaf2; border-bottom:1px solid #d6eaf2; transform:rotate(45deg); }
+  .mda-tip { position:absolute; bottom:125px; left:auto; right:0; width:230px; padding:13px 31px 13px 15px; border:1px solid #d6eaf2; border-radius:15px; background:#fff; box-shadow:0 10px 30px rgba(22,68,90,.15); font-size:12px; }
+  .mda-tip:after { content:""; position:absolute; bottom:-8px; left:auto; right:35px; width:14px; height:14px; background:#fff; border-right:1px solid #d6eaf2; border-bottom:1px solid #d6eaf2; transform:rotate(45deg); }
   .mda-tip strong { display:block; margin-bottom:3px; font-size:13px; } .mda-tip-close { position:absolute; right:7px; top:5px; border:0; background:none; color:#567988; cursor:pointer; font-size:18px; line-height:1; }
-  .mda-panel { position:absolute; bottom:125px; right:0; width:min(340px,calc(100vw - 24px)); height:min(480px,calc(100dvh - 160px)); min-height:280px; display:flex; flex-direction:column; overflow:hidden; border:1px solid #cfe4ee; border-radius:19px; background:#fff; box-shadow:0 18px 50px rgba(22,68,90,.23); }
+  .mda-panel { position:absolute; bottom:125px; left:auto; right:0; width:min(340px,calc(100vw - 24px)); height:min(480px,calc(100dvh - 160px)); min-height:280px; display:flex; flex-direction:column; overflow:hidden; border:1px solid #cfe4ee; border-radius:19px; background:#fff; box-shadow:0 18px 50px rgba(22,68,90,.23); }
   .mda-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 15px; background:linear-gradient(135deg,#dff5ff,#bce6fa); color:#17445a; }
   .mda-head strong { display:block; font-size:14px; } .mda-head small { display:block; font-size:11px; color:#52788b; }
   .mda-close { flex:none; border:0; border-radius:50%; width:30px; height:30px; background:rgba(255,255,255,.65); color:#315c71; font-size:21px; line-height:1; cursor:pointer; }
@@ -49,8 +52,8 @@
   .mda.grabbed .mda-launcher { cursor:grabbing; }
   .mda.mda-guiding .mda-tip { pointer-events:none; }
   .mda.mda-guiding .mda-tip-close { display:none; }
-  .mda.mda-on-left .mda-tip { right:auto; left:0; }
-  .mda.mda-on-left .mda-tip:after { right:auto; left:35px; }
+  .mda.mda-on-left .mda-tip { left:0; right:auto; }
+  .mda.mda-on-left .mda-tip:after { left:35px; right:auto; }
   .mda-guide-meta { display:inline-block; margin-bottom:5px; padding:2px 8px; border-radius:999px; background:#e6f6fb; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#157a8c; white-space:nowrap; }
   .mda.mda-speaking .mda-character { animation:mda-guide-talk .42s ease-in-out infinite alternate; }
   @keyframes mda-guide-talk { from { transform:translateY(0); } to { transform:translateY(-3px); } }
@@ -89,7 +92,7 @@
     next();
   }
   function hidden() { return !!document.querySelector('.entry-video-screen,#view-chat.active'); }
-  function homePosition() { return {x:innerWidth-root.offsetWidth-16,y:innerHeight-root.offsetHeight-16}; }
+  function homePosition() { return {x:Math.max(16,innerWidth-root.offsetWidth-16),y:innerHeight-root.offsetHeight-16}; }
   function moveTo(x,y,walk=false,done) {
     cancelAnimationFrame(frame); const rect=root.getBoundingClientRect(), start=performance.now(), duration=reduced.matches?0:700;
     root.style.right='auto'; root.style.bottom='auto'; 
@@ -170,6 +173,8 @@
   form.addEventListener('submit',async event=>{
     event.preventDefault(); const question=input.value.trim(); if(!question||pending) return;
     appendMessage(question,'user'); input.value=''; pending=true; send.disabled=true;
+    const command = !landing && window.MrDocHandleCommand?.(question);
+    if (command) { appendMessage(command.reply || 'Follow the highlighted control.'); pending=false; send.disabled=false; return; }
     const local=localHelp(question);
     if (local) { appendMessage(local); history.push({role:'User',text:question},{role:'Assistant',text:local}); pending=false; send.disabled=false; return; }
     const waiting=appendMessage('Thinking…');
@@ -213,11 +218,12 @@
       root.querySelector('.mda-title').innerHTML = 'Mr.Doc<small>Guiding you</small>';
 
       if (targetRect) {
-        const overlapsHome = targetRect.right > innerWidth - 260 && targetRect.bottom > innerHeight - 230;
+        const dock = homePosition();
+        const overlapsHome = targetRect.right > dock.x && targetRect.left < dock.x + root.offsetWidth + 24 && targetRect.bottom > dock.y - 160;
         const leftSide = root.classList.contains('mda-on-left');
         if (overlapsHome && !leftSide) {
           root.classList.add('mda-on-left');
-          const x = innerWidth >= 760 ? 96 : 16;
+          const x = Math.min(document.body.classList.contains('sidebar-persistent') ? 94 : 16, Math.max(16,innerWidth-root.offsetWidth-16));
           const y = innerHeight - root.offsetHeight - 16;
           moveTo(x, y, true);
         } else if (!overlapsHome && leftSide) {
@@ -263,7 +269,7 @@
       clearTimeout(typeTimer);
       clearTimeout(tipTimer);
       cancelMotion();
-      root.classList.remove('mda-guiding', 'mda-speaking', 'mda-on-left');
+      root.classList.remove('mda-guiding', 'mda-speaking', 'mda-on-left', 'mda-on-right');
       root.style.removeProperty('--head-angle');
       tipMeta.hidden = true;
       tip.hidden = true;

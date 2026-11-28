@@ -1,0 +1,8 @@
+@view-transition { navigation: auto; }
+::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+::view-transition-group(root) { animation-duration: 700ms; }
+html.navigation-revealing .page-view.active { animation: none !important; }
+.navigation-departure { position:fixed; inset:0; z-index:2147483647; pointer-events:auto; }
+@media (prefers-reduced-motion: reduce) {
+  @view-transition { navigation: none; }
+}

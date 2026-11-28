@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const source = fs.readFileSync(require('node:path').join(__dirname,'../app.js'),'utf8');
-const start=source.indexOf('async function handleFileUpload(file) {');
+const start=source.indexOf('async function handleFileUpload(file');
 const end=source.indexOf('async function preparePrescriptionImage(file)',start);
 function setup(fails) {
  const elements=new Map();
@@ -15,7 +15,7 @@ function setup(fails) {
  context.readFileBase64=async()=> 'synthetic';context.updateUploadUI=()=>{};context.stopSpeech=()=>{};context.setExp=()=>{};
  context.sleep=async()=>{};context.notify=message=>{context.notice=message;};context.handleAnalyzedRecord=record=>{context.savedRecord=record;};
  context.requestJson=async()=>{context.calls=(context.calls||0)+1;if(fails)throw new Error('Service temporarily busy.');return {record:{id:'synthetic'},audio:''};};
- vm.runInContext('let uploading=false,lastUploadFile=null,speechActive=false;const S={profile:{},lang:"en"},CONFIG={ocrEndpoint:"/api/analyze-record"};const voice=false;'+source.slice(start,end)+';globalThis.upload=handleFileUpload;globalThis.state=()=>({uploading,lastUploadFile});',context);
+ vm.runInContext('let uploading=false,lastUploadFile=null,lastUploadFamilyMemberId="",speechActive=false;const S={profile:{},lang:"en"},CONFIG={ocrEndpoint:"/api/analyze-record"};const voice=false;'+source.slice(start,end)+';globalThis.upload=handleFileUpload;globalThis.state=()=>({uploading,lastUploadFile});',context);
  return {context,elements,progress};
 }
 const file=()=>({name:'fictional.pdf',type:'application/pdf',size:100});

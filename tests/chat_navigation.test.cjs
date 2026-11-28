@@ -1,0 +1,7 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const {create}=require('../voice-actions.js');
+test('where can I change my name navigates to only the name field',()=>{const t=create();const r=t.handle('where can i change my name');assert.equal(r.action,'guide');assert.equal(r.values.guideId,'editProfileField');assert.equal(r.values.field,'name');assert.doesNotMatch(r.reply,/age|allergies|blood group/);assert.equal(r.handoff,true);});
+test('a navigation question overrides an active profile field picker',()=>{const t=create();t.handle('edit my profile');const r=t.handle('where can I change my name');assert.equal(r.action,'guide');assert.equal(r.values.field,'name');assert.match(t.handle('Fictional New Name').reply,/drafted your full name/);});
+test('change a named field without a value asks a single relevant question',()=>{const t=create();const r=t.handle('change my name');assert.match(r.reply,/full name/);assert.doesNotMatch(r.reply,/blood group|allergies|conditions/);});
+test('other personal-field location questions use their actual field identifiers',()=>{for(const [q,field] of [['where can I edit my age','age'],['how do I update my blood group','blood'],['show me the allergies field','allergies'],['where can I change my sex on reports','gender']]){const r=create().handle(q);assert.equal(r.action,'guide',q);assert.equal(r.values.field,field,q);}});
+test('health records uploads keep their existing upload guide',()=>{assert.equal(create().handle('where do I upload my health records').values.guideId,'uploadRecord');});

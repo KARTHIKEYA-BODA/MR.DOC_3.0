@@ -12,12 +12,12 @@
   position: fixed;
   inset: 0;
   z-index: 1190000;
-  background: rgba(15, 23, 34, 0.44);
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  background: rgba(15, 23, 30, 0.34);
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
   pointer-events: auto;
   animation: guide-fade-in 0.28s ease both;
-  transition: clip-path 0.26s cubic-bezier(0.22, 1, 0.36, 1);
+  transition: opacity 450ms ease, background-color 650ms ease, backdrop-filter 650ms ease;
 }
 
 body.guide-active #app-main {
@@ -66,50 +66,93 @@ body.guide-active .mda.mda-guiding .mda-character {
   overflow: visible;
 }
 .guide-path-glow {
-  fill: none;
-  stroke: rgba(255, 255, 255, 0.48);
-  stroke-width: 8px;
-  stroke-linecap: round;
-  stroke-dasharray: 12 11;
-  filter: blur(2.5px);
+  display: none;
 }
 .guide-path-dots {
   fill: none;
-  stroke: #434d56;
-  stroke-width: 4.5px;
+  stroke: #0b0f14;
+  stroke-width: 5.5px;
   stroke-linecap: round;
-  stroke-dasharray: 12 11;
-  filter: drop-shadow(0 2px 6px rgba(15, 23, 42, 0.24));
+  stroke-dasharray: 2 12;
+  filter: none;
+  animation: none;
 }
 html[data-theme="dark"] .guide-path-glow {
-  stroke: rgba(15, 23, 42, 0.65);
+  display: none;
 }
 html[data-theme="dark"] .guide-path-dots {
-  stroke: #d7e2ec;
+  stroke: #f8fafc;
 }
 
-/* Pulsing spotlight ring around the target */
+/* Minimal, theme-matched TAP HERE... label (crisp readable text) */
+.guide-tap-pill {
+  position: fixed;
+  z-index: 1190005;
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.96);
+  border: 1.5px solid #0f172a;
+  box-shadow: 0 6px 16px rgba(15, 23, 30, 0.16);
+  pointer-events: none;
+  white-space: nowrap;
+  font: 800 11px/1.25 system-ui, -apple-system, sans-serif;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: #0f172a;
+  animation: guide-tap-float 1.8s ease-in-out infinite;
+}
+.guide-tap-pill[hidden] {
+  display: none;
+}
+@keyframes guide-tap-float {
+  0%, 100% { transform: translateY(0); opacity: 0.92; }
+  50% { transform: translateY(-2.5px); opacity: 1; }
+}
+html[data-theme="dark"] .guide-tap-pill {
+  background: rgba(24, 36, 44, 0.96);
+  border-color: #f8fafc;
+  color: #f8fafc;
+}
+
+/* Animated border progress stroke that fills around the target before auto-click */
+.guide-ring-progress {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 3.5px;
+  stroke-linecap: round;
+  filter: drop-shadow(0 0 6px rgba(255, 255, 255, 0.85));
+}
+html[data-theme="light"] .guide-ring-progress {
+  stroke: #0f172a;
+  filter: drop-shadow(0 0 4px rgba(255, 255, 255, 0.9));
+}
+
+/* Crisp target ring matching Mr.Doc's clean theme */
 .guide-ring {
   position: fixed;
   z-index: 1190002;
   border-radius: 14px;
   pointer-events: none;
-  border: 2.5px solid #2dd4bf;
+  border: 2px solid #0f172a;
   box-shadow:
-    0 0 0 4px rgba(45, 212, 191, 0.22),
-    0 0 24px rgba(59, 130, 246, 0.42);
-  transition:
-    left 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.26s cubic-bezier(0.26, 1, 0.36, 1);
-  animation: guide-ring-pulse 1.7s ease-in-out infinite;
+    0 0 0 3px rgba(255, 255, 255, 0.85),
+    0 8px 22px rgba(15, 23, 30, 0.22);
+  /* Position, hole and dotted endpoint share the same interpolated geometry. */
+  animation: guide-ring-pulse 1.9s ease-in-out infinite;
 }
 .guide-ring.is-pressed {
   transform: scale(0.96);
   box-shadow:
-    0 0 0 8px rgba(45, 212, 191, 0.4),
-    0 0 32px rgba(45, 212, 191, 0.75);
+    0 0 0 6px rgba(15, 23, 42, 0.22),
+    0 0 20px rgba(15, 23, 42, 0.35);
+}
+html[data-theme="dark"] .guide-ring {
+  border-color: #f8fafc;
+  box-shadow:
+    0 0 0 3px rgba(15, 23, 30, 0.7),
+    0 8px 22px rgba(0, 0, 0, 0.45);
 }
 
 /* Clean speech bubble beside the home character (matches .mda-tip visual language) */
@@ -124,7 +167,11 @@ html[data-theme="dark"] .guide-path-dots {
   color: #173a50;
   box-shadow: 0 14px 36px rgba(15, 34, 52, 0.24);
   pointer-events: none;
-  animation: guide-bubble-pop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both;
+  animation: guide-bubble-pop 0.25s cubic-bezier(0.22, 1, 0.36, 1) both, guide-bubble-float 3.2s ease-in-out 0.3s infinite;
+}
+@keyframes guide-bubble-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-3px); }
 }
 .guide-bubble[hidden] {
   display: none;
@@ -254,3 +301,14 @@ html[data-theme="dark"] .guide-path-dots {
     transition: none !important;
   }
 }
+
+/* Review steps keep the form readable and let the user correct fields before saving. */
+.guide-root.guide-review .guide-backdrop {
+  background: rgba(15, 23, 30, 0.18);
+  pointer-events: none;
+}
+.guide-skip { top: auto; bottom: 22px; right: auto; left: calc(50% + 8px); }
+.guide-pause { left: auto; right: calc(50% + 8px); }
+.guide-pause[hidden] { display: none; }
+.guide-root.guide-leaving .guide-backdrop { opacity: 0; backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); pointer-events: none; }
+.guide-root.guide-leaving .guide-svg, .guide-root.guide-leaving .guide-ring, .guide-root.guide-leaving .guide-skip { visibility: hidden; }

@@ -319,3 +319,23 @@ Photo upload, upload retry, optional ABHA card transcription, larger text, and l
 <div align="center">
   <sub>Built with ❤️ for accessible, transparent healthcare for everyone.</sub>
 </div>
+
+
+### Appointment voice flow
+
+Speech input uses Sarvam Saaras (`SARVAM_STT_MODEL`, default `saaras:v4`) when `SARVAM_API_KEY` is set. Other setups retain Gemini transcription and browser speech recognition as a fallback. Sarvam speech output uses the existing TTS configuration. Credentials stay on the server. The Sarvam REST integration follows https://docs.sarvam.ai/api-reference/speech-to-text/transcribe.
+
+The appointment task controller currently understands English commands, including split turns, AM/PM clarification, corrections, visit purpose, reminder selection, cancellation and closing the conversation. After collecting the details it closes the voice overlay and guides the user to **Save appointment**. The guide waits for successful submission. Only that submission creates the planner entry and its reminder. It does not reserve a hospital slot. The saved card is highlighted and the reminder also appears in the reminder centre.
+
+Appointment alerts run while Mr.Doc is open in this browser. One alert is shown in the selected one/two-hour window, including on reopening during that window; alerts are not sent after the appointment has passed. Browser notifications additionally require browser permission. Background delivery while the app is closed is not implemented. The shared controller now covers navigation, profile edits, family setup, report selection and guided file actions, reviewed medicine/care reminders, ABHA details, anatomy view controls and settings. Supported visible forms also accept “fill this form”. Command interpretation currently uses English; switching interface language does not add native-language command parsing. File selection, device permissions and final review/save controls still require a user tap.
+
+Regression checks: `node --test tests/voice_tasks.test.cjs tests/appointment_completion.test.cjs` and `python -m unittest discover -s tests -p test_voice_integration.py`.
+
+
+### Shared voice controls
+
+The main chat, microphone overlay and floating assistant share one router. Try “voice help”, “change my age to 55”, “add my mother”, “upload a report for my mother”, “set a medicine reminder”, “read my latest report”, “prepare doctor questions”, “fill ABHA card”, “open health details”, or “fill this form” while a supported form is open. Missing fields and ambiguous saved items are requested one at a time. For profile editing, say another field or “done” to hand off to review. Voice-filled changes are not a substitute for checking medical details against their original source.
+
+Generic form filling covers the visible text, numeric and selection fields in appointment, profile, family and report-review forms; it cannot enter account passwords, bypass permissions, perform hospital bookings, connect an ABHA account or create a real watch integration. A command that has no implemented action falls back to guidance rather than reporting that it completed.
+
+Voice regression checks: `node --test tests/voice_tasks.test.cjs tests/voice_actions.test.cjs tests/voice_action_guides.test.cjs tests/appointment_completion.test.cjs`.

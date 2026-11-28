@@ -85,7 +85,14 @@
         if (invalid) { $("#ob-error").textContent = `Please check ${labels[invalid.name].toLowerCase()}.`; invalid.reportValidity(); invalid.focus(); return false; }
         return true;
       }
-      function navigate(step) { if (!validate()) return; collect(); index = step; draft(); render(); }
+      let moving = false;
+      const motion = (trigger, update) => window.MrDocNavigationMotion ? window.MrDocNavigationMotion.run(trigger, update) : Promise.resolve(update());
+      async function navigate(step, trigger) {
+        if (moving || !validate()) return;
+        collect(); moving = true;
+        try { await motion(trigger, () => { index = step; draft(); render(); }); }
+        finally { moving = false; }
+      }
       function close() { root.remove(); document.body.classList.remove("onboarding-active"); }
       root.addEventListener("input", collect);
       root.addEventListener("click", event => {
@@ -104,7 +111,7 @@
           collect();
         }
         const edit = event.target.closest("[data-edit], [data-step]");
-        if (edit) navigate(Number(edit.dataset.edit ?? edit.dataset.step));
+        if (edit) navigate(Number(edit.dataset.edit ?? edit.dataset.step), edit);
       });
       root.addEventListener("input", event => {
         const key = event.target.dataset.other;
@@ -112,19 +119,34 @@
           root.querySelectorAll(`[data-choice="${key}"] button`).forEach(b => { if (solo.includes(b.dataset.value)) { b.setAttribute("aria-pressed", "false"); b.classList.remove("selected"); } }); collect();
         }
       });
-      $("#ob-back").onclick = () => navigate(Math.max(0, index - 1));
-      $("#ob-later").onclick = () => { collect(); options.onLater(); close(); options.onExit(); };
+      $("#ob-back").onclick = event => navigate(Math.max(0, index - 1), event.currentTarget);
+      $("#ob-later").onclick = async event => {
+        if (moving) return;
+        const trigger = event.currentTarget;
+        collect(); moving = true;
+        try { await options.onLater(); await motion(trigger, () => { close(); options.onExit(); }); }
+        catch(error) { $("#ob-error").textContent = error.message || "Could not continue. Please try again."; }
+        finally { moving = false; }
+      };
       $(".ob-brand").onclick = event => event.preventDefault();
       $("#ob-form").onsubmit = async event => {
         event.preventDefault();
+        if (moving) return;
         if (!validate()) return;
         collect();
-        if (index < 5) { index++; furthest = Math.max(furthest, index); draft(); render(); return; }
+        if (index < 5) {
+          moving = true;
+          try { await motion(event.submitter || $("#ob-next"), () => { index++; furthest = Math.max(furthest, index); draft(); render(); }); }
+          finally { moving = false; }
+          return;
+        }
         if (!$("#ob-consent").checked) { $("#ob-error").textContent = "Please confirm how your profile will be used, or choose Do this later."; $("#ob-consent").focus(); return; }
         $("#ob-next").disabled = true;
+        moving = true;
         $("#ob-next").textContent = "Saving your profile…";
-        try { await options.onComplete({ ...p, gender: ({ Female: "female", Male: "male", Other: "other", "Prefer not to say": "unknown" })[p.gender] || "" }); close(); options.onExit(); }
+        try { await options.onComplete({ ...p, gender: ({ Female: "female", Male: "male", Other: "other", "Prefer not to say": "unknown" })[p.gender] || "" }); await motion(event.submitter || $("#ob-next"), () => { close(); options.onExit(); }); }
         catch (error) { $("#ob-error").textContent = error.message || "Could not save. Please try again."; $("#ob-next").disabled = false; $("#ob-next").textContent = "Save & open Mr.Doc"; }
+        finally { moving = false; }
       };
       root.addEventListener("click", event => { if (event.target.closest("#ob-import")) $("#ob-import-file").click(); });
       root.addEventListener("change", async event => {

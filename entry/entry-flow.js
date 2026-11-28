@@ -123,7 +123,13 @@
     screen.innerHTML = '<div class="entry-video-frame"><video playsinline disablepictureinpicture disableremoteplayback aria-label="Mr.Doc introduces himself as your AI Healthcare Copilot"><source src="/entry/assets/intro/videos/mrdoc-intro-clean.mp4" type="video/mp4"></video><span class="entry-video-corner" aria-hidden="true"></span><span class="entry-video-name" aria-hidden="true">MR.DOC</span></div><button type="button">Skip intro</button>';
     document.body.append(screen);
     const video = screen.querySelector("video");
-    const finish = () => { window.location.href = "/Mr.Doc%20%E2%80%93%20Health%20Copilot%20(3).html" + (startTutorial ? "?tour" : ""); };
+    const finish = () => {
+      const url = "/Mr.Doc%20%E2%80%93%20Health%20Copilot%20(3).html" + (startTutorial ? "?tour" : "");
+      let color = "#f4f7fb";
+      try { if(localStorage.getItem("mrdoc-theme") === "dark") color = "#111a20"; } catch (_) {}
+      if (window.MrDocNavigationMotion) return window.MrDocNavigationMotion.go(url, screen.querySelector("button"), color);
+      window.location.href = url;
+    };
     screen.querySelector("button").addEventListener("click", finish);
     document.addEventListener("keydown", event => { if (event.key === "Enter" && !event.repeat && screen.isConnected) { event.preventDefault(); finish(); } });
     video.addEventListener("ended", finish); video.addEventListener("error", finish);
@@ -186,16 +192,21 @@
   }
 
   document.querySelectorAll('.open-auth-btn, [data-trigger="start-intro"], #start-intro').forEach(button => {
+    button.dataset.motionManaged = "true";
     button.addEventListener("click", async event => {
       event.preventDefault();
       event.stopImmediatePropagation();
-      if (activeSession) {
-        try {
-          await hydrateAuthenticatedUser(activeSession.user, activeSession.csrfToken, false);
-          return;
-        } catch (_) {}
-      }
-      showAuth(false);
+      const open = async () => {
+        if (activeSession) {
+          try {
+            await hydrateAuthenticatedUser(activeSession.user, activeSession.csrfToken, false);
+            return;
+          } catch (_) {}
+        }
+        showAuth(false);
+      };
+      if (window.MrDocNavigationMotion) await window.MrDocNavigationMotion.run(button, open);
+      else await open();
     }, true);
   });
 

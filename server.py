@@ -223,6 +223,8 @@ GUIDE_IDS = (
 GUIDE_TOOL_DESCRIPTION = (
     "Start an on-screen guided navigation walkthrough in Mr.Doc that draws a path to the right page or button. "
     "Call this ONLY when the user asks to open, go to, show, find, navigate to, upload, download, print, switch theme, or change language in Mr.Doc. "
+    "IMPORTANT: If the user is booking/scheduling an appointment or mentions any appointment detail (date, time, clinic, or test), "
+    "call prefill_appointment instead — NEVER call start_guide(openAppointments) in that case. "
     "Do NOT call this for medical questions or symptom advice. "
     "Choose the closest guideId: "
     "downloadRecords (open Medical Records and show Print/PDF to download a record), "
@@ -257,22 +259,52 @@ def call_gemini_chat_with_tools(prompt: str) -> dict:
         if m and m not in candidate_models:
             candidate_models.append(m)
 
+    today_str = datetime.now().strftime("%Y-%m-%d")
     tool_decl = [{
-        "functionDeclarations": [{
-            "name": "start_guide",
-            "description": GUIDE_TOOL_DESCRIPTION,
-            "parameters": {
-                "type": "OBJECT",
-                "properties": {
-                    "guideId": {
-                        "type": "STRING",
-                        "description": "Exact guideId from the start_guide tool description.",
+        "functionDeclarations": [
+            {
+                "name": "start_guide",
+                "description": GUIDE_TOOL_DESCRIPTION,
+                "parameters": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "guideId": {
+                            "type": "STRING",
+                            "description": "Exact guideId from the start_guide tool description.",
+                        },
+                    },
+                    "required": ["guideId"],
+                },
+            },
+            {
+                "name": "prefill_appointment",
+                "description": (
+                    f"Call this whenever the user mentions booking, scheduling, or adding an appointment or mentions "
+                    f"appointment details (date, time like '4 o'clock', clinic like 'Apollo', or a test). "
+                    f"Do NOT call start_guide(openAppointments) if any appointment detail is given. "
+                    f"Today's date is {today_str}. Convert relative dates like 'tomorrow' into YYYY-MM-DD, "
+                    "and times like '4 o'clock' or '4 PM' into 24-hour HH:MM (rounded to :00 or :30)."
+                ),
+                "parameters": {
+                    "type": "OBJECT",
+                    "properties": {
+                        "date": {"type": "STRING", "description": "YYYY-MM-DD appointment date"},
+                        "time": {"type": "STRING", "description": "24-hour HH:MM time (e.g. 16:00)"},
+                        "clinician": {
+                            "type": "STRING",
+                            "description": "Specialty if clear (General physician, Cardiology, Dermatology, Endocrinology, Gastroenterology, Neurology, Obstetrics & gynecology, Oncology, Ophthalmology, Orthopedics, Pediatrics, Psychiatry, Pulmonology, Urology, Other), or empty string if unsure.",
+                        },
+                        "facility": {"type": "STRING", "description": "Hospital or clinic name (e.g. Apollo)"},
+                        "tests": {"type": "STRING", "description": "Tests or purpose mentioned (e.g. Blood sugar test)"},
                     },
                 },
-                "required": ["guideId"],
             },
-        }],
+        ],
     }]
+
+    # Extract the latest patient message if wrapped with chat history/instructions so tool calling focuses on it
+    latest_match = re.search(r"Latest patient message:\s*(.+)$", prompt, flags=re.IGNORECASE | re.DOTALL)
+    latest_msg = latest_match.group(1).strip() if latest_match else prompt.strip()
 
     last_error = None
     attempts = [(m, 0) for m in candidate_models] + [(candidate_models[0], 1)]
@@ -304,17 +336,59 @@ def call_gemini_chat_with_tools(prompt: str) -> dict:
             parts = cands[0].get("content", {}).get("parts", [])
             full_text = clean_reply("".join(p.get("text", "") for p in parts if "text" in p))
             guide_id = ""
+            appointment_draft = None
             for part in parts:
                 fc = part.get("functionCall")
-                if isinstance(fc, dict) and fc.get("name") == "start_guide":
+                if not isinstance(fc, dict):
+                    continue
+                if fc.get("name") == "start_guide" and not guide_id:
                     candidate_id = str((fc.get("args") or {}).get("guideId", "")).strip()
                     if candidate_id in GUIDE_IDS:
                         guide_id = candidate_id
-                        break
-            if guide_id or full_text:
-                if guide_id and not full_text:
+                elif fc.get("name") == "prefill_appointment" and appointment_draft is None:
+                    args = fc.get("args") or {}
+                    appointment_draft = {
+                        "date": str(args.get("date", "")).strip()[:10],
+                        "time": str(args.get("time", "")).strip()[:5],
+                        "clinician": str(args.get("clinician", "")).strip()[:100],
+                        "facility": str(args.get("facility", "")).strip()[:120],
+                        "tests": str(args.get("tests", "")).strip()[:500],
+                    }
+            if guide_id or appointment_draft or full_text:
+                # Fallback: if user clearly asked to book/schedule an appointment in latest_msg but model only returned text/openAppointments
+                if not appointment_draft and re.search(r"(\bappointment\b|\b(?:tomorrow|today)\b.*\b(?:\d{1,2}\s*(?:am|pm|o'?clock)|apollo|clinic|hospital)\b)", latest_msg, flags=re.IGNORECASE):
+                    try:
+                        retry_payload = {
+                            "systemInstruction": {"parts": [{"text": f"Today is {today_str}. Extract appointment fields using prefill_appointment."}]},
+                            "contents": [{"parts": [{"text": latest_msg}]}],
+                            "tools": tool_decl,
+                            "toolConfig": {"functionCallingConfig": {"mode": "ANY", "allowedFunctionNames": ["prefill_appointment"]}},
+                            "generationConfig": {"maxOutputTokens": 300, "temperature": 0.1, "thinkingConfig": {"thinkingBudget": 0}},
+                        }
+                        r2 = urllib.request.Request(url, data=json.dumps(retry_payload).encode("utf-8"), headers={"Content-Type": "application/json"})
+                        with urllib.request.urlopen(r2, timeout=8) as resp2:
+                            d2 = json.loads(resp2.read())
+                        for p2 in d2.get("candidates", [{}])[0].get("content", {}).get("parts", []):
+                            fc2 = p2.get("functionCall")
+                            if isinstance(fc2, dict) and fc2.get("name") == "prefill_appointment":
+                                a2 = fc2.get("args") or {}
+                                appointment_draft = {
+                                    "date": str(a2.get("date", "")).strip()[:10],
+                                    "time": str(a2.get("time", "")).strip()[:5],
+                                    "clinician": str(a2.get("clinician", "")).strip()[:100],
+                                    "facility": str(a2.get("facility", "")).strip()[:120],
+                                    "tests": str(a2.get("tests", "")).strip()[:500],
+                                }
+                                guide_id = ""
+                                full_text = "I have filled in your appointment details. Tap Save appointment, or I will save it for you in a moment."
+                                break
+                    except Exception:
+                        pass
+                if appointment_draft and not full_text:
+                    full_text = "I have filled in your appointment details. Please review them and tap Save appointment."
+                elif guide_id and not full_text:
                     full_text = "Sure — follow the highlighted path on your screen."
-                return {"text": full_text, "guideId": guide_id}
+                return {"text": full_text, "guideId": guide_id, "appointmentDraft": appointment_draft}
         except Exception as e:
             last_error = e
             print(f"[Gemini] Guided chat reader unavailable: {type(e).__name__}")
@@ -384,7 +458,7 @@ def call_chat_provider_with_tools(prompt: str) -> dict:
     for name, generate in providers:
         try:
             result = generate()
-            if result and (result.get("text", "").strip() or result.get("guideId")):
+            if result and (result.get("text", "").strip() or result.get("guideId") or result.get("appointmentDraft")):
                 return result
             print(f"[{name}] Chat provider returned an empty response; trying the next provider.", flush=True)
         except Exception as error:
@@ -611,10 +685,31 @@ def synthesize_tts_audio(text: str, language: str = "en") -> tuple[str, str]:
     return "", ""
 
 
+def transcribe_sarvam_audio(audio_data: str, mime_type: str, language: str) -> str:
+    """Send a short recording to Sarvam without exposing credentials to the browser."""
+    boundary = "mrdoc_" + uuid.uuid4().hex
+    fields = {"model": os.environ.get("SARVAM_STT_MODEL", "saaras:v4"), "mode": "transcribe", "language_code": {"en":"en-IN", "hi":"hi-IN", "te":"te-IN", "ta":"ta-IN"}[language]}
+    chunks = []
+    for name, value in fields.items():
+        chunks.append(f'--{boundary}\r\nContent-Disposition: form-data; name="{name}"\r\n\r\n{value}\r\n'.encode())
+    ext = {"audio/webm":"webm", "audio/mp4":"mp4", "audio/ogg":"ogg", "audio/wav":"wav", "audio/aac":"aac", "audio/mpeg":"mp3", "audio/mp3":"mp3", "audio/flac":"flac", "audio/m4a":"m4a"}.get(mime_type, "webm")
+    chunks.extend([f'--{boundary}\r\nContent-Disposition: form-data; name="file"; filename="recording.{ext}"\r\nContent-Type: {mime_type}\r\n\r\n'.encode(), base64.b64decode(audio_data, validate=True), f'\r\n--{boundary}--\r\n'.encode()])
+    request = urllib.request.Request("https://api.sarvam.ai/speech-to-text", data=b"".join(chunks), headers={"api-subscription-key": SARVAM_KEY, "Content-Type": f"multipart/form-data; boundary={boundary}"})
+    try:
+        with urllib.request.urlopen(request, timeout=15) as response:
+            result = json.loads(response.read())
+        return str(result.get("transcript") or "").strip()[:6000]
+    except Exception as exc:
+        print(f"[Sarvam STT] Request failed ({type(exc).__name__}).", flush=True)
+        raise RuntimeError("Speech transcription is unavailable. Please try again or use browser voice input.") from None
+
+
 def transcribe_voice_audio(audio_data: str, mime_type: str, language: str) -> str:
-    """Transcribe a short browser recording without relying on browser speech services."""
+    """Prefer configured Sarvam STT; keep the existing Gemini option for other setups."""
+    if SARVAM_KEY:
+        return transcribe_sarvam_audio(audio_data, mime_type, language)
     if not GEMINI_KEY:
-        raise RuntimeError("Voice input needs a Gemini API key on the Mr.Doc server.")
+        raise RuntimeError("Voice input needs a Sarvam or Gemini API key on the Mr.Doc server.")
 
     language_name = {"en": "English", "hi": "Hindi", "te": "Telugu", "ta": "Tamil"}[language]
     configured_model = os.environ.get("GEMINI_TRANSCRIBE_MODEL", "gemini-3.5-transcribe").strip()
@@ -1382,6 +1477,8 @@ class Handler(SimpleHTTPRequestHandler):
             "/styles.css",
             "/guide-overlay.css",
             "/app.js",
+            "/voice-tasks.js",
+            "/voice-actions.js",
             "/guides-registry.js",
             "/guide-overlay.js",
             "/guide-engine.js",
@@ -1953,13 +2050,15 @@ class Handler(SimpleHTTPRequestHandler):
                     chat_result = call_chat_provider_with_tools(prompt)
                     text = chat_result.get("text", "")
                     guide_id = chat_result.get("guideId", "")
+                    appointment_draft = chat_result.get("appointmentDraft")
                 else:
                     text = call_chat_provider(prompt)
                     guide_id = ""
+                    appointment_draft = None
                 if not text:
                     raise RuntimeError("The chat service returned an empty response. Please try again.")
                 audio, _ = synthesize_tts_audio(text, language) if data.get("voice", True) and not guide_id else ("", "")
-                return self.reply(200, {"text": text, "audio": audio, "fixedVoice": bool(audio), "guideId": guide_id})
+                return self.reply(200, {"text": text, "audio": audio, "fixedVoice": bool(audio), "guideId": guide_id, "appointmentDraft": appointment_draft})
             if route == "/api/analyze-record":
                 sample_id = data.get("sampleId")
                 if sample_id is not None:

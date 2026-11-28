@@ -8,11 +8,11 @@
   "use strict";
 
   const NS = "http://www.w3.org/2000/svg";
-  const PAD = 8;
+  const PAD = 4;
 
   /**
    * @param {HTMLElement} target
-   * @returns {{ left: number, top: number, right: number, bottom: number, width: number, height: number }}
+   * @returns {{ left: number, top: number, right: number, bottom: number, width: number, height: number, radius: number }}
    */
   function getPaddedRect(target) {
     const r = target.getBoundingClientRect();
@@ -20,23 +20,26 @@
     const top = Math.max(2, Math.round(r.top - PAD));
     const right = Math.min(window.innerWidth - 2, Math.round(r.right + PAD));
     const bottom = Math.min(window.innerHeight - 2, Math.round(r.bottom + PAD));
-    return {
-      left,
-      top,
-      right,
-      bottom,
-      width: Math.max(12, right - left),
-      height: Math.max(12, bottom - top),
-    };
+    const width = Math.max(12, right - left);
+    const height = Math.max(12, bottom - top);
+    const rawRad = parseFloat(getComputedStyle(target).borderRadius || "10") || 10;
+    const radius = Math.min(Math.min(width, height) / 2, rawRad + PAD);
+    return { left, top, right, bottom, width, height, radius };
   }
 
   /**
-   * Build an evenodd polygon cutting out the target rectangle.
-   * @param {{ left: number, top: number, right: number, bottom: number }} box
+   * Build an evenodd SVG path string cutting out a rounded rectangle matching the target's exact shape.
+   * @param {{ left: number, top: number, right: number, bottom: number, width: number, height: number, radius: number }} box
    */
   function buildCutoutClipPath(box) {
-    const { left: l, top: t, right: r, bottom: b } = box;
-    return `polygon(evenodd, 0px 0px, 100% 0px, 100% 100%, 0px 100%, 0px 0px, ${l}px ${t}px, ${l}px ${b}px, ${r}px ${b}px, ${r}px ${t}px, ${l}px ${t}px)`;
+    const { left: l, top: t, right: r, bottom: b, radius: rad } = box;
+    const W = window.innerWidth;
+    const H = window.innerHeight;
+    if (rad <= 1) {
+      return `polygon(evenodd, 0px 0px, 100% 0px, 100% 100%, 0px 100%, 0px 0px, ${l}px ${t}px, ${l}px ${b}px, ${r}px ${b}px, ${r}px ${t}px, ${l}px ${t}px)`;
+    }
+    const hole = `M ${l + rad} ${t} H ${r - rad} A ${rad} ${rad} 0 0 1 ${r} ${t + rad} V ${b - rad} A ${rad} ${rad} 0 0 1 ${r - rad} ${b} H ${l + rad} A ${rad} ${rad} 0 0 1 ${l} ${b - rad} V ${t + rad} A ${rad} ${rad} 0 0 1 ${l + rad} ${t} Z`;
+    return `path(evenodd, "M 0 0 H ${W} V ${H} H 0 Z ${hole}")`;
   }
 
   /**
@@ -108,17 +111,23 @@
     svg.innerHTML = `
       <defs>
         <mask id="guide-reveal-mask" maskUnits="userSpaceOnUse">
-          <path id="guide-mask-path" fill="none" stroke="#ffffff" stroke-width="24" stroke-linecap="round" d="" />
+          <path id="guide-mask-path" fill="none" stroke="#ffffff" stroke-width="32" stroke-linecap="round" d="" />
         </mask>
       </defs>
       <g mask="url(#guide-reveal-mask)">
         <path class="guide-path-glow" id="guide-path-glow" d="" />
         <path class="guide-path-dots" id="guide-path-dots" d="" />
       </g>
+      <rect class="guide-ring-progress" id="guide-ring-progress" x="0" y="0" width="0" height="0" rx="12" ry="12" hidden />
     `;
 
     const ring = document.createElement("div");
     ring.className = "guide-ring";
+
+    const tapPill = document.createElement("div");
+    tapPill.className = "guide-tap-pill";
+    tapPill.hidden = true;
+    tapPill.textContent = "TAP HERE";
 
     const bubble = document.createElement("div");
     bubble.className = "guide-bubble";
@@ -144,13 +153,20 @@
     skipBtn.className = "guide-skip";
     skipBtn.textContent = "Skip";
     skipBtn.setAttribute("aria-label", "Skip guide");
+    const pauseBtn = document.createElement("button");
+    pauseBtn.type = "button";
+    pauseBtn.className = "guide-skip guide-pause";
+    pauseBtn.textContent = "Pause";
+    pauseBtn.hidden = true;
+    pauseBtn.setAttribute("aria-label", "Pause automatic navigation");
 
-    root.append(backdrop, svg, ring, bubble, cursor, skipBtn);
+    root.append(backdrop, svg, ring, tapPill, bubble, cursor, skipBtn, pauseBtn);
     document.body.appendChild(root);
 
     const pathGlow = /** @type {SVGPathElement} */ (svg.querySelector("#guide-path-glow"));
     const pathDots = /** @type {SVGPathElement} */ (svg.querySelector("#guide-path-dots"));
     const maskPath = /** @type {SVGPathElement} */ (svg.querySelector("#guide-mask-path"));
+    const ringProgress = /** @type {SVGRectElement} */ (svg.querySelector("#guide-ring-progress"));
     const stepLabel = /** @type {HTMLElement} */ (bubble.querySelector("#guide-step-label"));
     const bubbleText = /** @type {HTMLElement} */ (bubble.querySelector("#guide-bubble-text"));
 
@@ -166,6 +182,10 @@
     let resizeObs = null;
     let layoutRaf = 0;
     let currentTargetCenter = { x: 0, y: 0 };
+    let drawnBox = null;
+    let geometryRaf = 0;
+    let lastFrameTime = 0;
+    let leaveTimer = 0;
 
     const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
     const isHomeChatActive = () => Boolean(document.getElementById("view-chat")?.classList.contains("active"));
@@ -222,6 +242,21 @@
       };
     }
 
+    function positionTapPill(box) {
+      if (tapPill.hidden) return;
+      const pw = tapPill.offsetWidth || 104;
+      const ph = tapPill.offsetHeight || 28;
+      let left = box.left + box.width / 2 - pw / 2;
+      let top = box.top - ph - 12;
+      if (top < 70) top = box.bottom + 12;
+      if (top + ph > window.innerHeight - 14) {
+        top = Math.max(12, box.top - ph - 10);
+      }
+      left = Math.max(12, Math.min(window.innerWidth - pw - 12, left));
+      tapPill.style.left = `${Math.round(left)}px`;
+      tapPill.style.top = `${Math.round(top)}px`;
+    }
+
     function positionBubble(box) {
       if (bubble.hidden) return;
       const bw = bubble.offsetWidth || 290;
@@ -232,8 +267,10 @@
 
       const sbRect = isHomeChatActive() ? document.getElementById("sb")?.getBoundingClientRect() : null;
       if (sbRect && sbRect.width > 0 && window.innerWidth >= 760) {
-        left = sbRect.right + 16;
-        top = sbRect.top + sbRect.height * 0.24;
+        left = sbRect.right + 18;
+        // Place bubble below the curved pointer when target is in the upper half so the line is never cut off
+        const targetIsUpper = box.top < window.innerHeight * 0.45;
+        top = targetIsUpper ? sbRect.top + sbRect.height * 0.62 : sbRect.top + sbRect.height * 0.14;
         // Avoid overlapping the target cutout
         if (left < box.right + margin && left + bw > box.left - margin && top < box.bottom + margin && top + bh > box.top - margin) {
           top = box.bottom + margin;
@@ -278,18 +315,39 @@
 
     function updateLayout(animateReveal = false) {
       if (root.hidden || !currentTarget || !currentTarget.isConnected) return;
-      const box = getPaddedRect(currentTarget);
+      const destination = getPaddedRect(currentTarget);
+      const now = performance.now();
+      const fraction = reducedMotion() ? 1 : 1 - Math.exp(-Math.min(40, now - (lastFrameTime || now - 16)) / 115);
+      lastFrameTime = now;
+      if (!drawnBox || reducedMotion()) drawnBox = { ...destination };
+      let distance = 0;
+      for (const key of Object.keys(destination)) {
+        distance = Math.max(distance, Math.abs(destination[key] - drawnBox[key]));
+        drawnBox[key] += (destination[key] - drawnBox[key]) * fraction;
+      }
+      if (distance < 0.25) drawnBox = { ...destination };
+      else if (!geometryRaf) geometryRaf = requestAnimationFrame(() => { geometryRaf = 0; updateLayout(false); });
+      const box = drawnBox;
       currentTargetCenter = { x: box.left + box.width / 2, y: box.top + box.height / 2 };
 
-      backdrop.style.clipPath = buildCutoutClipPath(box);
-      backdrop.style.webkitClipPath = buildCutoutClipPath(box);
+      // Keep the editor and its visible Save action readable while blurring the surroundings.
+      const editor = root.classList.contains("guide-review") ? currentTarget.closest(".mh-profile-edit, form") : null;
+      const clearBox = editor ? getPaddedRect(editor) : box;
+      backdrop.style.clipPath = buildCutoutClipPath(clearBox);
+      backdrop.style.webkitClipPath = buildCutoutClipPath(clearBox);
 
       ring.style.left = `${box.left}px`;
       ring.style.top = `${box.top}px`;
       ring.style.width = `${box.width}px`;
       ring.style.height = `${box.height}px`;
-      const radius = getComputedStyle(currentTarget).borderRadius;
-      ring.style.borderRadius = radius && radius !== "0px" ? `calc(${radius} + 4px)` : "14px";
+      ring.style.borderRadius = `${box.radius}px`;
+
+      ringProgress.setAttribute("x", String(box.left));
+      ringProgress.setAttribute("y", String(box.top));
+      ringProgress.setAttribute("width", String(box.width));
+      ringProgress.setAttribute("height", String(box.height));
+      ringProgress.setAttribute("rx", String(box.radius));
+      ringProgress.setAttribute("ry", String(box.radius));
 
       const { sx, sy } = getOriginPoint(box);
       const curve = buildCurvedPath(sx, sy, box);
@@ -297,6 +355,7 @@
       pathDots.setAttribute("d", curve.d);
       maskPath.setAttribute("d", curve.d);
 
+      positionTapPill(box);
       positionBubble(box);
       if (animateReveal) {
         animatePathReveal(`${currentTarget.dataset.guideId || ""}:${Math.round(box.left)}:${Math.round(box.top)}`);
@@ -317,15 +376,24 @@
     return {
       /**
        * Show the overlay pointing to `target` with step copy.
-       * @param {{ target: HTMLElement, say: string, stepIndex: number, totalSteps: number, hint: string }} params
+       * @param {{ target: HTMLElement, say: string, stepIndex: number, totalSteps: number, hint: string, reviewMode?: boolean }} params
        */
-      showStep({ target, say, stepIndex, totalSteps }) {
+      showStep({ target, say, stepIndex, totalSteps, hint, reviewMode = false }) {
+        clearTimeout(leaveTimer);
+        root.classList.remove("guide-leaving");
+        if (!reducedMotion()) backdrop.animate?.([{opacity:0,backdropFilter:"blur(0px)"},{opacity:1,backdropFilter:"blur(6px)"}], {duration:650,easing:"cubic-bezier(.22,1,.36,1)"});
+        root.classList.toggle("guide-review", reviewMode);
         currentTarget = target;
         currentStepLabel = totalSteps > 1 ? `Step ${stepIndex + 1} of ${totalSteps}` : "";
         lastDrawnKey = "";
         cursor.hidden = true;
         cursor.classList.remove("is-pressing");
         ring.classList.remove("is-pressed");
+        ringProgress.setAttribute("hidden", "");
+        ringProgress.style.strokeDasharray = "";
+        ringProgress.style.strokeDashoffset = "";
+        tapPill.hidden = false;
+        tapPill.textContent = hint || "TAP HERE...";
 
         const targetBox = getPaddedRect(target);
         const onHome = isHomeChatActive();
@@ -356,7 +424,7 @@
           resizeObs.observe(target);
         }
 
-        target.scrollIntoView?.({ block: "nearest", inline: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
+        target.scrollIntoView?.({ block: "center", inline: "nearest", behavior: reducedMotion() ? "auto" : "smooth" });
         requestAnimationFrame(() => {
           updateLayout(true);
           cancelAnimationFrame(followRaf);
@@ -370,8 +438,12 @@
         });
       },
 
-      setHint() {
-        // Keep the bubble focused on one clear sentence without countdown clutter
+      setHint(text) {
+        if (!text) return;
+        tapPill.textContent = text;
+        if (currentTarget && currentTarget.isConnected) {
+          positionTapPill(getPaddedRect(currentTarget));
+        }
       },
 
       /** @param {boolean} speaking */
@@ -382,45 +454,39 @@
       },
 
       /**
-       * Animate the fake cursor along the SVG dotted path, press, and resolve.
+       * Fill the target's rounded border from 0% to 100%, pulse, and resolve for auto-click.
+       * @param {number} [fillMs=1600]
        * @returns {Promise<void>}
        */
-      playAutoClick() {
+      playAutoClick(fillMs = 1600) {
         cancelAnimationFrame(cursorAnimRaf);
+        cursor.hidden = true;
         return new Promise((resolve) => {
-          const total = pathDots.getTotalLength();
+          const total = ringProgress.getTotalLength?.() || 0;
           if (!total || reducedMotion()) {
-            cursor.hidden = false;
-            cursor.style.transform = `translate(${currentTargetCenter.x}px, ${currentTargetCenter.y}px)`;
-            cursor.classList.add("is-pressing");
             ring.classList.add("is-pressed");
             setTimeout(() => {
-              cursor.classList.remove("is-pressing");
               ring.classList.remove("is-pressed");
               resolve();
-            }, 180);
+            }, 260);
             return;
           }
 
-          cursor.hidden = false;
+          ringProgress.removeAttribute("hidden");
+          ringProgress.style.strokeDasharray = `${total} ${total}`;
+          ringProgress.style.strokeDashoffset = `${total}`;
           const start = performance.now();
-          const travelMs = 640;
+
           const step = (now) => {
-            if (root.hidden) return resolve();
-            const p = Math.min(1, (now - start) / travelMs);
-            const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-            const pt = pathDots.getPointAtLength(total * eased);
-            const x = p > 0.88
-              ? pt.x + (currentTargetCenter.x - pt.x) * ((p - 0.88) / 0.12)
-              : pt.x;
-            const y = p > 0.88
-              ? pt.y + (currentTargetCenter.y - pt.y) * ((p - 0.88) / 0.12)
-              : pt.y;
-            cursor.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+            if (root.hidden) {
+              ringProgress.setAttribute("hidden", "");
+              return resolve();
+            }
+            const p = Math.min(1, (now - start) / fillMs);
+            ringProgress.style.strokeDashoffset = `${total * (1 - p)}`;
             if (p < 1) {
               cursorAnimRaf = requestAnimationFrame(step);
             } else {
-              cursor.classList.add("is-pressing");
               ring.classList.add("is-pressed");
               const ripple = document.createElement("div");
               ripple.className = "guide-cursor-ripple";
@@ -429,10 +495,10 @@
               root.appendChild(ripple);
               setTimeout(() => ripple.remove(), 480);
               setTimeout(() => {
-                cursor.classList.remove("is-pressing");
                 ring.classList.remove("is-pressed");
+                ringProgress.setAttribute("hidden", "");
                 resolve();
-              }, 200);
+              }, 220);
             }
           };
           cursorAnimRaf = requestAnimationFrame(step);
@@ -444,6 +510,10 @@
       },
 
       hide() {
+        cancelAnimationFrame(geometryRaf);
+        geometryRaf = 0;
+        drawnBox = null;
+        lastFrameTime = 0;
         cancelAnimationFrame(maskAnimRaf);
         cancelAnimationFrame(cursorAnimRaf);
         cancelAnimationFrame(followRaf);
@@ -455,15 +525,25 @@
         }
         currentTarget = null;
         cursor.hidden = true;
+        ringProgress.setAttribute("hidden", "");
+        tapPill.hidden = true;
         bubble.hidden = true;
         window.MrDocAssistant?.stopGuideVisual?.();
-        root.hidden = true;
+        root.classList.add("guide-leaving");
+        clearTimeout(leaveTimer);
+        leaveTimer = setTimeout(() => { root.hidden = true; root.classList.remove("guide-leaving"); }, reducedMotion() ? 0 : 450);
         document.body.classList.remove("guide-active", "guide-home-char");
       },
 
       /** @param {() => void} handler */
       onSkip(handler) {
         skipBtn.onclick = handler;
+      },
+      onPause(handler) { pauseBtn.onclick = handler; },
+      setPausable(enabled) { pauseBtn.hidden = !enabled; },
+      setPaused(paused) {
+        pauseBtn.textContent = paused ? "Resume" : "Pause";
+        pauseBtn.setAttribute("aria-label", paused ? "Resume automatic navigation" : "Pause automatic navigation");
       },
     };
   }

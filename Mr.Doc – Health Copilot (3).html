@@ -27,9 +27,12 @@
         }
       })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=body-label-motion-20261025" />
-    <link rel="stylesheet" href="guide-overlay.css?v=20261126e" />
-  </head>
+    <link rel="stylesheet" href="styles.css?v=20261129c" />
+    <link rel="stylesheet" href="motion-tokens.css?v=20261128h" />
+    <link rel="stylesheet" href="guide-overlay.css?v=20261129c" />
+  <link rel="stylesheet" href="/entry/navigation-motion.css?v=20261129d">
+<script src="/entry/navigation-motion.js?v=20261129d"></script>
+</head>
   <body>
 
 <!-- Top Navigation Header -->
@@ -115,13 +118,13 @@
           </div>
         </div>
         <button class="top-feature-btn top-qr-btn" id="top-qr-btn" data-guide-id="nav-qr" type="button" aria-label="Open my health QR">My QR</button>
-        <button class="top-feature-btn" id="top-appointments-btn" data-page="appointments" type="button">Appointments</button>
+        <button class="top-feature-btn" id="top-appointments-btn" data-page="appointments" data-guide-id="nav-appointments" type="button">Appointments</button>
         <div class="profile-menu-wrap">
           <button class="top-my-health-btn" id="top-my-health-btn" data-page="me" data-guide-id="nav-my-health" data-label="My Health" aria-label="My Health" aria-haspopup="menu" aria-expanded="false">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 21a7 7 0 0 1 14 0"/></svg>
             <span class="user-meta-single" data-i18n="myHealth">My Health</span><span aria-hidden="true">▾</span>
           </button>
-          <button class="reminder-bell-btn" id="reminders-button" data-guide-id="nav-reminders" type="button" data-open-reminders title="Medicine reminders" aria-label="Open medicine reminders">
+          <button class="reminder-bell-btn" id="reminders-button" data-guide-id="nav-reminders" type="button" data-open-reminders title="Medicine and appointment reminders" aria-label="Open reminders">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           </button>
           <div class="profile-mini-menu" id="profile-mini-menu" role="menu" hidden>
@@ -180,7 +183,6 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6m-6 4h6"/></svg>
           <span class="nav-label" data-i18n="records">Medical records</span>
         </button>
-        <button class="nav-item" data-page="appointments" data-guide-id="nav-appointments" data-label="Appointments" aria-label="Appointments"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18M8 14h3m-3 3h6"/></svg><span class="nav-label">Appointments</span></button>
         <button class="nav-item" data-page="timeline" data-guide-id="nav-timeline" data-label="Health timeline" aria-label="Health timeline"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="nav-label" data-i18n="timeline">Health timeline</span></button>
         <button class="nav-item body-check-nav" data-page="body" data-guide-id="nav-body" data-label="Full Body Check" aria-label="Full Body Check"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.4"/><path d="M12 8v6m-4-3 4-2 4 2m-4 3-3 6m3-6 3 6"/></svg><span class="nav-label" data-i18n="bodyCheck">Full Body Check</span><small data-i18n="bodyCheckHint">See marked health areas</small></button>
         <button class="nav-item" data-page="details" data-guide-id="nav-details" data-label="Health details" aria-label="Health details"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 8.8c0 5.2-8.5 10.2-8.5 10.2S3.5 14 3.5 8.8A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8.5 1.8Z"/></svg><span class="nav-label" data-i18n="details">Health details</span></button>
@@ -224,6 +226,7 @@
           ></div>
           <p id="chat-status" class="chat-status" role="status"></p>
           <div class="speech-controls">
+            <button id="stop-request" type="button" hidden>Stop request</button>
             <button id="stop-speech" type="button" hidden>Stop speech</button>
           </div>
 
@@ -363,6 +366,7 @@
       <div class="vo-glow" aria-hidden="true"></div>
       <div class="vo-ring" aria-hidden="true"></div>
       <button class="vo-close" id="voice-recording-cancel" type="button" aria-label="End voice chat">×</button>
+      <button class="vo-command-help" id="voice-command-help" type="button">What can I say?</button>
       <div class="vo-stage">
         <div class="vo-pill" id="voice-recording-pill">
           <span class="vo-pill-dot" aria-hidden="true"></span>
@@ -382,8 +386,8 @@
       <section class="reminders-dialog" role="dialog" aria-modal="true" aria-labelledby="reminders-title">
         <button class="reminders-close" id="reminders-close" type="button" aria-label="Close reminders">×</button>
         <span class="health-source-tag">Saved on this device</span>
-        <h2 id="reminders-title">Medicine reminders</h2>
-        <p class="reminders-intro">Your scheduled medicine reminders stay saved when you refresh this page.</p>
+        <h2 id="reminders-title">Your reminders</h2>
+        <p class="reminders-intro">Medicine and appointment reminders stay saved when you refresh. Alerts run while Mr.Doc is open.</p>
         <div id="reminders-list" class="reminders-list" role="list" aria-live="polite"></div>
       </section>
     </div>
@@ -409,7 +413,7 @@
           <select id="medicine-reminder-period" required aria-label="AM or PM"><option value="">AM/PM</option><option value="AM">AM</option><option value="PM">PM</option></select>
         </div>
         <div class="medicine-reminder-date-row"><label>Start date <input id="medicine-reminder-start" type="date" required></label><label>End date <span>(optional)</span><input id="medicine-reminder-end" type="date"></label></div>
-        <div class="medicine-reminder-setup-actions"><button class="btn-sm btn-sec" id="medicine-reminder-setup-cancel" type="button">Cancel</button><button class="btn-sm btn-pri" type="submit">Save reminder</button></div>
+        <div class="medicine-reminder-setup-actions"><button class="btn-sm btn-sec" id="medicine-reminder-setup-cancel" type="button">Cancel</button><button class="btn-sm btn-pri" id="save-medicine-reminder" type="submit">Save reminder</button></div>
       </form>
     </div>
 
@@ -439,13 +443,16 @@
     </div>
 
 
+    
     <script src="assets/vendor/qrcode.min.js"></script>
     <script src="health-data.js"></script>
-    <script src="/entry/floating-doctor.js?v=20261126e"></script>
-    <script src="guides-registry.js?v=20261126e"></script>
-    <script src="guide-overlay.js?v=20261126e"></script>
-    <script src="guide-engine.js?v=20261126f"></script>
-    <script src="app.js?v=recent-chat-hover-20261025"></script>
+    <script src="/entry/floating-doctor.js?v=20261128e"></script>
+    <script src="guides-registry.js?v=20261129c"></script>
+    <script src="guide-overlay.js?v=20261129c"></script>
+    <script src="guide-engine.js?v=20261129c"></script>
+    <script src="voice-tasks.js?v=20261128d"></script>
+    <script src="voice-actions.js?v=20261128d"></script>
+    <script src="app.js?v=20261129c"></script>
     <script src="body3d.js?v=body-label-motion-20261025"></script>
     <script>
       // Keep the illustrated stage as the default. Add ?preview3d=1 when

@@ -113,7 +113,18 @@
      */
     function buildSteps(rawSteps) {
       const steps = rawSteps.map((s) => ({ ...s }));
-      const sidebarIds = new Set(["nav-chat", "nav-records", "nav-timeline", "nav-body", "nav-details", "nav-family-records", "theme-light", "theme-dark"]);
+      const sidebarIds = new Set(["nav-chat", "nav-records", "nav-timeline", "nav-more", "nav-body", "nav-details", "nav-family-records", "nav-settings", "theme-light", "theme-dark"]);
+      const moreIds = new Set(["nav-body", "nav-details", "nav-family-records"]);
+      if (steps.length && moreIds.has(steps[0].targetId)) {
+        const target = document.querySelector(`[data-guide-id="${steps[0].targetId}"]`);
+        const moreSec = target?.closest?.(".drawer-more-sec");
+        if (moreSec && !moreSec.classList.contains("show")) {
+          steps.unshift({
+            targetId: "nav-more",
+            say: "Tap More to see extra health sections.",
+          });
+        }
+      }
       if (steps.length && sidebarIds.has(steps[0].targetId) && !deps.isDrawerOpenForSidebarTarget()) {
         steps.unshift({
           targetId: "nav-burger",

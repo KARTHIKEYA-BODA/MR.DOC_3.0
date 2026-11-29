@@ -147,6 +147,23 @@ class AssistantServiceTests(unittest.TestCase):
         self.assertEqual(result["state"]["drafts"], [])
         self.assertEqual(result["actions"][0]["status"], "draft_cancelled")
 
+    def test_guide_action_validates_guide_id_and_profile_field(self):
+        plan = {
+            "reply": "Follow the highlighted button.",
+            "replyLanguage": "en-IN",
+            "actions": [
+                {"type": "guide", "values": {"guideId": "openHealthQr"}},
+                {"type": "guide", "values": {"guideId": "editProfileField", "field": "name"}},
+                {"type": "guide", "values": {"guideId": "unknownGuide"}},
+            ],
+        }
+        result = assistant_service.process_plan(plan, self.workspace, self.context, {}, "find my QR", lambda p: p)
+        self.assertEqual(
+            [(a["type"], a["values"].get("guideId")) for a in result["actions"]],
+            [("guide", "openHealthQr"), ("guide", "editProfileField")],
+        )
+        self.assertEqual(len(result["errors"]), 1)
+
 
 class AssistantHttpIntegrationTests(unittest.TestCase):
     def setUp(self):

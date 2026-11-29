@@ -276,6 +276,14 @@
         final: true,
       },
     ],
+    openSettings: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings to customize Mr.Doc's voice, theme, language, and reading options.",
+        afterOpenSay: "Settings is open. Here you can change voice style, pace, energy, theme, and language.",
+        final: true,
+      },
+    ],
     changeLanguage: [
       {
         targetId: "nav-language",

@@ -1,7 +1,7 @@
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.MrDocVoiceActions=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const profileFields={name:'full name',age:'age',gender:'sex on reports',blood:'blood group',allergies:'allergies',conditions:'conditions',meds:'routine medicines',notes:'health notes'};
-const pageNames={home:'chat',chat:'chat',reports:'records',records:'records','medical records':'records',appointments:'appointments',timeline:'timeline','health timeline':'timeline','body check':'body','full body check':'body','health details':'details',profile:'me','my profile':'me','my health':'me',family:'family','my family':'family','family records':'family-records','family health records':'family-records',guidance:'guide','health guidance':'guide'};
+const pageNames={home:'chat',chat:'chat',reports:'records',records:'records','medical records':'records',appointments:'appointments',timeline:'timeline','health timeline':'timeline','body check':'body','full body check':'body','health details':'details',profile:'me','my profile':'me','my health':'me',family:'family','my family':'family','family records':'family-records','family health records':'family-records',guidance:'guide','health guidance':'guide',settings:'settings'};
 const num={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
 const clean=s=>String(s||'').trim().replace(/[.!?]+$/,'');
 const isSkip=s=>/^(skip|unknown|not sure|i don't know)$/i.test(clean(s));
@@ -32,7 +32,7 @@ function create(options={}){
  let text=clean(input); for(let i=0;i<2;i++)text=text.replace(/^(?:(?:hey|hi)[, ]+)?(?:i (?:want|would like)(?: you)? to |can you |could you |please )/i,'');const s=text.toLowerCase(),ctx=context();if(!s)return null;
  if(/^(?:please )?(?:cancel|never mind|nevermind|stop listening|close voice chat|close it|go back)$/.test(s)){reset();return result('close',{}, {close:true,reply:'Voice control is closed. Any unsaved form stays on screen for you to review.'});}
  // Navigation requests always use the existing visual guide, including indirect questions.
- const wantsGuide=/^(?:where\b|how\b|show\b|open\b|go to\b|take me\b|navigate\b)/.test(s);
+ const wantsGuide=/^(?:where\b|how\b|show\b|open\b|go to\b|take me\b|navigate\b|find\b)/.test(s);
  const profileAliases={name:'name','full name':'name',age:'age',gender:'gender',sex:'gender','blood group':'blood','blood type':'blood',allergies:'allergies',conditions:'conditions','routine medicines':'meds','routine medications':'meds','health notes':'notes','personal notes':'notes'};
  const destinationField=Object.keys(profileAliases).sort((a,b)=>b.length-a.length).find(label=>new RegExp('\\b'+label+'\\b','i').test(s));
  if(wantsGuide && destinationField && /\b(?:change|edit|update|enter|fill|find|field)\b/.test(s) && !/\b(?:family|mother|father|doctor|hospital|clinic|report name|medicine name)\b/.test(s)){
@@ -58,12 +58,13 @@ function create(options={}){
    else if(/\breminders?\b/.test(s))guideId='openReminders';
    else if(/\b(?:health )?guidance\b/.test(s))guideId='openGuidance';
    else if(/\btutorial\b/.test(s))guideId='openTutorial';
-   else if(/^(?:where (?:are|is|can i find) |open |go to |take me to |show(?: me)? )(?:the |my )?(?:medical )?(?:records|reports)$/.test(s))guideId='openRecords';
+   else if(/\b(?:settings|preferences|(?:change|customize|switch|pick|select|adjust)\b.*\bvoice|voice\b.*\b(?:style|pace|speed|energy|settings?|options?))\b/.test(s))guideId='openSettings';
+   else if(/^(?:where (?:are|is|can i find) |open |go to |take me to |show(?: me)? |find )(?:the |my )?(?:medical )?(?:records|reports)$/.test(s))guideId='openRecords';
  }
  if(guideId){reset();return result('guide',{guideId},{handoff:true,reply:'I will show you the way. Follow the highlighted control.'});}
- const nav=s.replace(/^(?:please )?(?:open|go to|show(?: me)?|take me to)\s+(?:the\s+)?/,'');
+ const nav=s.replace(/^(?:please )?(?:open|go to|show(?: me)?|take me to|find)\s+(?:the\s+)?/,'');
  const navKey=pageNames[nav]?nav:nav.replace(/^my /,'');
- if(nav!==s&&pageNames[navKey]){const guides={chat:'newChat',records:'openRecords',appointments:'openAppointments',timeline:'openTimeline',body:'openBodyCheck',details:'openHealthDetails',me:'editProfile',family:'manageFamily','family-records':'openFamilyRecords',guide:'openGuidance'};reset();return result('guide',{guideId:guides[pageNames[navKey]]},{handoff:true,reply:'I will show you the way. Follow the highlighted control.'});}
+ if(nav!==s&&pageNames[navKey]){const guides={chat:'newChat',records:'openRecords',appointments:'openAppointments',timeline:'openTimeline',body:'openBodyCheck',details:'openHealthDetails',me:'editProfile',family:'manageFamily','family-records':'openFamilyRecords',guide:'openGuidance',settings:'openSettings'};reset();return result('guide',{guideId:guides[pageNames[navKey]]},{handoff:true,reply:'I will show you the way. Follow the highlighted control.'});}
  if(/^(?:voice help|help me use (?:this|the app)|what can i (?:say|do))$/.test(s))return result('message',{}, {reply:'You can open any section, edit your profile, add a family member, upload or read a report, set a medicine or care reminder, prepare an appointment, fill ABHA card details, change language, or change text size. Tell me which task you want.'});
  if(flow){
    if(flow.kind==='select'){

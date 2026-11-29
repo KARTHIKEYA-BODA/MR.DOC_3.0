@@ -16,6 +16,8 @@
             : "/api/chat",
         transcribeEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/transcribe" : "/api/transcribe",
         ttsEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/tts" : "/api/tts",
+        ttsStreamEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/tts/stream" : "/api/tts/stream",
+        authConfigEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/auth/config" : "/api/auth/config",
         ocrEndpoint:
           window.location.protocol === "file:"
             ? "http://localhost:8000/api/analyze-record"
@@ -529,6 +531,12 @@
         if (!["en", "hi", "te", "ta"].includes(next.lang)) next.lang = "en";
         delete next.abha;
         next.voice = next.voice !== false;
+        next.voiceStyle = ["spark", "clone", "calm"].includes(next.voiceStyle) ? next.voiceStyle : "spark";
+        next.voiceEnergy = ["soft", "balanced", "energetic"].includes(next.voiceEnergy) ? next.voiceEnergy : "energetic";
+        const parsedPace = Number(next.voicePace);
+        next.voicePace = Number.isFinite(parsedPace) && parsedPace >= 0.75 && parsedPace <= 1.35
+          ? Math.round(parsedPace * 100) / 100
+          : (next.voiceStyle === "calm" ? 0.98 : 1.08);
         next.readerMode = next.readerMode === true;
         next.profileId = stringValue(next.profileId) || crypto.randomUUID();
         next.appointments = (Array.isArray(next.appointments) ? next.appointments : [])
@@ -761,7 +769,7 @@
           let n = 0;
           showB("b_open");
           const st = () => {
-            showH(H[n++ % H.length]);
+            if (!voiceMeterActive) showH(H[n++ % H.length]);
             talkT = setTimeout(st, 130);
           };
           const B = ["b_open", "b_wide", "b_open"];
@@ -1019,21 +1027,211 @@
         box.append(detailsButton);
         return box;
       }
-      function bubble(role, text, recordId) {
+      function isMsgsNearBottom() {
+        const msgsEl = $("#msgs");
+        if (!msgsEl) return true;
+        return msgsEl.scrollHeight - msgsEl.scrollTop - msgsEl.clientHeight < 96;
+      }
+
+      function scrollMsgsToBottom(smooth = true) {
+        const msgsEl = $("#msgs");
+        if (!msgsEl) return;
+        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        if (smooth && !reduced && typeof msgsEl.scrollTo === "function") {
+          msgsEl.scrollTo({ top: msgsEl.scrollHeight, behavior: "smooth" });
+        } else {
+          msgsEl.scrollTop = msgsEl.scrollHeight;
+        }
+      }
+
+      function syncBubbleVoiceStates() {
+        document.querySelectorAll("#msgs .m.a").forEach((node) => {
+          node.classList.toggle("is-speaking", node === activeSpeechBubble && (speechActive || ttsPending));
+        });
+      }
+
+      function bubble(role, text, recordId, options = {}) {
         const element = document.createElement("div");
         element.className = "m " + (role === "user" ? "u" : "a");
-        if (role === "assistant") renderAssistantReply(element, text);
-        else element.textContent = text;
+        if (role === "assistant") {
+          renderAssistantReply(element, text);
+        } else {
+          element.textContent = text;
+        }
         const record = S.records.find((r) => r.id === recordId);
         if (record) {
           element.classList.add("has-record");
           element.append(recordCard(record));
         }
-        element.classList.add("motion-reveal");
-        element.style.setProperty("--motion-index", document.querySelectorAll("#msgs .m").length);
+        if (options.live) {
+          element.classList.add("msg-enter");
+        } else {
+          element.classList.add("motion-reveal");
+          element.style.setProperty("--motion-index", Math.min(document.querySelectorAll("#msgs .m").length, 8));
+        }
         $("#msgs").appendChild(element);
-        $("#msgs").scrollTop = $("#msgs").scrollHeight;
+        if (options.live) scrollMsgsToBottom(true);
+        else $("#msgs").scrollTop = $("#msgs").scrollHeight;
         return element;
+      }
+
+      function removeEmptyAndChipsForLiveChat() {
+        $("#msgs")?.querySelector(".chat-empty-state")?.remove();
+        const ch = $("#chips");
+        if (ch && ch.children.length) ch.innerHTML = "";
+      }
+
+      function showThinkingBubble() {
+        const msgsEl = $("#msgs");
+        if (!msgsEl) return null;
+        removeThinkingBubble();
+        const el = document.createElement("div");
+        el.id = "mrdoc-thinking-bubble";
+        el.className = "m a is-thinking msg-enter";
+        el.innerHTML = '<div class="thinking-pill"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Mr.Doc is thinking…</span></div>';
+        msgsEl.appendChild(el);
+        scrollMsgsToBottom(true);
+        return el;
+      }
+
+      function removeThinkingBubble() {
+        $("#mrdoc-thinking-bubble")?.remove();
+      }
+
+      let activeTextStream = null;
+      function finishActiveTextStream() {
+        if (activeTextStream) {
+          activeTextStream.finishImmediately();
+          activeTextStream = null;
+        }
+      }
+
+      function streamAssistantReplyToBubble(bubbleEl, text) {
+        finishActiveTextStream();
+        if (!bubbleEl) return null;
+        bubbleEl.removeAttribute("id");
+        bubbleEl.classList.remove("is-thinking");
+        bubbleEl.classList.add("m", "a");
+
+        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+        const raw = String(text || "");
+        if (reduced || !raw.trim()) {
+          bubbleEl.innerHTML = "";
+          renderAssistantReply(bubbleEl, raw);
+          scrollMsgsToBottom(true);
+          return null;
+        }
+
+        const temp = document.createElement("div");
+        renderAssistantReply(temp, raw);
+        const blocks = [...temp.querySelectorAll("h3, p, li, .chat-answer-medicine")];
+        blocks.forEach((b) => b.classList.add("stream-block-pending"));
+
+        const walker = document.createTreeWalker(temp, NodeFilter.SHOW_TEXT);
+        const entries = [];
+        let node;
+        while ((node = walker.nextNode())) {
+          if (node.nodeValue && node.nodeValue.length > 0) {
+            const full = node.nodeValue;
+            const block = node.parentElement?.closest("h3, p, li, .chat-answer-medicine") || null;
+            node.nodeValue = "";
+            entries.push({ node, full, block, shown: 0 });
+          }
+        }
+        if (!entries.length) {
+          bubbleEl.innerHTML = "";
+          renderAssistantReply(bubbleEl, raw);
+          scrollMsgsToBottom(true);
+          return null;
+        }
+
+        const cursor = document.createElement("span");
+        cursor.className = "stream-cursor";
+        cursor.setAttribute("aria-hidden", "true");
+
+        bubbleEl.innerHTML = "";
+        while (temp.firstChild) bubbleEl.appendChild(temp.firstChild);
+        bubbleEl.appendChild(cursor);
+
+        const totalChars = entries.reduce((sum, e) => sum + e.full.length, 0);
+        const targetDurationMs = Math.min(2200, Math.max(420, totalChars * 8.5));
+        const charsPerMs = Math.max(0.06, totalChars / targetDurationMs);
+
+        let entryIdx = 0;
+        let rafId = 0;
+        let lastTime = performance.now();
+        let carry = 0;
+        let done = false;
+
+        const revealBlock = (block) => {
+          if (block && block.classList.contains("stream-block-pending")) {
+            block.classList.remove("stream-block-pending");
+            block.classList.add("stream-block-live");
+          }
+        };
+
+        const complete = () => {
+          if (done) return;
+          done = true;
+          cancelAnimationFrame(rafId);
+          for (const e of entries) {
+            e.node.nodeValue = e.full;
+            revealBlock(e.block);
+          }
+          blocks.forEach(revealBlock);
+          cursor.remove();
+          syncBubbleVoiceStates();
+          if (isMsgsNearBottom()) scrollMsgsToBottom(true);
+          if (activeTextStream === controller) activeTextStream = null;
+        };
+
+        const tick = (now) => {
+          if (done) return;
+          const dt = Math.min(50, Math.max(8, now - lastTime));
+          lastTime = now;
+          carry += dt * charsPerMs;
+          let budget = Math.floor(carry);
+          if (budget >= 1) {
+            carry -= budget;
+            while (budget > 0 && entryIdx < entries.length) {
+              const curEntry = entries[entryIdx];
+              revealBlock(curEntry.block);
+              const rem = curEntry.full.length - curEntry.shown;
+              if (rem <= budget) {
+                curEntry.shown = curEntry.full.length;
+                curEntry.node.nodeValue = curEntry.full;
+                budget -= rem;
+                entryIdx += 1;
+              } else {
+                // Snap forward to the end of the word so text never jitters mid-word.
+                let nextPos = curEntry.shown + budget;
+                const nextSpace = curEntry.full.indexOf(" ", nextPos);
+                if (nextSpace !== -1 && nextSpace - nextPos <= 10) nextPos = nextSpace + 1;
+                curEntry.shown = Math.min(curEntry.full.length, nextPos);
+                curEntry.node.nodeValue = curEntry.full.slice(0, curEntry.shown);
+                budget = 0;
+              }
+            }
+            const activeEntry = entries[Math.min(entryIdx, entries.length - 1)];
+            if (activeEntry?.node.parentNode) {
+              activeEntry.node.parentNode.insertBefore(cursor, activeEntry.node.nextSibling);
+            }
+            if (isMsgsNearBottom()) {
+              const msgsEl = $("#msgs");
+              if (msgsEl) msgsEl.scrollTop = msgsEl.scrollHeight;
+            }
+          }
+          if (entryIdx >= entries.length) {
+            complete();
+            return;
+          }
+          rafId = requestAnimationFrame(tick);
+        };
+
+        const controller = { finishImmediately: complete };
+        activeTextStream = controller;
+        rafId = requestAnimationFrame(tick);
+        return controller;
       }
 
       function appendReplyInline(parent, text) {
@@ -1122,6 +1320,7 @@
       // Chat View Rendering (NO Initial Auto-Greeting, Suggestions ON TOP)
       // ---------------------------------------------------------------------------
       function renderChat() {
+        finishActiveTextStream();
         window.MrDocAssistant?.render();
         window.dispatchEvent(new Event("mrdoc:conversation-updated"));
         const c = cur();
@@ -1158,6 +1357,7 @@
         revealMotion(ch, "button");
         revealMotion($("#msgs"), ".m, .chat-empty-state");
         applyInterfaceLanguage();
+        if (typeof syncSettingsUI === "function") syncSettingsUI();
       }
 
       function revealMotion(container, selector) {
@@ -1196,7 +1396,7 @@
 
       function syncDrawerNavPill(animate = true) {
         const nav = $(".drawer-nav");
-        const active = nav?.querySelector(".nav-item.on");
+        const active = nav?.querySelector(":scope > .nav-item.on");
         if (!nav) return;
         let indicator = nav.querySelector(".drawer-nav-indicator");
         if (!active) {
@@ -1281,10 +1481,13 @@
           $(".top-bar").inert = false;
           if (open) {
             renderDrawerChats();
-            requestAnimationFrame(() => syncDrawerNavPill(false));
+            layoutSidebarNavigation();
           } else {
-            $(".drawer-chats-sec").classList.remove("show");
-            $("#drawer-chats-toggle").setAttribute("aria-expanded", "false");
+            $(".drawer-chats-sec")?.classList.remove("show");
+            $("#drawer-chats-toggle")?.setAttribute("aria-expanded", "false");
+            $(".drawer-more-sec")?.classList.remove("show");
+            $("#drawer-more-toggle")?.setAttribute("aria-expanded", "false");
+            layoutSidebarNavigation();
           }
           return;
         }
@@ -1374,13 +1577,22 @@
           });
         }
 
-        // Update active state in drawer nav
+        // Update active state in drawer nav & More (...) menu
         document.querySelectorAll(".nav-item").forEach((btn) => {
           const isCurrent = btn.dataset.page === page;
           btn.classList.toggle("on", isCurrent);
           if (isCurrent) btn.setAttribute("aria-current", "page");
           else btn.removeAttribute("aria-current");
         });
+        const drawerMoreSec = $("#drawer-more-sec");
+        const drawerMoreToggle = $("#drawer-more-toggle");
+        if (drawerMoreSec && drawerMoreToggle) {
+          const moreActive = Boolean(drawerMoreSec.querySelector("#drawer-more-menu .nav-item.on"));
+          drawerMoreSec.classList.toggle("has-active", moreActive);
+          drawerMoreToggle.classList.toggle("on", moreActive);
+          drawerMoreSec.classList.remove("show");
+          drawerMoreToggle.setAttribute("aria-expanded", "false");
+        }
         document.querySelectorAll(".top-bar [data-page]").forEach((btn) => {
           const isCurrent = btn.dataset.page === page;
           btn.classList.toggle("on", isCurrent);
@@ -1459,6 +1671,7 @@
         else if (activePage === "details") renderHealthDetailsPage();
         else if (activePage === "body") renderBodyMapPage();
         applyInterfaceLanguage();
+        if (typeof syncSettingsUI === "function") syncSettingsUI();
       }
 
       // ---------------------------------------------------------------------------
@@ -3472,6 +3685,7 @@
           const button = el.querySelector("#reader-mode");
           button.setAttribute("aria-pressed", String(S.readerMode));
           button.textContent = S.readerMode ? "Use standard text" : "Use larger text";
+          syncSettingsUI();
         };
         el.querySelector("#abha-number").oninput = (event) => { event.target.value = MrDocHealth.formatAbha(event.target.value); };
         el.querySelector("#save-abha").onclick = () => {
@@ -4061,20 +4275,180 @@
       }
 
       let curAudio = null,
+        curAudioSrc = null,
+        curObjectUrl = "",
         curTtsAbort = null,
         speechActive = false,
-        speechDone = null;
+        ttsPending = false,
+        speechDone = null,
+        activeSpeechBubble = null,
+        voiceMeterActive = false,
+        voiceMeterRaf = 0;
       const ttsAudioCache = new Map();
+      const ttsBlobCache = new Map();
       let assistantSpeechLanguage = "";
+      let voiceFxCtx = null;
+      let voiceFxChain = null;
       const speechLanguage = () =>
         assistantSpeechLanguage || ({ en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" })[S.lang];
+
+      function cleanSpeechText(text) {
+        return String(text || "")
+          .replace(/\r/g, "")
+          .replace(/[*_`#>~]/g, "")
+          .replace(/^\s*[-•]\s+/gm, "")
+          .replace(/(?<![.!?।:;,\n])\s*\n+/g, ". ")
+          .replace(/\s+/g, " ")
+          .trim()
+          .slice(0, 1200);
+      }
+
+      function splitStreamFallbackChunks(clean) {
+        const parts = clean.match(/[^.!?।]+[.!?।]*\s*/g) || [clean];
+        const chunks = [];
+        let buf = "";
+        for (const raw of parts) {
+          const piece = raw.trim();
+          if (!piece) continue;
+          const limit = chunks.length === 0 ? 110 : 240;
+          if (buf && buf.length + piece.length + 1 > limit) {
+            chunks.push(buf);
+            buf = piece;
+          } else {
+            buf = buf ? `${buf} ${piece}` : piece;
+          }
+        }
+        if (buf) chunks.push(buf);
+        return chunks.length ? chunks : [clean];
+      }
+
+      function ensureVoiceFxContext() {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return null;
+        if (!voiceFxCtx) {
+          voiceFxCtx = new AudioCtx();
+          const hp = voiceFxCtx.createBiquadFilter();
+          hp.type = "highpass";
+          hp.frequency.value = 85;
+          const presence = voiceFxCtx.createBiquadFilter();
+          presence.type = "peaking";
+          presence.frequency.value = 2800;
+          presence.Q.value = 0.9;
+          presence.gain.value = 2.4;
+          const comp = voiceFxCtx.createDynamicsCompressor();
+          comp.threshold.value = -18;
+          comp.knee.value = 12;
+          comp.ratio.value = 3;
+          comp.attack.value = 0.005;
+          comp.release.value = 0.12;
+          const analyser = voiceFxCtx.createAnalyser();
+          analyser.fftSize = 64;
+          const master = voiceFxCtx.createGain();
+          master.gain.value = 1.05;
+          hp.connect(presence);
+          presence.connect(comp);
+          comp.connect(analyser);
+          analyser.connect(master);
+          master.connect(voiceFxCtx.destination);
+          voiceFxChain = { input: hp, analyser };
+        }
+        if (voiceFxCtx.state === "suspended") {
+          voiceFxCtx.resume().catch(() => {});
+        }
+        return voiceFxCtx;
+      }
+
+      function stopVoiceMeter() {
+        voiceMeterActive = false;
+        if (voiceMeterRaf) {
+          cancelAnimationFrame(voiceMeterRaf);
+          voiceMeterRaf = 0;
+        }
+        if (curAudioSrc) {
+          try { curAudioSrc.disconnect(); } catch (_) {}
+          curAudioSrc = null;
+        }
+        $("#sb")?.style.setProperty("--voice-level", "0");
+      }
+
+      function attachVoiceMeterToAudio(el) {
+        stopVoiceMeter();
+        if (!el || !voiceFxCtx || !voiceFxChain || voiceFxCtx.state !== "running") return;
+        try {
+          curAudioSrc = voiceFxCtx.createMediaElementSource(el);
+          curAudioSrc.connect(voiceFxChain.input);
+          const analyser = voiceFxChain.analyser;
+          const buf = new Uint8Array(analyser.fftSize);
+          voiceMeterActive = true;
+          let smooth = 0;
+          let lastMouth = "";
+          let lastMouthAt = 0;
+          const tick = (now) => {
+            if (!voiceMeterActive || curAudio !== el) return;
+            analyser.getByteTimeDomainData(buf);
+            let sum = 0;
+            for (let i = 0; i < buf.length; i += 1) {
+              const v = (buf[i] - 128) / 128;
+              sum += v * v;
+            }
+            const rms = Math.sqrt(sum / buf.length);
+            const target = Math.min(1, rms * 4.5);
+            smooth += (target - smooth) * 0.34;
+            $("#sb")?.style.setProperty("--voice-level", smooth.toFixed(3));
+            if (cur0 === "speak" && now - lastMouthAt >= 68) {
+              const nextMouth = smooth < 0.055 ? "happy" : smooth < 0.19 ? "say_a" : smooth < 0.36 ? "say_b" : "say_c";
+              if (nextMouth !== lastMouth) {
+                showH(nextMouth);
+                lastMouth = nextMouth;
+                lastMouthAt = now;
+              }
+            }
+            voiceMeterRaf = requestAnimationFrame(tick);
+          };
+          voiceMeterRaf = requestAnimationFrame(tick);
+        } catch (_) {
+          curAudioSrc = null;
+          voiceMeterActive = false;
+        }
+      }
+
+      function releaseCurObjectUrl() {
+        if (curObjectUrl) {
+          try { URL.revokeObjectURL(curObjectUrl); } catch (_) {}
+          curObjectUrl = "";
+        }
+      }
+
+      const speechShortLanguage = () => {
+        const short = String(speechLanguage() || "").slice(0, 2).toLowerCase();
+        return ["en", "hi", "te", "ta"].includes(short) ? short : S.lang;
+      };
+
+      const currentVoicePrefs = () => ({
+        voiceStyle: S.voiceStyle || "spark",
+        voiceEnergy: S.voiceEnergy || "energetic",
+        voicePace: Number(S.voicePace) || (S.voiceStyle === "calm" ? 0.98 : 1.08),
+      });
+
+      const voiceCacheKey = (lang, clean) => {
+        const p = currentVoicePrefs();
+        return `${lang}::${p.voiceStyle}::${p.voiceEnergy}::${p.voicePace}::${clean}`;
+      };
+
       async function fetchTtsAudio(text, signal) {
-        const clean = String(text || "").replace(/[*_`#>~]/g, "").replace(/\s+/g, " ").trim().slice(0, 1200);
+        const clean = cleanSpeechText(text);
         if (!clean) return "";
-        const key = `${S.lang}::${clean}`;
+        const lang = speechShortLanguage();
+        const prefs = currentVoicePrefs();
+        const key = voiceCacheKey(lang, clean);
         if (ttsAudioCache.has(key)) return ttsAudioCache.get(key);
         try {
-          const data = await requestJson(CONFIG.ttsEndpoint, { text: clean, language: S.lang }, signal, 8000);
+          const data = await requestJson(
+            CONFIG.ttsEndpoint,
+            { text: clean, language: lang, ...prefs },
+            signal,
+            10000,
+          );
           const audio = data?.audio || "";
           if (audio) {
             if (ttsAudioCache.size >= 60) ttsAudioCache.delete(ttsAudioCache.keys().next().value);
@@ -4085,28 +4459,90 @@
           return "";
         }
       }
-      function updateSpeechUI() {
-        $("#stop-speech").hidden = !speechActive;
+
+      async function fetchTtsStreamResponse(clean, signal) {
+        const headers = {
+          "Content-Type": "application/json",
+          ...(window.mrdocCsrfToken ? { "X-CSRF-Token": window.mrdocCsrfToken } : {}),
+        };
+        return (window.MrDocAccount?.fetch || fetch)(CONFIG.ttsStreamEndpoint, {
+          method: "POST",
+          credentials: "same-origin",
+          headers,
+          body: JSON.stringify({ text: clean, language: speechShortLanguage(), ...currentVoicePrefs() }),
+          signal,
+        });
       }
+
+      function getActionButtonMode() {
+        if (busy) return "stop-request";
+        const hasInput = Boolean($("#inp")?.value.trim());
+        if ((speechActive || ttsPending) && !hasInput) return "stop-speech";
+        return "send";
+      }
+
+      let syncSettingsUI = () => {};
+
+      function updateSpeechUI() {
+        const go = $("#go");
+        if (go) {
+          const mode = getActionButtonMode();
+          go.dataset.mode = mode;
+          go.disabled = false;
+          go.setAttribute(
+            "aria-label",
+            mode === "stop-request"
+              ? "Stop generating reply"
+              : mode === "stop-speech"
+                ? "Stop Mr.Doc voice"
+                : "Send message",
+          );
+          go.title =
+            mode === "stop-request"
+              ? "Stop reply"
+              : mode === "stop-speech"
+                ? "Stop voice"
+                : "Send";
+        }
+        const voiceState = busy
+          ? "thinking"
+          : ttsPending
+            ? "preparing"
+            : speechActive
+              ? "speaking"
+              : !voice
+                ? "muted"
+                : "ready";
+        const sbEl = $("#sb");
+        if (sbEl) sbEl.dataset.voiceState = voiceState;
+        syncBubbleVoiceStates();
+        syncSettingsUI();
+      }
+
       function stopSpeech() {
         if (curTtsAbort) {
           curTtsAbort.abort();
           curTtsAbort = null;
         }
+        stopVoiceMeter();
         if (curAudio) {
           curAudio.pause();
-          curAudio.onended = curAudio.onerror = null;
+          curAudio.onended = curAudio.onerror = curAudio.onplaying = null;
           curAudio = null;
         }
+        releaseCurObjectUrl();
         if ("speechSynthesis" in window) window.speechSynthesis.cancel();
         if (speechDone) speechDone();
         speechDone = null;
         speechActive = false;
+        ttsPending = false;
+        activeSpeechBubble = null;
         window._curUtt = null;
         updateSpeechUI();
         if (!busy && !uploading) setExp("happy");
       }
-      function speakText(text, audio = "", allowBrowserVoice = true) {
+
+      function speakText(text, audio = "", allowBrowserVoice = true, options = {}) {
         stopSpeech();
         if (!audio && !allowBrowserVoice) {
           notify(
@@ -4119,16 +4555,32 @@
           notify("Speech is unavailable in this browser.", true);
           return Promise.resolve();
         }
+        const clean = cleanSpeechText(text);
+        if (!audio && !clean) return Promise.resolve();
+
+        activeSpeechBubble = options.bubbleEl || null;
         speechActive = true;
+        ttsPending = !audio;
         updateSpeechUI();
-        window.MrDocStage?.speak(text);
-        setExp("speak");
+        if (ttsPending && !busy && !uploading && !document.body.classList.contains("voice-active")) {
+          setExp("look");
+        }
+
         return new Promise((resolve) => {
           let finished = false;
+          let speakPoseStarted = false;
           const timer = setTimeout(
             finish,
             Math.min(180000, Math.max(12000, text.length * 140)),
           );
+          function activateSpeakPose() {
+            if (finished || speechDone !== finish || speakPoseStarted) return;
+            speakPoseStarted = true;
+            ttsPending = false;
+            updateSpeechUI();
+            window.MrDocStage?.speak(text);
+            setExp("speak");
+          }
           function finish() {
             if (finished) return;
             finished = true;
@@ -4138,13 +4590,17 @@
                 curTtsAbort.abort();
                 curTtsAbort = null;
               }
+              stopVoiceMeter();
               if (curAudio) {
-                curAudio.onended = curAudio.onerror = null;
+                curAudio.onended = curAudio.onerror = curAudio.onplaying = null;
                 curAudio.pause();
               }
               curAudio = null;
+              releaseCurObjectUrl();
               speechDone = null;
               speechActive = false;
+              ttsPending = false;
+              activeSpeechBubble = null;
               window._curUtt = null;
               if ("speechSynthesis" in window) window.speechSynthesis.cancel();
               updateSpeechUI();
@@ -4153,37 +4609,23 @@
             resolve();
           }
           speechDone = finish;
-          const startPlayback = (resolvedAudio) => {
+
+          const startBrowserFallback = () => {
             if (finished || speechDone !== finish) return;
-            if (resolvedAudio) {
-              curAudio = new Audio("data:audio/wav;base64," + resolvedAudio);
-              curAudio.onended = finish;
-              curAudio.onerror = () => {
-                finish();
-                notify("Audio could not be played.", true);
-              };
-              curAudio.play().catch(() => {
-                finish();
-                notify(
-                  "Audio could not start. You can still read the reply.",
-                  true,
-                );
-              });
-              return;
-            }
             if (!("speechSynthesis" in window)) {
               finish();
               notify("Speech is unavailable in this browser.", true);
               return;
             }
-            const utterance = new SpeechSynthesisUtterance(text);
+            const utterance = new SpeechSynthesisUtterance(clean || text);
             utterance.lang = speechLanguage();
-            utterance.rate = 1;
+            utterance.rate = currentVoicePrefs().voicePace;
             const matchingVoice = speechSynthesis
               .getVoices()
               .find((v) => v.lang.toLowerCase().startsWith(S.lang));
             if (matchingVoice) utterance.voice = matchingVoice;
             window._curUtt = utterance;
+            utterance.onstart = activateSpeakPose;
             utterance.onend = finish;
             utterance.onerror = () => {
               const current = speechDone === finish;
@@ -4192,18 +4634,241 @@
                 notify("Speech could not be played in this language.", true);
             };
             speechSynthesis.speak(utterance);
+            // Some browsers omit onstart in headless/quiet modes; arm pose shortly after speak begins.
+            setTimeout(() => {
+              if (!finished && speechDone === finish && !speakPoseStarted) activateSpeakPose();
+            }, 120);
           };
+
+          const playAudioUrl = (src, revokeOnEnd = false) => {
+            if (finished || speechDone !== finish) {
+              if (revokeOnEnd) try { URL.revokeObjectURL(src); } catch (_) {}
+              return;
+            }
+            releaseCurObjectUrl();
+            if (revokeOnEnd) curObjectUrl = src;
+            const el = new Audio(src);
+            curAudio = el;
+            attachVoiceMeterToAudio(el);
+            el.onplaying = activateSpeakPose;
+            el.onended = finish;
+            el.onerror = () => {
+              if (!speakPoseStarted && text && allowBrowserVoice) {
+                startBrowserFallback();
+                return;
+              }
+              finish();
+              notify("Audio could not be played.", true);
+            };
+            el.play().then(() => {
+              if (!speakPoseStarted && !el.paused) activateSpeakPose();
+            }).catch(() => {
+              if (!speakPoseStarted && text && allowBrowserVoice) {
+                startBrowserFallback();
+                return;
+              }
+              finish();
+              notify(
+                "Audio could not start. You can still read the reply.",
+                true,
+              );
+            });
+          };
+
+          const startPlayback = (resolvedAudio) => {
+            if (finished || speechDone !== finish) return;
+            if (resolvedAudio) {
+              playAudioUrl("data:audio/wav;base64," + resolvedAudio, false);
+              return;
+            }
+            startBrowserFallback();
+          };
+
+          const startStreamedOrFallback = async () => {
+            const cacheKey = voiceCacheKey(speechShortLanguage(), clean);
+            const cachedBlob = ttsBlobCache.get(cacheKey);
+            if (cachedBlob) {
+              playAudioUrl(URL.createObjectURL(cachedBlob), true);
+              return;
+            }
+
+            const abortCtrl = new AbortController();
+            curTtsAbort = abortCtrl;
+
+            try {
+              const canMse = Boolean(
+                window.MediaSource &&
+                typeof MediaSource.isTypeSupported === "function" &&
+                MediaSource.isTypeSupported("audio/mpeg"),
+              );
+              if (canMse) {
+                const resp = await fetchTtsStreamResponse(clean, abortCtrl.signal);
+                if (finished || speechDone !== finish) return;
+                if (resp.ok && resp.body) {
+                  const contentType = resp.headers.get("Content-Type") || "";
+                  if (contentType.includes("audio/")) {
+                    const reader = resp.body.getReader();
+                    const ms = new MediaSource();
+                    const msUrl = URL.createObjectURL(ms);
+                    releaseCurObjectUrl();
+                    curObjectUrl = msUrl;
+                    const el = new Audio(msUrl);
+                    curAudio = el;
+                    attachVoiceMeterToAudio(el);
+
+                    const collected = [];
+                    const queue = [];
+                    let sb = null;
+                    let streamDone = false;
+                    let startedPlay = false;
+                    let fellBack = false;
+
+                    const fallbackAfterMseError = async () => {
+                      if (fellBack || finished || speechDone !== finish) return;
+                      fellBack = true;
+                      stopVoiceMeter();
+                      curAudio = null;
+                      while (!streamDone) {
+                        try {
+                          const { value, done } = await reader.read();
+                          if (done) break;
+                          if (value?.byteLength) collected.push(value);
+                        } catch (_) { break; }
+                      }
+                      if (finished || speechDone !== finish) return;
+                      if (collected.length) {
+                        const blob = new Blob(collected, { type: "audio/mpeg" });
+                        playAudioUrl(URL.createObjectURL(blob), true);
+                      } else {
+                        const fetched = await fetchTtsAudio(text, abortCtrl.signal);
+                        if (!finished && speechDone === finish) startPlayback(fetched);
+                      }
+                    };
+
+                    el.onplaying = activateSpeakPose;
+                    el.onended = finish;
+                    el.onerror = () => {
+                      if (!speakPoseStarted) fallbackAfterMseError();
+                      else finish();
+                    };
+
+                    const pump = () => {
+                      if (!sb || sb.updating || ms.readyState !== "open" || fellBack) return;
+                      if (queue.length) {
+                        try {
+                          sb.appendBuffer(queue.shift());
+                        } catch (_) {
+                          fallbackAfterMseError();
+                        }
+                      } else if (streamDone) {
+                        try { ms.endOfStream(); } catch (_) {}
+                      }
+                    };
+
+                    ms.addEventListener("sourceopen", () => {
+                      if (finished || speechDone !== finish || fellBack) return;
+                      try {
+                        sb = ms.addSourceBuffer("audio/mpeg");
+                      } catch (_) {
+                        fallbackAfterMseError();
+                        return;
+                      }
+                      sb.addEventListener("updateend", () => {
+                        if (finished || speechDone !== finish || fellBack) return;
+                        if (!startedPlay) {
+                          startedPlay = true;
+                          el.play().then(() => {
+                            if (!speakPoseStarted && !el.paused) activateSpeakPose();
+                          }).catch(() => fallbackAfterMseError());
+                        }
+                        pump();
+                      });
+                      pump();
+                    }, { once: true });
+
+                    while (true) {
+                      const { value, done } = await reader.read();
+                      if (finished || speechDone !== finish || fellBack) {
+                        reader.cancel().catch(() => {});
+                        return;
+                      }
+                      if (value?.byteLength) {
+                        collected.push(value);
+                        queue.push(value);
+                        pump();
+                      }
+                      if (done) {
+                        streamDone = true;
+                        pump();
+                        if (collected.length) {
+                          if (ttsBlobCache.size >= 40) ttsBlobCache.delete(ttsBlobCache.keys().next().value);
+                          ttsBlobCache.set(cacheKey, new Blob(collected, { type: "audio/mpeg" }));
+                        }
+                        if (curTtsAbort === abortCtrl) curTtsAbort = null;
+                        break;
+                      }
+                    }
+                    return;
+                  }
+                }
+              } else {
+                // Non-MSE browsers: stream sentence-by-sentence in parallel MP3 blobs.
+                const parts = splitStreamFallbackChunks(clean);
+                const pendingBlobs = parts.map((part) =>
+                  fetchTtsStreamResponse(part, abortCtrl.signal)
+                    .then((r) => (r.ok ? r.blob() : null))
+                    .catch(() => null),
+                );
+                for (const blobPromise of pendingBlobs) {
+                  if (finished || speechDone !== finish) return;
+                  const blob = await blobPromise;
+                  if (finished || speechDone !== finish) return;
+                  if (!blob || !blob.size) {
+                    if (!speakPoseStarted) break;
+                    continue;
+                  }
+                  await new Promise((chunkDone) => {
+                    const url = URL.createObjectURL(blob);
+                    releaseCurObjectUrl();
+                    curObjectUrl = url;
+                    const el = new Audio(url);
+                    curAudio = el;
+                    attachVoiceMeterToAudio(el);
+                    el.onplaying = activateSpeakPose;
+                    el.onended = () => {
+                      stopVoiceMeter();
+                      chunkDone();
+                    };
+                    el.onerror = () => {
+                      stopVoiceMeter();
+                      chunkDone();
+                    };
+                    el.play().then(() => {
+                      if (!speakPoseStarted && !el.paused) activateSpeakPose();
+                    }).catch(() => chunkDone());
+                  });
+                }
+                if (speakPoseStarted) {
+                  finish();
+                  return;
+                }
+              }
+            } catch (err) {
+              if (err?.name === "AbortError" || finished || speechDone !== finish) return;
+            }
+
+            // Fallback to JSON /api/tts or browser speechSynthesis.
+            const fetchedAudio = await fetchTtsAudio(text, abortCtrl.signal);
+            if (curTtsAbort === abortCtrl) curTtsAbort = null;
+            if (!finished && speechDone === finish) {
+              startPlayback(fetchedAudio);
+            }
+          };
+
           if (audio || !text) {
             startPlayback(audio);
           } else {
-            const abortCtrl = new AbortController();
-            curTtsAbort = abortCtrl;
-            fetchTtsAudio(text, abortCtrl.signal).then((fetchedAudio) => {
-              if (curTtsAbort === abortCtrl) curTtsAbort = null;
-              if (!finished && speechDone === finish) {
-                startPlayback(fetchedAudio);
-              }
-            });
+            startStreamedOrFallback();
           }
         });
       }
@@ -4346,25 +5011,29 @@
         const draft = pendingVoiceFamily; pendingVoiceFamily = null;
         if (draft) setTimeout(() => applyVoiceFamilyDraft(draft), 200);
       });
+      function prepareProfileFieldGuide(field, label = "") {
+        const fieldsMap = window.MrDocVoiceActions?.profileFields || {};
+        if (!Object.prototype.hasOwnProperty.call(fieldsMap, field)) return false;
+        const fieldLabel = label || fieldsMap[field] || field;
+        // Profile fields mount on navigation; use stable guide IDs already generated by that view.
+        window.MrDocGuides.GUIDES.editProfileField = [
+          ...(activePage === "me" ? [] : [
+            { targetId: "nav-my-health", say: "Open My Health to find your personal details." },
+            { targetId: "menu-my-profile", route: "me", say: "Choose My profile." },
+          ]),
+          ...(activePage === "me" && !document.querySelector("#mh-profile-edit")?.hidden ? [] : [{ targetId: "btn-edit-profile", say: `Tap Edit to change your ${fieldLabel}.` }]),
+          { targetId: `profile-field-${field}`, say: `Change your ${fieldLabel} here. When you are ready, tap Save Profile above the form. Your changes are not saved yet.`, advanceEvent: "change", autoClick: false, keepUntilAction: true, reviewMode: true },
+          { targetId: "btn-save-profile", say: "Review your change, then tap Save Profile to finish.", autoClick: false, keepUntilAction: true, reviewMode: true, completeEvent: "mrdoc:profile-saved", final: true },
+        ];
+        return true;
+      }
       function performVoiceAction(task) {
         const v = task.values || {};
         const manual = (selector, say, event) => { task.guided=true; guideVoiceControl(selector,say,event); return say; };
         if (task.action === "message") return task.reply;
         if (task.action === "guide") {
           task.guided=true;
-          if (v.guideId === "editProfileField" && Object.prototype.hasOwnProperty.call(window.MrDocVoiceActions.profileFields,v.field)) {
-            // Profile fields mount on navigation; use stable guide IDs already generated by that view.
-            const targetId=`profile-field-${v.field}`;
-            window.MrDocGuides.GUIDES.editProfileField = [
-              ...(activePage === "me" ? [] : [
-                {targetId:"nav-my-health",say:"Open My Health to find your personal details."},
-                {targetId:"menu-my-profile",route:"me",say:"Choose My profile."},
-              ]),
-              ...(activePage === "me" && !document.querySelector("#mh-profile-edit")?.hidden ? [] : [{targetId:"btn-edit-profile",say:`Tap Edit to change your ${v.label}.`}]),
-              {targetId, say:`Change your ${v.label} here. When you are ready, tap Save Profile above the form. Your changes are not saved yet.`,advanceEvent:"change",autoClick:false,keepUntilAction:true,reviewMode:true},
-              {targetId:"btn-save-profile",say:"Review your change, then tap Save Profile to finish.",autoClick:false,keepUntilAction:true,reviewMode:true,completeEvent:"mrdoc:profile-saved",final:true},
-            ];
-          }
+          if (v.guideId === "editProfileField") prepareProfileFieldGuide(v.field, v.label);
           setTimeout(() => guideEngine?.startGuide(v.guideId),250);
           return task.reply;
         }
@@ -4571,6 +5240,15 @@
       }
       async function executeAssistantAction(action, state) {
         const v = action.values || {}, navigate = page => switchPage(page, { assistant: true });
+        if (action.type === "guide") {
+          const guideId = v.guideId;
+          if (guideId === "editProfileField" && !prepareProfileFieldGuide(v.field)) {
+            throw new Error("Choose a supported profile field to highlight.");
+          }
+          if (!window.MrDocGuides?.GUIDES?.[guideId]) throw new Error("That guided walkthrough is not available.");
+          pendingGuideStartId = guideId;
+          return { status: "opened", message: `Started guided spotlight for ${guideId}.` };
+        }
         if (action.type === "prepare_draft") {
           const draft = state.drafts.find(draft => draft.id === action.draftId);
           if (!draft) throw new Error("That draft is no longer available.");
@@ -4629,6 +5307,7 @@
           }
         },
         getContext: () => ({ conversationId: cur()?.id, accountId: cloudAuth?.user.id || "", guest: !cloudAuth,
+          prewarmVoice: Boolean(voice), ...currentVoicePrefs(),
           ...(!cloudAuth ? { workspace: { ...S, chats: cur() ? [cur()] : [] } } : {}),
           context: { page: activePage, selectedRecordId: S.curRecord || "", selectedMemberId: activePage === "family-records" ? S.familySelectedMemberId : "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, timezoneOffset: new Date().getTimezoneOffset() } }),
         isCurrent: id => cur()?.id === id,
@@ -4637,7 +5316,7 @@
         beforeExecute: actions => { if (actions.some(action => action.type !== "explain_record")) window.MrDocCloseVoice?.(); },
         execute: executeAssistantAction,
         onResults: outcomes => {
-          assistantOutcomes = outcomes; renderAssistantWorkspace();
+          assistantOutcomes = outcomes.filter(item => !(item.action === "guide" && item.status !== "failed")); renderAssistantWorkspace();
           const navigated = outcomes.some(item => item.status === "opened" && ["navigate", "show_record", "review_record", "visit_guide", "anatomy", "upload_record", "take_photo"].includes(item.action));
           const draft = currentAssistantState().drafts.find(item => item.id === visibleAssistantDraftId) || currentAssistantState().drafts[0];
           if (draft) { previewAssistantDraft(draft, !navigated); assistantUi.focus(draft.id); }
@@ -4660,28 +5339,34 @@
         document.addEventListener(event, () => { const draft = currentAssistantState().drafts.find(draft => draft.id === visibleAssistantDraftId && draft.type === kind); if (draft) finishAssistantDraft(draft.id, { message: "Saved on this device." }); });
       }
       let pendingChat = null;
+      let pendingGuideStartId = "";
+      function matchStandaloneGuideCommand(text) {
+        const trimmed = String(text || "").trim();
+        if (!trimmed || /\b(?:and|also|then|plus)\b|[;,]/i.test(trimmed)) return null;
+        if (!window.MrDocVoiceActions?.create || voiceTasks?.isActive()) return null;
+        const statelessTask = window.MrDocVoiceActions.create({ getContext: voiceActionContext }).handle(trimmed);
+        if (!statelessTask || statelessTask.type !== "action" || statelessTask.action !== "guide") return null;
+        return statelessTask;
+      }
       function setChatBusy(value) {
         busy = value;
         renderAssistantWorkspace();
         window.dispatchEvent(new CustomEvent("mrdoc:assistant-busy", { detail: value }));
-        $("#go").disabled = value;
-        if ($("#stop-request")) $("#stop-request").hidden = !value;
-        $("#go").setAttribute(
-          "aria-label",
-          value ? "Waiting for reply" : "Send message",
-        );
+        updateSpeechUI();
         $("#msgs").setAttribute("aria-busy", String(value));
-        $("#chat-status").innerHTML = value
-          ? '<span class="mr-loading" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span></span><span>Mr.Doc is thinking…</span>'
-          : "";
+        $("#chat-status").textContent = value ? "Mr.Doc is thinking…" : "";
       }
       function cancelPendingChat() {
         window.MrDocAssistant?.cancel();
         if (pendingChat) pendingChat.controller.abort();
         pendingChat = null;
+        pendingGuideStartId = "";
+        removeThinkingBubble();
+        finishActiveTextStream();
         setChatBusy(false);
       }
       async function send(text, options = {}) {
+        ensureVoiceFxContext();
         await accountReady;
         text = String(text || "").trim();
         if (!text) return null;
@@ -4690,41 +5375,93 @@
         const chat = cur() || newChat();
         const request = { chatId: chat.id, controller: new AbortController() };
         pendingChat = request;
+        pendingGuideStartId = "";
         stopSpeech();
+        finishActiveTextStream();
         assistantChoices = []; assistantControls = [];
         if (!options.retry) {
           chat.msgs.push({ role: "user", text });
           if (chat.title === "New chat") chat.title = text.slice(0, 32);
           $("#inp").value = "";
+          if (activePage === "chat") {
+            removeEmptyAndChipsForLiveChat();
+            bubble("user", text, undefined, { live: true });
+          }
         }
+        const standaloneGuide = matchStandaloneGuideCommand(text);
+        if (standaloneGuide) {
+          const reply = performVoiceAction(standaloneGuide) || "I will show you the way. Follow the highlighted control.";
+          chat.msgs.push({ role: "assistant", text: reply });
+          save();
+          if (pendingChat === request) pendingChat = null;
+          setChatBusy(false);
+          if (activePage === "chat") {
+            removeEmptyAndChipsForLiveChat();
+            bubble("assistant", reply, undefined, { live: true });
+          }
+          renderDrawerChats();
+          renderAssistantWorkspace();
+          window.dispatchEvent(new Event("mrdoc:conversation-updated"));
+          return { reply, handoff: true, audio: "" };
+        }
+        if (activePage === "chat") showThinkingBubble();
         save();
-        if (activePage === "chat") renderChat();
         renderDrawerChats(); setChatBusy(true); setExp("think");
         try {
           const result = await assistantController.turn(text, { signal: request.controller.signal });
-          if (pendingChat !== request || S.active !== chat.id) return null;
+          if (pendingChat !== request || S.active !== chat.id) {
+            pendingGuideStartId = "";
+            removeThinkingBubble();
+            return null;
+          }
+          const guideToStart = pendingGuideStartId;
+          pendingGuideStartId = "";
           assistantChoices = result.choices;
           assistantSpeechLanguage = result.replyLanguage || "";
           chat.msgs.push({ role: "assistant", text: result.reply });
           save(); setChatBusy(false);
-          if (activePage === "chat") renderChat();
+          let replyBubble = null;
+          if (activePage === "chat") {
+            replyBubble = $("#mrdoc-thinking-bubble");
+            if (replyBubble) {
+              streamAssistantReplyToBubble(replyBubble, result.reply);
+            } else {
+              removeEmptyAndChipsForLiveChat();
+              replyBubble = bubble("assistant", result.reply, undefined, { live: true });
+            }
+          } else {
+            removeThinkingBubble();
+          }
           renderAssistantWorkspace();
           window.dispatchEvent(new Event("mrdoc:conversation-updated"));
+          if (guideToStart && guideEngine) {
+            setTimeout(() => guideEngine.startGuide(guideToStart), 220);
+            return { ...result, handoff: true, audio: "" };
+          }
           if (options.fromVoiceOverlay && !result.handoff) return { ...result, audio: "" };
-          if (voice && options.speak !== false) speakText(result.reply);
+          if (voice && options.speak !== false) {
+            speakText(result.reply, "", true, { bubbleEl: replyBubble });
+          }
           return { ...result, audio: "" };
         } catch (error) {
+          removeThinkingBubble();
           if (request.controller.signal.aborted || error.name === "AbortError") return null;
           const reply = error.message || "The assistant could not respond just now. Your request and existing drafts are preserved. Please try again.";
           chat.msgs.push({ role: "assistant", text: reply }); save();
           assistantOutcomes = [{ status: "failed", message: reply }];
-          if (activePage === "chat") renderChat();
+          if (activePage === "chat") {
+            removeEmptyAndChipsForLiveChat();
+            bubble("assistant", reply, undefined, { live: true });
+          }
           renderAssistantWorkspace();
           if (options.fromVoiceOverlay) return { reply, audio: "", handoff: false };
           return { reply, outcomes: assistantOutcomes };
         } finally {
           if (pendingChat === request) {
-            pendingChat = null; setChatBusy(false); renderAssistantWorkspace();
+            pendingChat = null;
+            removeThinkingBubble();
+            setChatBusy(false);
+            renderAssistantWorkspace();
             window.dispatchEvent(new Event("mrdoc:conversation-updated"));
             if (!speechActive && !document.body.classList.contains("voice-active")) setExp("happy");
           }
@@ -4742,6 +5479,7 @@
           root.dataset.theme = theme;
           try { localStorage.setItem("mrdoc-theme", theme); } catch (_) {}
           themeButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.theme === theme)));
+          syncSettingsUI();
         };
         if (!animate || !document.startViewTransition || matchMedia("(prefers-reduced-motion: reduce)").matches) {
           apply();
@@ -4763,7 +5501,8 @@
       });
       let tT;
       $("#inp").addEventListener("input", () => {
-        if (busy) return;
+        updateSpeechUI();
+        if (busy || speechActive) return;
         clearTimeout(tT);
         if (!$("#inp").value) {
           setExp("happy");
@@ -4771,20 +5510,45 @@
         }
         if (cur0 !== "look") setExp("look");
         tT = setTimeout(() => {
-          if (!busy) setExp("happy");
+          if (!busy && !speechActive) setExp("happy");
         }, 1200);
       });
       $("#inp").addEventListener("keydown", (e) => {
         if (e.key === "Enter" && !e.isComposing) send($("#inp").value);
       });
-      $("#go").onclick = () => send($("#inp").value);
-      $("#stop-request").onclick = () => { cancelPendingChat(); stopSpeech(); setExp("happy"); notify("Request stopped. You can correct your message and send it again."); };
+      $("#go").onclick = () => {
+        const mode = getActionButtonMode();
+        if (mode === "stop-request") {
+          cancelPendingChat();
+          stopSpeech();
+          setExp("happy");
+          notify("Stopped. You can edit your message and send it again.");
+          return;
+        }
+        if (mode === "stop-speech") {
+          stopSpeech();
+          return;
+        }
+        send($("#inp").value);
+      };
 
-      // New Chat Corner Button
+      // New Chat Corner Button & Logo Anchor
       $("#new").onclick = () => {
         newChat();
         switchPage("chat");
       };
+      if ($("#drawer-brand-anchor")) {
+        $("#drawer-brand-anchor").onclick = () => {
+          if (activePage !== "chat") switchPage("chat");
+          else $("#inp")?.focus();
+        };
+      }
+      if ($("#top-brand-anchor")) {
+        $("#top-brand-anchor").onclick = () => {
+          if (activePage !== "chat") switchPage("chat");
+          else $("#inp")?.focus();
+        };
+      }
 
       // Hamburger Menu & Drawer Toggles
       $("#burger-btn").onclick = () => openDrawer($("#burger-btn").getAttribute("aria-expanded") !== "true");
@@ -4796,6 +5560,60 @@
       const drawerChatsSection = $(".drawer-chats-sec");
       const drawerChatsToggle = $("#drawer-chats-toggle");
       const drawerChatsList = $("#drawer-chats-list");
+      const drawerMoreSection = $("#drawer-more-sec");
+      const drawerMoreToggle = $("#drawer-more-toggle");
+      const drawerMoreMenu = $("#drawer-more-menu");
+      const drawerMoreItems = $("#drawer-more-items");
+      function updateMoreMenuActiveState() {
+        if (!drawerMoreSection || !drawerMoreToggle) return;
+        const moreActive = Boolean(drawerMoreSection.querySelector("#drawer-more-menu .nav-item.on"));
+        drawerMoreSection.classList.toggle("has-active", moreActive);
+        drawerMoreToggle.classList.toggle("on", moreActive);
+      }
+      function layoutSidebarNavigation() {
+        const drawer = $("#drawer");
+        const nav = $("#drawer-nav");
+        if (!drawer || !nav || !drawerMoreSection || !drawerMoreItems) return;
+        const allItems = [...nav.querySelectorAll(":scope > .nav-item"), ...drawerMoreItems.querySelectorAll(".nav-item")];
+        allItems.sort((a, b) => Number(a.dataset.navOrder || 0) - Number(b.dataset.navOrder || 0));
+        allItems.forEach((item) => nav.appendChild(item));
+        drawerMoreSection.hidden = true;
+        drawerMoreSection.classList.remove("show");
+        drawerMoreToggle?.setAttribute("aria-expanded", "false");
+        if (!document.body.classList.contains("sidebar-persistent")) {
+          updateMoreMenuActiveState();
+          return;
+        }
+        const signOutEl = $("#drawer-signout-btn");
+        const bottomAnchor =
+          (signOutEl && !signOutEl.hidden && $(".drawer-profile-bottom")) ||
+          $(".theme-mode-controls") ||
+          $("#drawer-settings-btn");
+        const maxBottom = drawer.clientHeight - 10;
+        const isOverflowing = () => {
+          if (!bottomAnchor || !drawer.clientHeight) return false;
+          return bottomAnchor.offsetTop + bottomAnchor.offsetHeight > maxBottom;
+        };
+        // Move trailing sections into More (...) ONLY when the current height cannot fit everything cleanly.
+        while (isOverflowing() && nav.querySelectorAll(":scope > .nav-item").length > 1) {
+          if (drawerMoreSection.hidden) drawerMoreSection.hidden = false;
+          const visibleItems = nav.querySelectorAll(":scope > .nav-item");
+          const lastItem = visibleItems[visibleItems.length - 1];
+          if (!lastItem) break;
+          drawerMoreItems.prepend(lastItem);
+        }
+        updateMoreMenuActiveState();
+        if (!drawerMoreSection.hidden && drawerMoreSection.classList.contains("show")) {
+          requestAnimationFrame(positionDrawerMorePopover);
+        }
+        requestAnimationFrame(() => syncDrawerNavPill(false));
+      }
+      function closeDrawerPopovers() {
+        drawerChatsSection?.classList.remove("show");
+        drawerChatsToggle?.setAttribute("aria-expanded", "false");
+        drawerMoreSection?.classList.remove("show");
+        drawerMoreToggle?.setAttribute("aria-expanded", "false");
+      }
       function positionDrawerChatsPopover() {
         if (!document.body.classList.contains("sidebar-persistent") ||
             document.body.classList.contains("sidebar-expanded")) return;
@@ -4803,28 +5621,66 @@
         const maxHeight = Math.min(window.innerHeight * 0.58, 420);
         const listHeight = Math.min(drawerChatsList.scrollHeight || maxHeight, maxHeight);
         const top = Math.max(8, Math.min(trigger.top, window.innerHeight - listHeight - 8));
-        drawerChatsList.style.setProperty("--recent-chats-left", `${trigger.right}px`);
-        drawerChatsList.style.setProperty("--recent-chats-top", `${top}px`);
+        drawerChatsList.style.setProperty("--recent-chats-left", `${Math.round(trigger.right)}px`);
+        drawerChatsList.style.setProperty("--recent-chats-top", `${Math.round(top)}px`);
+      }
+      function positionDrawerMorePopover() {
+        if (!drawerMoreMenu || !drawerMoreToggle ||
+            !document.body.classList.contains("sidebar-persistent") ||
+            document.body.classList.contains("sidebar-expanded")) return;
+        const trigger = drawerMoreToggle.getBoundingClientRect();
+        const maxHeight = Math.min(window.innerHeight * 0.62, 380);
+        const menuHeight = Math.min(drawerMoreMenu.scrollHeight || maxHeight, maxHeight);
+        const top = Math.max(8, Math.min(trigger.top, window.innerHeight - menuHeight - 8));
+        drawerMoreMenu.style.setProperty("--more-menu-left", `${Math.round(trigger.right)}px`);
+        drawerMoreMenu.style.setProperty("--more-menu-top", `${Math.round(top)}px`);
       }
       drawerChatsSection.addEventListener("pointerenter", () => requestAnimationFrame(positionDrawerChatsPopover));
       drawerChatsSection.addEventListener("focusin", () => requestAnimationFrame(positionDrawerChatsPopover));
       window.addEventListener("resize", positionDrawerChatsPopover, { passive: true });
+      window.addEventListener("resize", positionDrawerMorePopover, { passive: true });
       drawerChatsToggle.onclick = () => {
         const show = !drawerChatsSection.classList.contains("show");
+        drawerMoreSection?.classList.remove("show");
+        drawerMoreToggle?.setAttribute("aria-expanded", "false");
         drawerChatsSection.classList.toggle("show", show);
         drawerChatsToggle.setAttribute("aria-expanded", String(show));
         if (show) {
           renderDrawerChats();
           requestAnimationFrame(positionDrawerChatsPopover);
         }
+        if (document.body.classList.contains("sidebar-expanded")) {
+          requestAnimationFrame(layoutSidebarNavigation);
+        }
       };
+      if (drawerMoreSection && drawerMoreToggle && drawerMoreMenu) {
+        drawerMoreSection.addEventListener("pointerenter", () => requestAnimationFrame(positionDrawerMorePopover));
+        drawerMoreSection.addEventListener("focusin", () => requestAnimationFrame(positionDrawerMorePopover));
+        drawerMoreToggle.onclick = () => {
+          const show = !drawerMoreSection.classList.contains("show");
+          drawerChatsSection.classList.remove("show");
+          drawerChatsToggle.setAttribute("aria-expanded", "false");
+          drawerMoreSection.classList.toggle("show", show);
+          drawerMoreToggle.setAttribute("aria-expanded", String(show));
+          if (show) requestAnimationFrame(positionDrawerMorePopover);
+        };
+      }
       document.addEventListener("pointerdown", (event) => {
-        if (!document.body.classList.contains("sidebar-persistent") || drawerChatsSection.contains(event.target)) return;
-        drawerChatsSection.classList.remove("show");
-        drawerChatsToggle.setAttribute("aria-expanded", "false");
+        if (!document.body.classList.contains("sidebar-persistent")) return;
+        if (!drawerChatsSection.contains(event.target)) {
+          drawerChatsSection.classList.remove("show");
+          drawerChatsToggle.setAttribute("aria-expanded", "false");
+        }
+        if (drawerMoreSection && !drawerMoreSection.contains(event.target)) {
+          drawerMoreSection.classList.remove("show");
+          drawerMoreToggle?.setAttribute("aria-expanded", "false");
+        }
       });
       document.addEventListener("keydown", (e) => {
-        if (e.key === "Escape") openDrawer(false);
+        if (e.key === "Escape") {
+          closeDrawerPopovers();
+          openDrawer(false);
+        }
       });
 
       // Drawer Navigation Items (Open full pages)
@@ -4949,6 +5805,7 @@
           });
         }
         applyInterfaceLanguage();
+        if (typeof syncSettingsUI === "function") syncSettingsUI();
       }
       updateLangUI();
 
@@ -5215,7 +6072,7 @@
           syncVoiceChrome(nextState, Boolean(session.vadSpeaking));
           if (statusText !== undefined) setVoiceStatusText(statusText);
           if (nextState === "thinking" || nextState === "transcribing") setExp("think");
-          else if (nextState === "speaking") setExp("speak");
+          else if (nextState === "speaking") setExp("look");
           else setExp("listen");
           if (activePage !== "chat") {
             window.MrDocAssistant?.setGuideSpeaking?.(nextState === "speaking");
@@ -5498,7 +6355,7 @@
               }, 35);
             });
 
-          const speak = async (payload, options = {}) => {
+            const speak = async (payload, options = {}) => {
             if (!session.alive) return;
             stopCapture(session);
             const text = typeof payload === "string" ? payload : payload?.reply || "";
@@ -5508,21 +6365,43 @@
             if (!chunks.length && !audio) return;
 
             setVoiceState(session, "speaking", displayOverride || chunks[0] || "");
+            let overlaySpeakPoseStarted = false;
+            const beginOverlaySpeakPose = () => {
+              if (!session.alive || overlaySpeakPoseStarted) return;
+              overlaySpeakPoseStarted = true;
+              window.MrDocStage?.speak(text);
+              setExp("speak");
+            };
 
+            let streamBlobUrl = "";
             if (!audio && text) {
               const ttsCtrl = new AbortController();
               session.ttsAbort = ttsCtrl;
-              audio = await fetchTtsAudio(text, ttsCtrl.signal);
+              const clean = cleanSpeechText(text);
+              try {
+                const resp = await fetchTtsStreamResponse(clean, ttsCtrl.signal);
+                if (resp.ok) {
+                  const blob = await resp.blob();
+                  if (blob && blob.size) streamBlobUrl = URL.createObjectURL(blob);
+                }
+              } catch (_) {}
+              if (!streamBlobUrl && session.alive) {
+                audio = await fetchTtsAudio(text, ttsCtrl.signal);
+              }
               if (session.ttsAbort === ttsCtrl) session.ttsAbort = null;
-              if (!session.alive) return;
+              if (!session.alive) {
+                if (streamBlobUrl) try { URL.revokeObjectURL(streamBlobUrl); } catch (_) {}
+                return;
+              }
             }
 
-            if (audio) {
+            if (streamBlobUrl || audio) {
               await new Promise((resolve) => {
-                const el = new Audio("data:audio/wav;base64," + audio);
+                const el = new Audio(streamBlobUrl || ("data:audio/wav;base64," + audio));
                 session.audioEl = el;
                 let idx = 0;
                 const scheduleCaptions = () => {
+                  beginOverlaySpeakPose();
                   if (!session.alive || chunks.length <= 1 || displayOverride) return;
                   const totalMs = Number.isFinite(el.duration) && el.duration > 0
                     ? el.duration * 1000
@@ -5540,18 +6419,24 @@
                 };
                 const finishAudio = async (fallbackToBrowser) => {
                   clearTimeout(session.captionTimer);
-                  el.onended = el.onerror = el.onloadedmetadata = null;
+                  el.onplaying = el.onended = el.onerror = el.onloadedmetadata = null;
                   session.audioEl = null;
+                  if (streamBlobUrl) {
+                    try { URL.revokeObjectURL(streamBlobUrl); } catch (_) {}
+                    streamBlobUrl = "";
+                  }
                   if (fallbackToBrowser && session.alive) {
                     for (const chunk of chunks) {
                       if (!session.alive) break;
                       setVoiceStatusText(displayOverride || chunk);
+                      beginOverlaySpeakPose();
                       await speakUtterance(chunk);
                     }
                   }
                   resolve();
                 };
-                el.onloadedmetadata = scheduleCaptions;
+                el.onplaying = beginOverlaySpeakPose;
+                el.onloadedmetadata = () => { if (!el.paused) scheduleCaptions(); };
                 el.onended = () => finishAudio(false);
                 el.onerror = () => finishAudio(true);
                 el.play().then(scheduleCaptions).catch(() => finishAudio(true));
@@ -5562,6 +6447,7 @@
             for (const chunk of chunks) {
               if (!session.alive) break;
               setVoiceStatusText(displayOverride || chunk);
+              beginOverlaySpeakPose();
               await speakUtterance(chunk);
             }
           };
@@ -5951,7 +6837,186 @@
         });
       })();
 
-      $("#stop-speech").onclick = stopSpeech;
+      const settingsOverlay = $("#settings-overlay");
+      const settingsBtn = $("#drawer-settings-btn");
+      const settingsClose = $("#settings-close");
+      const voiceStyleHints = {
+        spark: "Upbeat, crisp Sarvam voice",
+        clone: "Your custom cloned voice",
+        calm: "Gentle, soothing bedside tone",
+      };
+      const voicePreviewSamples = {
+        en: "Hey! I'm Mr.Doc — ready to help make your health clear and easy!",
+        hi: "नमस्ते! मैं Mr.Doc हूँ — आपकी सेहत को आसान बनाने के लिए तैयार!",
+        te: "హలో! నేను Mr.Doc — మీ ఆరోగ్యాన్ని సులభంగా అర్థం చేసుకోవడానికి సిద్ధంగా ఉన్నాను!",
+        ta: "வணக்கம்! நான் Mr.Doc — உங்கள் உடல்நலத்தை எளிதாக்கத் தயாராக இருக்கிறேன்!",
+      };
+      syncSettingsUI = () => {
+        if (!settingsOverlay) return;
+        const voiceToggle = $("#settings-voice-toggle");
+        if (voiceToggle) voiceToggle.setAttribute("aria-checked", String(Boolean(voice)));
+        const style = S.voiceStyle || "spark";
+        const energy = S.voiceEnergy || "energetic";
+        const pace = Number(S.voicePace) || (style === "calm" ? 0.98 : 1.08);
+        settingsOverlay.querySelectorAll("[data-voice-style]").forEach((btn) => {
+          btn.classList.toggle("on", btn.dataset.voiceStyle === style);
+        });
+        settingsOverlay.querySelectorAll("[data-voice-energy]").forEach((btn) => {
+          btn.classList.toggle("on", btn.dataset.voiceEnergy === energy);
+        });
+        const paceInput = $("#settings-voice-pace");
+        const paceVal = $("#settings-voice-pace-val");
+        if (paceInput) paceInput.value = pace.toFixed(2);
+        if (paceVal) paceVal.textContent = `${pace.toFixed(2)}×`;
+        const hintEl = $("#settings-voice-hint");
+        if (hintEl) hintEl.textContent = voiceStyleHints[style] || voiceStyleHints.spark;
+        const previewBtn = $("#settings-voice-preview");
+        if (previewBtn) {
+          const previewActive = speechActive || ttsPending;
+          previewBtn.textContent = previewActive ? "Stop preview" : "Test voice";
+        }
+        const curTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
+        settingsOverlay.querySelectorAll("[data-settings-theme]").forEach((btn) => {
+          btn.classList.toggle("on", btn.dataset.settingsTheme === curTheme);
+        });
+        const langSelect = $("#settings-lang-select");
+        if (langSelect) langSelect.value = S.lang || "en";
+        const readerToggle = $("#settings-reader-toggle");
+        if (readerToggle) readerToggle.setAttribute("aria-checked", String(Boolean(S.readerMode)));
+        const notifStatus = $("#settings-notif-status");
+        const notifBtn = $("#settings-notifications-btn");
+        if (notifStatus && notifBtn) {
+          if (!("Notification" in window)) {
+            notifStatus.textContent = "Not supported in this browser";
+            notifBtn.disabled = true;
+          } else if (Notification.permission === "granted") {
+            notifStatus.textContent = "Notifications enabled on this device";
+            notifBtn.textContent = "Enabled";
+            notifBtn.disabled = true;
+          } else if (Notification.permission === "denied") {
+            notifStatus.textContent = "Blocked in browser site settings";
+            notifBtn.textContent = "Blocked";
+            notifBtn.disabled = true;
+          } else {
+            notifStatus.textContent = "Allow alerts for saved reminders";
+            notifBtn.textContent = "Enable";
+            notifBtn.disabled = false;
+          }
+        }
+      };
+      const openSettingsModal = (open) => {
+        if (!settingsOverlay) return;
+        if (open) {
+          if (!document.body.classList.contains("sidebar-persistent")) openDrawer(false);
+          syncSettingsUI();
+          settingsOverlay.hidden = false;
+          settingsBtn?.setAttribute("aria-expanded", "true");
+          settingsClose?.focus();
+        } else {
+          settingsOverlay.hidden = true;
+          settingsBtn?.setAttribute("aria-expanded", "false");
+        }
+      };
+      if (settingsBtn && settingsOverlay) {
+        settingsBtn.onclick = () => openSettingsModal(settingsOverlay.hidden);
+        settingsClose?.addEventListener("click", () => openSettingsModal(false));
+        settingsOverlay.addEventListener("click", (event) => {
+          if (event.target === settingsOverlay) openSettingsModal(false);
+        });
+        $("#settings-voice-toggle")?.addEventListener("click", () => {
+          ensureVoiceFxContext();
+          voice = S.voice = !voice;
+          save();
+          if (!voice) stopSpeech();
+          updateSpeechUI();
+        });
+        settingsOverlay.querySelectorAll("[data-voice-style]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            ensureVoiceFxContext();
+            const style = btn.dataset.voiceStyle;
+            if (!["spark", "clone", "calm"].includes(style)) return;
+            const prev = S.voiceStyle || "spark";
+            S.voiceStyle = style;
+            if (style === "calm" && (prev !== "calm" && Number(S.voicePace) === 1.08)) S.voicePace = 0.98;
+            else if (style !== "calm" && (prev === "calm" && Number(S.voicePace) === 0.98)) S.voicePace = 1.08;
+            save();
+            updateSpeechUI();
+          });
+        });
+        settingsOverlay.querySelectorAll("[data-voice-energy]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            ensureVoiceFxContext();
+            const energy = btn.dataset.voiceEnergy;
+            if (!["soft", "balanced", "energetic"].includes(energy)) return;
+            S.voiceEnergy = energy;
+            save();
+            updateSpeechUI();
+          });
+        });
+        $("#settings-voice-pace")?.addEventListener("input", (event) => {
+          const val = Math.min(1.3, Math.max(0.85, Number(event.target.value) || 1.08));
+          S.voicePace = Math.round(val * 100) / 100;
+          const paceVal = $("#settings-voice-pace-val");
+          if (paceVal) paceVal.textContent = `${S.voicePace.toFixed(2)}×`;
+        });
+        $("#settings-voice-pace")?.addEventListener("change", () => {
+          save();
+          syncSettingsUI();
+        });
+        $("#settings-voice-preview")?.addEventListener("click", () => {
+          ensureVoiceFxContext();
+          if (speechActive || ttsPending) {
+            stopSpeech();
+            return;
+          }
+          const sample = voicePreviewSamples[S.lang] || voicePreviewSamples.en;
+          speakText(sample, "", true);
+        });
+        settingsOverlay.querySelectorAll("[data-settings-theme]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            setColorTheme(btn.dataset.settingsTheme, btn);
+          });
+        });
+        $("#settings-lang-select")?.addEventListener("change", async (event) => {
+          const lang = event.target.value;
+          if (!["en", "hi", "te", "ta"].includes(lang) || lang === S.lang) return;
+          stopSpeech();
+          S.lang = lang;
+          save();
+          updateLangUI();
+          renderChat();
+          if (activePage !== "chat") renderActivePage();
+          syncSettingsUI();
+          await ensureRecordTranslations(lang);
+          if (activePage !== "chat") renderActivePage();
+        });
+        $("#settings-reader-toggle")?.addEventListener("click", () => {
+          S.readerMode = !S.readerMode;
+          if (!save()) { S.readerMode = !S.readerMode; return; }
+          document.body.classList.toggle("reader-mode", S.readerMode);
+          if (activePage === "me") renderProfilePage();
+          syncSettingsUI();
+        });
+        $("#settings-notifications-btn")?.addEventListener("click", async () => {
+          if (!("Notification" in window)) return notify("This browser does not support system notifications.", true);
+          const permission = await Notification.requestPermission();
+          syncSettingsUI();
+          notify(permission === "granted" ? "Notifications are enabled for reminders on this device." : "Notification permission was not enabled.", permission !== "granted");
+        });
+        $("#settings-open-health-btn")?.addEventListener("click", () => {
+          openSettingsModal(false);
+          switchPage("me");
+        });
+      }
+      if (window.location.protocol !== "file:") {
+        fetch(CONFIG.authConfigEndpoint, { credentials: "same-origin" })
+          .then((r) => (r.ok ? r.json() : null))
+          .then((cfg) => {
+            const cloneBtn = $("#settings-voice-clone");
+            if (cloneBtn && cfg?.clonedVoiceAvailable) cloneBtn.hidden = false;
+          })
+          .catch(() => {});
+      }
       $("#dismiss-status").onclick = () => {
         $("#app-status").hidden = true;
       };
@@ -5959,6 +7024,7 @@
         if (event.key === "Escape") {
           langMenu.classList.remove("show");
           langBtn.setAttribute("aria-expanded", "false");
+          if (settingsOverlay && !settingsOverlay.hidden) openSettingsModal(false);
         }
         if (event.key === "Tab" && $("#drawer").classList.contains("open")) {
           const elements = [
@@ -6064,6 +7130,7 @@
               signOutButton.dataset.label = "Sign in";
               signOutButton.setAttribute("aria-label", "Sign in");
               signOutButton.innerHTML = `${LOGIN_ICON_SVG}<span class="drawer-signout-label">Sign in</span>`;
+              layoutSidebarNavigation();
             }
             return;
           }
@@ -6075,6 +7142,7 @@
             signOutButton.dataset.label = `Sign out (${result.user.username || result.user.email})`;
             signOutButton.setAttribute("aria-label", "Sign out");
             signOutButton.innerHTML = `${LOGOUT_ICON_SVG}<span class="drawer-signout-label">Sign out</span>`;
+            layoutSidebarNavigation();
           }
           const dataResponse = await window.MrDocAccount.fetch("/api/account/data", { credentials: "same-origin", cache: "no-store" });
           const workspace = await dataResponse.json();
@@ -6096,6 +7164,7 @@
           document.body.classList.toggle("reader-mode", S.readerMode);
           voice = S.voice;
           updateLangUI();
+          updateSpeechUI();
           renderChat();
           renderDrawerChats();
           if (currentAssistantState().drafts.length) assistantUi?.revealPending(currentAssistantState().drafts[0].id);
@@ -6133,12 +7202,12 @@
             railToggle.setAttribute("aria-label", expanded ? "Collapse sidebar" : "Expand sidebar");
             railToggle.dataset.label = expanded ? "Collapse sidebar" : "Expand sidebar";
           }
-          const compactHeight = window.innerHeight < 700;
+          const compactHeight = window.innerHeight < 460;
           drawer.querySelectorAll("[data-label]").forEach((item) => {
             if (compactHeight) item.title = item.dataset.label;
             else item.removeAttribute("title");
           });
-          requestAnimationFrame(() => syncDrawerNavPill(false));
+          layoutSidebarNavigation();
         } else {
           document.body.classList.remove("sidebar-expanded");
           drawer.classList.remove("open");
@@ -6150,10 +7219,18 @@
           $(".top-bar").inert = false;
           $("#burger-btn").setAttribute("aria-expanded", "false");
           $("#burger-btn").setAttribute("aria-label", "Expand sidebar");
+          layoutSidebarNavigation();
         }
       }
       window.addEventListener("resize", syncSidebarPresentation, { passive: true });
       syncSidebarPresentation();
+      document.fonts?.ready?.then?.(() => layoutSidebarNavigation());
+      if (document.documentElement.classList.contains("mrdoc-shell-intro")) {
+        setTimeout(() => {
+          document.documentElement.classList.remove("mrdoc-shell-intro");
+          layoutSidebarNavigation();
+        }, 720);
+      }
 
 
       /* ---------- Guided tour (spotlight + blur) ----------

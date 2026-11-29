@@ -48,5 +48,84 @@ class VoiceIntegrationTests(unittest.TestCase):
                 server.transcribe_voice_audio('YXVkaW8=','audio/webm','en')
         self.assertNotIn('synthetic-secret-key',str(err.exception))
 
+    def test_clean_tts_text_adds_natural_pauses_between_headings_and_bullets(self):
+        cleaned = server._clean_tts_text("**What may help**\n- Drink water\n- Rest well")
+        self.assertEqual(cleaned, "What may help. Drink water. Rest well")
+
+    def test_tts_voice_profiles_support_spark_clone_and_calm(self):
+        with patch.object(server, 'SARVAM_VOICE_ID', 'svc-fake-voice'):
+            spark = server._tts_voice_profile('en', 'spark')
+            clone = server._tts_voice_profile('en', 'clone')
+            calm = server._tts_voice_profile('en', 'calm')
+        self.assertEqual(spark['style'], 'spark')
+        self.assertFalse(spark['use_cloned'])
+        self.assertGreater(spark['pace'], 1.0)
+        self.assertGreater(spark['loudness'], 1.1)
+        self.assertEqual(clone['style'], 'clone')
+        self.assertTrue(clone['use_cloned'])
+        self.assertGreater(clone['pace'], 1.0)
+        self.assertEqual(calm['style'], 'calm')
+        self.assertLess(calm['pace'], 1.0)
+
+        custom = server._tts_voice_profile('en', 'spark', voice_pace=1.25, voice_energy='soft')
+        self.assertEqual(custom['pace'], 1.25)
+        self.assertEqual(custom['energy'], 'soft')
+        self.assertLess(custom['pitch'], 0)
+        clamped = server._tts_voice_profile('en', 'spark', voice_pace=5.0, voice_energy='energetic')
+        self.assertEqual(clamped['pace'], 1.35)
+
+    def test_tts_stream_endpoint_streams_mp3_and_caches_output(self):
+        class FakeWsMsg:
+            def __init__(self, msg_type, audio_b64=''):
+                self.type = msg_type
+                self.data = MagicMock(audio=audio_b64)
+
+        class FakeWs:
+            def __init__(self):
+                self.configured = None
+                self.converted = None
+            def __enter__(self):
+                return self
+            def __exit__(self, *args):
+                return False
+            def configure(self, **kwargs):
+                self.configured = kwargs
+            def convert(self, text):
+                self.converted = text
+            def flush(self):
+                pass
+            def __iter__(self):
+                yield FakeWsMsg('audio', base64.b64encode(b'ID3-chunk-1-').decode())
+                yield FakeWsMsg('audio', base64.b64encode(b'chunk-2').decode())
+                yield FakeWsMsg('event')
+
+        fake_client = MagicMock()
+        fake_client.text_to_speech_streaming.connect.return_value = FakeWs()
+
+        httpd = server.MrDocHTTPServer(('127.0.0.1', 0), server.Handler)
+        thread = threading.Thread(target=httpd.serve_forever, daemon=True)
+        thread.start()
+        try:
+            origin = 'http://127.0.0.1:' + str(httpd.server_port)
+            with patch.object(server, 'SARVAM_KEY', 'synthetic-key'), \
+                 patch.object(server, '_get_sarvam_client', return_value=fake_client), \
+                 patch.object(server, '_TTS_STREAM_CACHE', {}), \
+                 patch.object(server, '_INFLIGHT_TTS_JOBS', {}):
+                req = urllib.request.Request(
+                    origin + '/api/tts/stream',
+                    data=json.dumps({'text': 'Hey there! Stay hydrated today.', 'language': 'en', 'voiceStyle': 'spark'}).encode(),
+                    headers={'Content-Type': 'application/json'},
+                    method='POST',
+                )
+                with urllib.request.urlopen(req, timeout=5) as resp:
+                    self.assertEqual(resp.status, 200)
+                    self.assertEqual(resp.headers.get('Content-Type'), 'audio/mpeg')
+                    body = resp.read()
+                self.assertEqual(body, b'ID3-chunk-1-chunk-2')
+        finally:
+            httpd.shutdown()
+            httpd.server_close()
+            thread.join()
+
 if __name__ == '__main__':
     unittest.main()

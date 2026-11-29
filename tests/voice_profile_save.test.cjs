@@ -2,7 +2,8 @@ const test=require('node:test'),assert=require('node:assert/strict'),fs=require(
 const source=fs.readFileSync(path.join(__dirname,'../app.js'),'utf8');
 function setup(saved){
  const state={profile:{name:'Fictional Person',age:'55'}};const fields={'#prof-name':{value:'Fictional Person'},'#prof-age':{value:'63'},'#mh-profile-edit':{hidden:false}};const events=[];
- const context=vm.createContext({sBtn:{},el:{querySelector:s=>fields[s]},S:state,F:[['name'],['age']],save:()=>saved,document:{dispatchEvent:e=>events.push(e.type)},Event:class{constructor(type){this.type=type;}},notify(){},setTimeout(){},renderProfilePage(){},renderDrawerChats(){}});
+ const appActions=require('../app-actions.js').create({getState:()=>state,persist:()=>saved,uuid:()=> 'synthetic',replaceState:before=>{Object.keys(state).forEach(k=>delete state[k]);Object.assign(state,before);}});
+ const context=vm.createContext({sBtn:{},el:{querySelector:s=>fields[s]},S:state,appActions,F:[['name'],['age']],save:()=>saved,document:{dispatchEvent:e=>events.push(e.type)},Event:class{constructor(type){this.type=type;}},notify(){},setTimeout(){},renderProfilePage(){},renderDrawerChats(){}});
  const start=source.indexOf('          sBtn.onclick = () => {'),end=source.indexOf('        el.querySelector("#edit-profile")',start);
  vm.runInContext(source.slice(start,end),context);return{state,fields,events,save:()=>context.sBtn.onclick()};
 }

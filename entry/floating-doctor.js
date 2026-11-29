@@ -123,7 +123,7 @@
   }
   function appendMessage(text, who='assistant') { const el=document.createElement('div'); el.className='mda-msg '+who; el.textContent=text; feed.append(el); feed.scrollTop=feed.scrollHeight; return el; }
   function addAction(label, handler) { const b=document.createElement('button'); b.type='button'; b.textContent=label; b.onclick=handler; actions.append(b); }
-  function openPanel() { cancelMotion(); goHome(); tip.hidden=true; panel.hidden=false; launcher.setAttribute('aria-expanded','true'); input.focus(); }
+  function openPanel() { renderSharedMessages(); cancelMotion(); goHome(); tip.hidden=true; panel.hidden=false; launcher.setAttribute('aria-expanded','true'); input.focus(); }
   function closePanel() { panel.hidden=true; launcher.setAttribute('aria-expanded','false'); launcher.focus(); }
   function navigate(page) { closePanel(); document.querySelector(`.nav-item[data-page="${page}"]`)?.click(); }
   appendMessage(landing ? 'Hi! I can help you explore Mr.Doc. Ask me a question or use Get Started when you are ready.' : 'Hi! I can help you find your way around Mr.Doc or answer a question.');
@@ -163,29 +163,38 @@
   },{passive:true});
   root.querySelector('.mda-close').onclick=closePanel; root.querySelector('.mda-tip-close').onclick=()=>{tip.hidden=true; clearTimeout(tipTimer)};
   root.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!panel.hidden){ e.preventDefault(); closePanel(); }});
-  function localHelp(question) {
-    const q=question.toLowerCase();
-    if (/\b(upload|add|import)\b/.test(q) && /\b(record|report|prescription|document|file)\b/.test(q)) return landing ? 'After you get started, open Medical records and choose a file. You can also add a report from the main chat.' : 'Open Medical records and choose a file, or use the plus button in the main chat. Supported files are PNG, JPEG, WebP and PDF, up to 10 MB.';
-    if (/\b(appointment|appointments)\b/.test(q) && /\b(where|how|find|open|add|create)\b/.test(q)) return 'Open Appointments to add or review your appointment details.';
-    if (/\b(timeline)\b/.test(q) && /\b(where|how|find|open|view)\b/.test(q)) return 'Open Health timeline to explore your dated records and tracked results.';
-    return '';
+  function renderSharedMessages() {
+    if (landing || !window.MrDocAssistant || pending) return;
+    const messages = window.MrDocAssistant.getMessages();
+    feed.replaceChildren();
+    if (!messages.length) {
+      appendMessage('Hi! I can help you find your way around Mr.Doc or answer a question.');
+      return;
+    }
+    messages.slice(-20).forEach(message => appendMessage(message.text, message.role === "user" ? "user" : "assistant"));
   }
-  form.addEventListener('submit',async event=>{
-    event.preventDefault(); const question=input.value.trim(); if(!question||pending) return;
-    appendMessage(question,'user'); input.value=''; pending=true; send.disabled=true;
-    const command = !landing && window.MrDocHandleCommand?.(question);
-    if (command) { appendMessage(command.reply || 'Follow the highlighted control.'); pending=false; send.disabled=false; return; }
-    const local=localHelp(question);
-    if (local) { appendMessage(local); history.push({role:'User',text:question},{role:'Assistant',text:local}); pending=false; send.disabled=false; return; }
-    const waiting=appendMessage('Thinking…');
-    let lang='en'; try { const value=JSON.parse(localStorage.getItem('carely')||'{}'); if(['en','hi','te','ta'].includes(value.lang)) lang=value.lang; } catch(_) {}
+  window.addEventListener("mrdoc:conversation-updated", renderSharedMessages);
+  window.addEventListener("mrdoc:assistant-busy", event => { send.disabled = pending || Boolean(event.detail); });
+  form.addEventListener('submit', async event => {
+    event.preventDefault(); const question = input.value.trim();
+    if (!question || pending || window.MrDocAssistant?.isBusy()) return;
+    appendMessage(question, 'user'); input.value = ''; pending = true; send.disabled = true;
+    const waiting = appendMessage('Thinking…');
     try {
-      const context = landing ? 'The user is viewing the Mr.Doc welcome page.' : `The user is viewing the ${currentPage()} page in Mr.Doc.`;
-      const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:`${context} Answer the following question concisely. You do not have access to the user's medical records or profile in this assistant. If they ask about those, ask them to use the main chat or relevant page.\n\n${history.slice(-6).map(item => `${item.role}: ${item.text}`).join("\n")}\nUser: ${question}`,language:lang,voice:false})});
-      const result=await response.json(); if(!response.ok||!result.text) throw new Error(result.error||'Unable to get a response.');
-      waiting.textContent=result.text; history.push({role:'User',text:question},{role:'Assistant',text:result.text});
-    } catch(error) { waiting.textContent='I couldn’t get a response right now. Please check the server and try again.'; }
-    finally { pending=false; send.disabled=false; feed.scrollTop=feed.scrollHeight; }
+      if (!landing) {
+        if (!window.MrDocAssistant) throw new Error("The workspace assistant is still connecting. Please try again in a moment.");
+        const result = await window.MrDocAssistant.send(question, { source: 'helper', speak: false });
+        waiting.textContent = result?.reply || 'Your request was stopped. Existing drafts are preserved.';
+      } else {
+        const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
+          prompt: `The user is on the MR.DOC welcome page. Explain health-app features and how to get started, in the language of their message. This welcome conversation has no access to account records and cannot execute app actions. Ask them to choose Get Started for account tasks.\n${history.slice(-6).map(item => item.role + ': ' + item.text).join('\n')}\nUser: ${question}`,
+          language: 'en', voice: false, allowGuide: false,
+        }) });
+        const result = await response.json(); if (!response.ok || !result.text) throw new Error(result.error || 'Unable to get a response.');
+        waiting.textContent = result.text; history.push({ role: 'User', text: question }, { role: 'Assistant', text: result.text });
+      }
+    } catch (error) { waiting.textContent = error.message || 'The assistant is unavailable. Please try again.'; }
+    finally { pending = false; send.disabled = Boolean(window.MrDocAssistant?.isBusy()); renderSharedMessages(); feed.scrollTop = feed.scrollHeight; }
   });
   if (!landing) {
     document.addEventListener('click',event=>{ const nav=event.target.closest('[data-page]'); if(!nav || root.contains(nav) || guiding) return; const guide=guides[nav.dataset.page]; if(guide) setTimeout(()=>{ if(!guiding) showTip(...guide); },350); });

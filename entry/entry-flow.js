@@ -103,7 +103,7 @@
 
   async function saveCloudWorkspace(workspace, csrfToken) {
     if (!csrfToken) return;
-    const resp = await fetch("/api/account/data", {
+    const resp = await window.MrDocAccount.fetch("/api/account/data", {
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
@@ -170,6 +170,7 @@
 
   async function hydrateAuthenticatedUser(user, csrfToken, isNewSignup = false) {
     activeSession = { user, csrfToken };
+    window.MrDocAccount.acceptSession(activeSession);
     localStorage.removeItem("mrdoc_guest_mode");
     localStorage.removeItem("mrdoc_has_signed_out");
     localStorage.setItem("mrdoc_account_id", user.id);
@@ -447,6 +448,7 @@
       const sess = await resp.json();
       if (resp.ok && sess.authenticated && sess.user) {
         activeSession = { user: sess.user, csrfToken: sess.csrfToken };
+        window.MrDocAccount.acceptSession(activeSession);
         if (oauthDone) {
           await hydrateAuthenticatedUser(sess.user, sess.csrfToken, false);
         }
@@ -456,4 +458,7 @@
       document.documentElement.classList.remove("oauth-resuming");
     }
   })();
+  window.addEventListener("mrdoc:account-session", event => {
+    if (event.detail?.user?.id === activeSession?.user?.id) activeSession = event.detail;
+  });
 })();

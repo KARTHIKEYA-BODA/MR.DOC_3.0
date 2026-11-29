@@ -606,6 +606,10 @@ class SupabaseClient:
 
         prof = profiles[0] if profiles else None
         ud_row = user_data_rows[0] if user_data_rows else None
+        snapshot = (ud_row or {}).get("data_json") or {}
+        snapshot = snapshot if isinstance(snapshot, dict) else {}
+        saved_chats = {str(c.get("id")): c for c in snapshot.get("chats", []) if isinstance(c, dict)}
+        saved_appointments = {str(a.get("id")): a for a in snapshot.get("appointments", []) if isinstance(a, dict)}
         has_normalized = any((record_rows, chat_rows, health_rows, reminder_rows, appointment_rows, family_rows)) or (
             prof is not None and (bool(prof.get("profile")) or bool(prof.get("onboarding_status")))
         )
@@ -648,6 +652,7 @@ class SupabaseClient:
                 "id": str(row["id"]),
                 "title": str(row.get("title") or "New chat"),
                 "msgs": list(row.get("msgs") or []),
+                "assistantState": row.get("assistant_state") or saved_chats.get(str(row["id"]), {}).get("assistantState") or {},
             }
             for row in chat_rows
         ]
@@ -692,6 +697,8 @@ class SupabaseClient:
                 "facility": str(row.get("facility") or ""),
                 "tests": str(row.get("tests") or ""),
                 "notes": str(row.get("notes") or ""),
+                "reminderMinutes": (row.get("reminder_minutes") if row.get("reminder_minutes") is not None else saved_appointments.get(str(row["id"]), {}).get("reminderMinutes", 0)),
+                "reminderFiredAt": str(row.get("reminder_fired_at") or saved_appointments.get(str(row["id"]), {}).get("reminderFiredAt") or ""),
             }
             for row in appointment_rows
         ]
@@ -718,6 +725,7 @@ class SupabaseClient:
             "reminders": reminders,
             "appointments": appointments,
             "familyMembers": family_members,
+            "operationReceipts": snapshot.get("operationReceipts", [])[-100:] if isinstance(snapshot.get("operationReceipts"), list) else [],
         }
         if prof and prof.get("onboarding_draft") is not None:
             state["onboardingDraft"] = prof["onboarding_draft"]
@@ -831,11 +839,12 @@ class SupabaseClient:
                         "id": cid,
                         "title": str(chat.get("title") or "New chat"),
                         "msgs": list(chat.get("msgs") or []),
+                        "assistant_state": chat.get("assistantState") if isinstance(chat.get("assistantState"), dict) else {},
                         "sort_order": idx,
                     })
         self._delete_missing_ids("chats", user_id, chat_ids, access_token=access_token, use_secret=use_secret)
         if chat_rows:
-            self._rest_upsert("chats", chat_rows, "user_id,id", access_token=access_token, use_secret=use_secret)
+            self._upsert_workspace_rows("chats", chat_rows, ("assistant_state",), access_token=access_token, use_secret=use_secret)
 
         # Health items
         raw_items = data.get("healthItems") if isinstance(data.get("healthItems"), list) else []
@@ -915,10 +924,12 @@ class SupabaseClient:
                         "facility": str(item.get("facility") or ""),
                         "tests": str(item.get("tests") or ""),
                         "notes": str(item.get("notes") or ""),
+                        "reminder_minutes": item.get("reminderMinutes") if item.get("reminderMinutes") in (0, 60, 120) else 0,
+                        "reminder_fired_at": str(item.get("reminderFiredAt") or ""),
                     })
         self._delete_missing_ids("appointments", user_id, appt_ids, access_token=access_token, use_secret=use_secret)
         if appt_rows:
-            self._rest_upsert("appointments", appt_rows, "user_id,id", access_token=access_token, use_secret=use_secret)
+            self._upsert_workspace_rows("appointments", appt_rows, ("reminder_minutes", "reminder_fired_at"), access_token=access_token, use_secret=use_secret)
 
         # Legacy-compatible user_data snapshot
         ud_res = self._rest_upsert(
@@ -929,6 +940,28 @@ class SupabaseClient:
             use_secret=use_secret,
         )
         return str((ud_res[0] if ud_res else {}).get("updated_at") or now_iso)
+
+    def _upsert_workspace_rows(self, table, rows, optional_columns, **kwargs):
+        """Allow a rolling upgrade; the workspace snapshot retains new fields.
+
+        Retry only an explicitly missing new column, never a network/auth failure.
+        """
+        try:
+            return self._rest_upsert(table, rows, "user_id,id", **kwargs)
+        except SupabaseError as error:
+            missing_column = error.code in ("PGRST204", "42703") or (
+                error.status_code == 400 and "column" in str(error).lower())
+            if not missing_column or not any(column in str(error) for column in optional_columns):
+                raise
+            compatible = [{k: v for k, v in row.items() if k not in optional_columns} for row in rows]
+            return self._rest_upsert(table, compatible, "user_id,id", **kwargs)
+
+    def load_assistant_workspace(self, user_id, *, access_token):
+        """Read the committed workspace in one owner-scoped request per turn."""
+        rows = self._rest_select("user_data", {"user_id": f"eq.{user_id}"}, access_token=access_token)
+        if rows and isinstance(rows[0].get("data_json"), dict):
+            return rows[0]["data_json"]
+        return self.load_workspace(user_id, access_token=access_token)[0] or {}
 
     # -----------------------------------------------------------------------
     # Supabase Storage

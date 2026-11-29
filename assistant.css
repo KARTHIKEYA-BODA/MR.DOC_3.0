@@ -1,0 +1,31 @@
+.assistant-workbench{position:fixed;z-index:1100002;right:18px;top:82px;width:min(390px,calc(100vw - 36px));color:var(--text,#183949);font:14px/1.5 system-ui,sans-serif}
+.assistant-workbench[hidden]{display:none!important}
+.assistant-workbench>details{border:1px solid var(--border,#cbdde4);border-radius:16px;background:var(--surface,#fff);box-shadow:0 8px 28px #143a4c1a;overflow:hidden}
+.assistant-workbench>details>summary{padding:12px 16px;font-weight:650;cursor:pointer;min-height:44px}
+.assistant-workbench-body{padding:0 14px 14px;max-height:calc(100dvh - 160px);overflow:auto;overscroll-behavior:contain}
+.assistant-workbench button{font:inherit;min-height:44px;border:1px solid #aacdd8;border-radius:9px;background:#eaf6fa;color:#123d50;padding:8px 12px;cursor:pointer;margin:4px 4px 4px 0}
+.assistant-workbench button:disabled{opacity:.6;cursor:wait}
+.assistant-workbench :focus-visible{outline:3px solid #1b93ba;outline-offset:3px}
+.assistant-draft{border-top:1px solid #d6e4e9;padding:10px 0}
+.assistant-draft>summary{cursor:pointer;font-weight:650;padding:5px 0;min-height:36px}
+.assistant-draft-status,.assistant-sync-status{font-size:12px;margin:5px 0;color:var(--muted,#526d79)}
+.assistant-draft-field{display:flex;flex-direction:column;gap:4px;margin:10px 0;font-size:13px}
+.assistant-draft-field input,.assistant-draft-field select,.assistant-draft-field textarea{font:inherit;box-sizing:border-box;width:100%;min-height:44px;padding:9px 10px;border:1px solid #b7cdd7;border-radius:8px;background:var(--surface,#fff);color:inherit}
+.assistant-draft fieldset{display:flex;flex-wrap:wrap;gap:9px;border:1px solid #cbdde4;border-radius:8px;margin:12px 0}
+.assistant-draft fieldset label{display:flex;align-items:center;gap:5px;min-height:36px}
+.assistant-draft-controls{display:flex;gap:6px;flex-wrap:wrap}
+.assistant-draft-controls button[type=submit]{background:#087e9d;color:#fff;border-color:#087e9d}
+.assistant-inline-error{color:#b32939;font-size:13px}
+.assistant-outcome{font-size:13px;margin:8px 0}
+html[data-theme=dark] .assistant-workbench>details{background:#16232b;border-color:#2b3f4b;color:#e4eef2;box-shadow:0 12px 34px rgba(0,0,0,.45)}
+html[data-theme=dark] .assistant-workbench button{background:#1b3140;border-color:#2f4b5c;color:#dbe8f0}
+html[data-theme=dark] .assistant-workbench button:hover{background:#223d50;color:#fff}
+html[data-theme=dark] .assistant-workbench .assistant-draft-controls button[type=submit]{background:#176eac;border-color:#176eac;color:#fff}
+html[data-theme=dark] .assistant-workbench .assistant-draft-controls button[type=submit]:hover{background:#1c7ec2}
+html[data-theme=dark] .assistant-draft{border-top-color:#263844}
+html[data-theme=dark] .assistant-draft-status,html[data-theme=dark] .assistant-sync-status{color:#9cb0be}
+html[data-theme=dark] .assistant-draft fieldset{border-color:#2b3f4b}
+html[data-theme=dark] .assistant-inline-error{color:#ff8a80}
+html[data-theme=dark] .assistant-draft-field input,html[data-theme=dark] .assistant-draft-field select,html[data-theme=dark] .assistant-draft-field textarea{background:#101a20;border-color:#2b3f4b;color:#e4eef2}
+@media(max-width:640px){.assistant-workbench{top:74px;right:10px;width:calc(100vw - 20px)}.assistant-workbench-body{max-height:55dvh}}
+@media print{.assistant-workbench{display:none!important}}

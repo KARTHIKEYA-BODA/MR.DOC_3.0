@@ -9,6 +9,7 @@
 */
 
       const CONFIG = {
+        assistantEndpoint: "/api/assistant",
         endpoint:
           window.location.protocol === "file:"
             ? "http://localhost:8000/api/chat"
@@ -30,7 +31,7 @@
         signal?.addEventListener("abort", abort, { once: true });
         const timer = setTimeout(abort, timeoutMs);
         try {
-          const response = await fetch(url, {
+          const response = await (window.MrDocAccount?.fetch || fetch)(url, {
             method: payload === undefined ? "GET" : "POST",
             credentials: "same-origin",
             headers: payload === undefined
@@ -489,6 +490,7 @@
           .map((c) => ({
             id: c.id,
             title: stringValue(c.title) || "New chat",
+            assistantState: window.MrDocAssistantController.normalizeState(c.assistantState),
             msgs: (Array.isArray(c.msgs) ? c.msgs : [])
               .filter((m) => m && typeof m.text === "string")
               .map((m) => ({
@@ -544,6 +546,7 @@
         next.familySelectedMemberId = stringValue(next.familySelectedMemberId);
         if (!next.familyMembers.some((member) => member.id === next.familySelectedMemberId)) next.familySelectedMemberId = next.familyMembers[0]?.id || "";
         next.watchConnected = next.watchConnected === true;
+        next.operationReceipts = Array.isArray(next.operationReceipts) ? next.operationReceipts.filter(id => typeof id === "string").slice(-100) : [];
         return next;
       }
 
@@ -554,11 +557,54 @@
       let cloudSaveTimer = 0;
       let cloudSavePromise = null;
       let cloudSaveQueued = false;
+      let accountReady = Promise.resolve();
+      let workspaceSyncStatus = "local";
+      let accountConflict = false;
+      const ACCOUNT_CONFLICT_MSG = "The signed-in account changed in another tab. Reload before saving; your on-device changes have been preserved.";
+      function flagAccountConflict(message = ACCOUNT_CONFLICT_MSG) {
+        if (accountConflict) return;
+        accountConflict = true;
+        clearTimeout(cloudSaveTimer);
+        setWorkspaceSyncStatus("error");
+        notify(message, true);
+      }
+      function checkCrossTabAccountState() {
+        if (!cloudAuth) return false;
+        const storedAccount = localStorage.getItem("mrdoc_account_id");
+        const signedOut = localStorage.getItem("mrdoc_has_signed_out") === "1";
+        if (signedOut || (storedAccount && storedAccount !== cloudAuth.user.id)) {
+          flagAccountConflict();
+          return true;
+        }
+        return false;
+      }
+      window.addEventListener("mrdoc:account-session", event => {
+        const session = event.detail;
+        if (session && (!cloudAuth || cloudAuth.user.id === session.user.id)) cloudAuth = session;
+        window.mrdocCsrfToken = cloudAuth?.csrfToken || "";
+      });
+      window.addEventListener("mrdoc:account-conflict", () => flagAccountConflict());
+      window.addEventListener("storage", event => {
+        if (!cloudAuth) return;
+        if (event.key === "mrdoc_has_signed_out" && event.newValue === "1") flagAccountConflict();
+        if (event.key === "mrdoc_account_id" && event.newValue && event.newValue !== cloudAuth.user.id) flagAccountConflict();
+      });
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible") checkCrossTabAccountState();
+      });
+      function setWorkspaceSyncStatus(status) {
+        if (status === workspaceSyncStatus) return;
+        workspaceSyncStatus = status;
+        window.dispatchEvent(new CustomEvent("mrdoc:sync-status", { detail: status }));
+        window.MrDocAssistant?.render();
+      }
 
       function syncAccountWorkspace() {
         if (!cloudAuth) return Promise.resolve(false);
+        if (checkCrossTabAccountState()) return Promise.resolve(false);
         if (cloudSavePromise) { cloudSaveQueued = true; return cloudSavePromise; }
         cloudSavePromise = (async () => {
+          setWorkspaceSyncStatus("syncing");
           do {
             cloudSaveQueued = false;
             const snapshot = JSON.stringify(S);
@@ -567,7 +613,7 @@
               return false;
             }
             try {
-              const response = await fetch("/api/account/data", {
+              const response = await window.MrDocAccount.fetch("/api/account/data", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "X-CSRF-Token": cloudAuth.csrfToken },
                 credentials: "same-origin",
@@ -580,10 +626,12 @@
                 if (result.updatedAt) localStorage.setItem("mrdoc_cloud_updated_at", result.updatedAt);
               }
             } catch (error) {
+              setWorkspaceSyncStatus("error");
               if (error?.name !== "AbortError") notify(`${error.message || "Account sync failed."} Your latest changes remain on this device.`, true);
               return false;
             }
           } while (cloudSaveQueued);
+          setWorkspaceSyncStatus("synced");
           return true;
         })().finally(() => { cloudSavePromise = null; });
         return cloudSavePromise;
@@ -591,6 +639,8 @@
 
       function queueAccountSync() {
         if (!cloudAuth) return;
+        if (checkCrossTabAccountState()) return;
+        setWorkspaceSyncStatus("syncing");
         try { localStorage.setItem("mrdoc_cloud_dirty", "1"); } catch (_) {}
         clearTimeout(cloudSaveTimer);
         cloudSaveTimer = setTimeout(syncAccountWorkspace, 700);
@@ -629,11 +679,19 @@
         }
       };
 
+      const appActions = window.MrDocAppActions.create({
+        getState: () => S,
+        replaceState: previous => { Object.keys(S).forEach(key => delete S[key]); Object.assign(S, previous); },
+        persist: save,
+      });
+      const workspaceRecord = id => window.MrDocAppActions.records(S).find(record => record.id === id);
+
       const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
       const bd = $("#bd"),
         hd = $("#hd");
 
       for (const [k, v] of Object.entries(IMG.b)) {
+        if (bd.querySelector(`img[data-k="${k}"]`)) continue;
         const i = document.createElement("img");
         i.src = v;
         i.alt = "";
@@ -646,6 +704,7 @@
         bd.appendChild(i);
       }
       for (const [k, v] of Object.entries(IMG.h)) {
+        if (hd.querySelector(`img[data-k="${k}"]`)) continue;
         const i = document.createElement("img");
         i.src = v;
         i.alt = "";
@@ -803,6 +862,7 @@
       function newChat() {
         cancelPendingChat();
         stopSpeech();
+        resetAssistantTransientUi();
         const c = { id: crypto.randomUUID(), title: "New chat", msgs: [] };
         S.chats.unshift(c);
         S.active = c.id;
@@ -1062,6 +1122,8 @@
       // Chat View Rendering (NO Initial Auto-Greeting, Suggestions ON TOP)
       // ---------------------------------------------------------------------------
       function renderChat() {
+        window.MrDocAssistant?.render();
+        window.dispatchEvent(new Event("mrdoc:conversation-updated"));
         const c = cur();
         $("#msgs").innerHTML = "";
 
@@ -1282,7 +1344,7 @@
       function switchPage(page, options = {}) {
         if (!$(`#view-${page}`)) return;
         if (activePage === "body" && page !== "body") window.MrDocAnatomy?.dispose();
-        cancelPendingChat();
+        if (!options.assistant) cancelPendingChat();
         stopSpeech();
         if (page !== activePage && !options.fromBack) returnPage = activePage;
         activePage = page;
@@ -1328,6 +1390,7 @@
         requestAnimationFrame(() => {
           syncDrawerNavPill();
           guideEngine?.recalculate();
+          window.MrDocAssistant?.previewPage(page);
         });
       }
 
@@ -1351,10 +1414,16 @@
           s.textContent = c.title === "New chat" ? "Untitled chat" : c.title;
           s.style.cursor = "pointer";
           s.onclick = () => {
+            if (S.active !== c.id) {
+              cancelPendingChat();
+              stopSpeech();
+              resetAssistantTransientUi();
+            }
             S.active = c.id;
             save();
             renderDrawerChats();
             switchPage("chat");
+            if (currentAssistantState().drafts.length) assistantUi?.revealPending(currentAssistantState().drafts[0].id);
           };
           const x = document.createElement("button");
           x.className = "x";
@@ -1366,6 +1435,7 @@
             if (S.active === c.id) {
               cancelPendingChat();
               stopSpeech();
+              resetAssistantTransientUi();
             }
             S.chats = S.chats.filter((z) => z.id !== c.id);
             if (S.active === c.id) S.active = S.chats[0] ? S.chats[0].id : null;
@@ -1575,9 +1645,12 @@
           const date = stringValue(data.get("date")), time = stringValue(data.get("time"));
           const when = new Date(`${date}T${time}:00`).getTime();
           if (!Number.isFinite(when) || when <= Date.now()) { notify("Choose an appointment time in the future.", true); return; }
-          const item = { id: crypto.randomUUID(), date, time, clinician: stringValue(data.get("clinician")) === "Other" ? stringValue(data.get("customClinician")) : stringValue(data.get("clinician")), facility: stringValue(data.get("facility")), tests: stringValue(data.get("tests")), notes: stringValue(data.get("notes")), reminderMinutes: [60,120].includes(Number(data.get("reminderMinutes"))) ? Number(data.get("reminderMinutes")) : 0, reminderFiredAt: "" };
-          S.appointments.push(item);
-          if (!save()) { S.appointments = S.appointments.filter(a => a.id !== item.id); return; }
+          const values = { date, time, clinician: stringValue(data.get("clinician")) === "Other" ? stringValue(data.get("customClinician")) : stringValue(data.get("clinician")), facility: stringValue(data.get("facility")), tests: stringValue(data.get("tests")), notes: stringValue(data.get("notes")), reminderMinutes: [60,120].includes(Number(data.get("reminderMinutes"))) ? Number(data.get("reminderMinutes")) : 0 };
+          const assistantDraft = currentAssistantState().drafts.find(draft => draft.id === visibleAssistantDraftId && draft.type === "appointment");
+          if (assistantDraft?.values.id) values.id = assistantDraft.values.id;
+          const saved = appActions.commit("appointment", values, { operationId: assistantDraft?.id });
+          if (!saved.ok) { notify(saved.message, true); return; }
+          const item = saved.item;
           voiceTasks?.reset(); lastSavedAppointmentId = item.id;
           document.dispatchEvent(new CustomEvent("mrdoc:appointment-saved", {detail:{id:item.id}}));
           renderAppointmentsPage();
@@ -1593,7 +1666,7 @@
 
       function applyAppointmentDraft(draft, options = {}) {
         if (!draft || typeof draft !== "object") return;
-        switchPage("appointments");
+        if (!options.stay) switchPage("appointments", { assistant: Boolean(options.assistant) });
         requestAnimationFrame(() => {
           const form = document.querySelector("#appointment-form");
           if (!form) return;
@@ -1644,7 +1717,7 @@
           if (draft.reminderMinutes !== undefined && form.elements.reminderMinutes) form.elements.reminderMinutes.value = String(draft.reminderMinutes);
           form.elements.time.dispatchEvent(new Event("change"));
           form.scrollIntoView?.({ behavior: "smooth", block: "nearest" });
-          if (!options.voiceTask && guideEngine && form.querySelector("#btn-save-appointment")) {
+          if (!options.voiceTask && !options.assistant && guideEngine && form.querySelector("#btn-save-appointment")) {
             setTimeout(() => guideEngine.startGuide("saveAppointment"), 260);
           }
         });
@@ -1794,9 +1867,8 @@
           }
           const removedWithReports = S.familyMembers.filter((savedMember) => savedMember.records?.length && !drafts.some((draft) => draft.id === savedMember.id));
           if (removedWithReports.length && !window.confirm(`Removing ${removedWithReports.map((item) => item.name || "a family member").join(", ")} will also delete their saved health reports. Continue?`)) return;
-          S.familyMembers = drafts.map((member) => ({ ...member, name: member.name.trim() }));
-          S.familySelectedMemberId = S.familyMembers[0]?.id || "";
-          if (!save()) { S.familyMembers=previousFamily.members; S.familySelectedMemberId=previousFamily.selected; S.familySelfName=previousFamily.name; S.familySelfAge=previousFamily.age; S.familyCustomName=previousFamily.custom; return; }
+          const saved = appActions.commit("family", { members: drafts.map(member => ({ ...member, name: member.name.trim() })), familySelfName: S.familySelfName, familySelfAge: S.familySelfAge, familyCustomName: S.familyCustomName });
+          if (!saved.ok) { S.familySelfName=previousFamily.name; S.familySelfAge=previousFamily.age; S.familyCustomName=previousFamily.custom; notify(saved.message, true); return; }
           document.dispatchEvent(new Event("mrdoc:family-saved"));
           switchPage("family-records");
           notify("Family saved. Choose a member to view or add their health reports.");
@@ -2090,10 +2162,10 @@
           const selectedDay = !Array.isArray(reminder.days) || !reminder.days.length || reminder.days.includes(now.getDay());
           const dailyDue = !reminder.scheduledAt && withinDateRange && selectedDay && reminder.time === time && reminder.lastFired !== day;
           if (!oneTimeDue && !dailyDue) continue;
-          const record = S.records.find((r) => r.id === reminder.recordId && r.medicinesConfirmed);
-          const careRecord = reminder.type === "care" ? S.records.find((r) => r.id === reminder.recordId && !isDemo(r) && !isUnavailable(r)) : null;
+          const record = workspaceRecord(reminder.recordId);
+          const careRecord = reminder.type === "care" && record && !isDemo(record) && !isUnavailable(record) ? record : null;
           const med = reminder.type === "care" ? null : record?.medicines?.[reminder.medicineIndex];
-          if (reminder.type === "care" ? ![...(careRecord?.selfCareTips || []), ...(careRecord?.translations?.[S.lang]?.selfCareTips || [])].includes(reminder.message) : !med) continue;
+          if (reminder.type === "care" ? ![...(careRecord?.selfCareTips || []), ...(careRecord?.translations?.[S.lang]?.selfCareTips || [])].includes(reminder.message) : !record?.medicinesConfirmed || !med?.userVerified || med.needsReview) continue;
           if (oneTimeDue) reminder.firedAt = now.toISOString();
           else reminder.lastFired = day;
           save();
@@ -2156,7 +2228,7 @@
         setTimeout(presentNextReminderPopup, openRecord ? 350 : 80);
       }
       function openMedicineReminderSetup(recordId, medicineIndex) {
-        const record = S.records.find((item) => item.id === recordId);
+        const record = workspaceRecord(recordId);
         const medicine = record?.medicines?.[medicineIndex];
         if (!record?.medicinesConfirmed || !medicine?.userVerified || medicine.needsReview || !medicine.name || medicine.name.toLowerCase() === "illegible") {
           notify("Review and confirm this prescription before setting a reminder.", true);
@@ -2184,7 +2256,8 @@
         $("#medicine-reminder-hour").focus();
       }
       function openCareReminderSetup(recordId, message) {
-        const record = S.records.find((item) => item.id === recordId && !isDemo(item) && !isUnavailable(item));
+        const candidate = workspaceRecord(recordId);
+        const record = candidate && !isDemo(candidate) && !isUnavailable(candidate) ? candidate : null;
         const availableTips = [...(record?.selfCareTips || []), ...(record?.translations?.[S.lang]?.selfCareTips || [])];
         if (!availableTips.includes(message)) return notify("This report suggestion is no longer available.", true);
         const setup = $("#medicine-reminder-setup");
@@ -2215,7 +2288,7 @@
           return;
         }
         list.innerHTML = S.reminders.map((reminder, index) => {
-          const record = S.records.find((item) => item.id === reminder.recordId);
+          const record = workspaceRecord(reminder.recordId);
           const medicine = record?.medicines?.[reminder.medicineIndex];
           const isCare = reminder.type === "care";
           const name = isCare ? "Care suggestion" : medicine?.name || "Medicine from saved prescription";
@@ -3334,9 +3407,9 @@
           sBtn.onclick = () => {
             const age = el.querySelector("#prof-age").value;
             if (age && (!/^\d{1,3}$/.test(age) || Number(age) > 130)) { notify("Please enter an age between zero and 130.", true); return; }
-            const previous = {...S.profile};
-            F.forEach(([key]) => { S.profile[key] = el.querySelector(`#prof-${key}`).value; });
-            if (save()) {
+            const changes = Object.fromEntries(F.map(([key]) => [key, el.querySelector(`#prof-${key}`).value]));
+            const saved = appActions.commit("profile", { changes });
+            if (saved.ok) {
               document.dispatchEvent(new Event("mrdoc:profile-saved"));
               notify("Health profile saved on this browser.");
               const old = sBtn.textContent;
@@ -3346,7 +3419,7 @@
               }, 1600);
               el.querySelector("#mh-profile-edit").hidden = true;
               renderProfilePage();
-            } else { S.profile = previous; }
+            } else { notify(saved.message, true); }
             renderDrawerChats();
           };
         el.querySelector("#edit-profile")?.addEventListener("click", () => {
@@ -3404,8 +3477,8 @@
         el.querySelector("#save-abha").onclick = () => {
           try {
             const fields = MrDocHealth.validateAbha(el.querySelector("#abha-number").value, el.querySelector("#abha-address").value.trim());
-            const previous = { ...S.profile }; Object.assign(S.profile, fields);
-            if (!save()) { S.profile = previous; return; }
+            const saved = appActions.commit("abha", fields);
+            if (!saved.ok) { notify(saved.message, true); return; }
             document.dispatchEvent(new Event("mrdoc:abha-saved"));
             renderProfilePage(); notify("Card details saved in this browser. No ABHA account was connected.");
           } catch(error) { notify(error.message, true); }
@@ -3992,8 +4065,9 @@
         speechActive = false,
         speechDone = null;
       const ttsAudioCache = new Map();
+      let assistantSpeechLanguage = "";
       const speechLanguage = () =>
-        ({ en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" })[S.lang];
+        assistantSpeechLanguage || ({ en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" })[S.lang];
       async function fetchTtsAudio(text, signal) {
         const clean = String(text || "").replace(/[*_`#>~]/g, "").replace(/\s+/g, " ").trim().slice(0, 1200);
         if (!clean) return "";
@@ -4384,16 +4458,212 @@
         if (task.type === "cancel") { voiceTasks?.reset(); switchPage("appointments"); }
         return task.reply;
       }
-      window.MrDocHandleCommand = (text) => {
-        const task = routeVoiceTask(text); if(!task) return null;
-        const reply = executeVoiceTask(task);
-        if(task.type === "ready") setTimeout(() => guideEngine?.startGuide("saveAppointment"),400);
-        else if(voice && !task.guided) speakText(reply);
-        return {reply};
+      let assistantChoices = [], assistantOutcomes = [], assistantControls = [], visibleAssistantDraftId = "";
+      let assistantUi;
+      function resetAssistantTransientUi() {
+        assistantChoices = [];
+        assistantOutcomes = [];
+        assistantControls = [];
+        visibleAssistantDraftId = "";
+        assistantUi?.hide?.();
+        renderAssistantWorkspace();
+      }
+      const currentAssistantState = () => {
+        const chat = cur();
+        if (!chat) return { version: 1, drafts: [] };
+        return chat.assistantState ||= window.MrDocAssistantController.normalizeState({});
       };
+      function describeAssistantDraft(draft) {
+        const v = draft.values;
+        if (draft.type === "reminder") {
+          const record = workspaceRecord(v.recordId);
+          const medicine = record?.medicines?.[v.medicineIndex];
+          return [record?.patientName, record?.title, medicine?.name, v.message].filter(Boolean).join(" · ");
+        }
+        if (draft.type === "appointment") return "This saves your visit planner. It does not book a hospital appointment. Alerts run while Mr.Doc is open.";
+        if (draft.type === "abha") return "Check these details against your card. Saving does not connect or verify an ABHA account.";
+        if (draft.type === "progress") return workspaceRecord(v.recordId)?.title || "Your own progress note, separate from the report findings.";
+        if (draft.type === "delete") {
+          const items = { appointment: S.appointments, reminder: S.reminders, family_member: S.familyMembers, chat: S.chats };
+          const item = v.target === "record" ? workspaceRecord(v.id) : items[v.target]?.find(item => item.id === v.id);
+          return ["Review removal:", item?.name || item?.title || item?.facility || item?.date || v.target].filter(Boolean).join(" ");
+        }
+        return "Review these details before saving.";
+      }
+      function renderAssistantWorkspace() {
+        assistantUi?.render({ state: currentAssistantState(), language: S.lang, choices: assistantChoices,
+          results: assistantOutcomes, controls: assistantControls, busy, sync: workspaceSyncStatus });
+      }
+      function previewAssistantDraft(draft, navigate = true) {
+        if (!draft) return;
+        visibleAssistantDraftId = draft.id;
+        const v = draft.values;
+        let page = { appointment: "appointments", profile: "me", family_member: "family", abha: "me", progress: "details", reminder: "records" }[draft.type];
+        if (draft.type === "progress" && v.recordId) S.curRecord = v.recordId;
+        if (draft.type === "reminder" && v.recordId) {
+          const member = S.familyMembers.find(item => (item.records || []).some(rec => rec.id === v.recordId));
+          if (member) { S.familySelectedMemberId = member.id; page = "family-records"; }
+          else S.curRecord = v.recordId;
+        }
+        if (page && navigate) switchPage(page, { assistant: true });
+        if (draft.type === "appointment" && activePage === "appointments") applyAppointmentDraft(v, { assistant: true, stay: true });
+        if (draft.type === "profile" && activePage === "me") {
+          const editor = document.querySelector("#mh-profile-edit"); if (editor) editor.hidden = false;
+          Object.entries(v.changes || {}).forEach(([key, value]) => voiceField(`#prof-${key}`, value, false));
+        }
+        if (draft.type === "abha" && activePage === "me") {
+          document.querySelector("#abha-number")?.closest("details")?.setAttribute("open", "");
+          voiceField("#abha-number", v.abhaNumber || ""); voiceField("#abha-address", v.abhaAddress || "");
+        }
+      }
+      function finishAssistantDraft(id, result) {
+        const state = currentAssistantState(); state.drafts = state.drafts.filter(draft => draft.id !== id);
+        if (visibleAssistantDraftId === id) visibleAssistantDraftId = "";
+        assistantOutcomes = [{ status: "updated", message: result.message || "Saved on this device.", undoToken: result.undoToken }];
+        save(); renderAssistantWorkspace(); renderDrawerChats();
+        window.dispatchEvent(new Event("mrdoc:conversation-updated"));
+      }
+      assistantUi = window.MrDocAssistantUI.create({
+        send: message => send(message, { source: "choice" }),
+        refresh: renderAssistantWorkspace,
+        describe: describeAssistantDraft,
+        options: (draft, key) => {
+          const v = draft.values;
+          if (key === "relation") return ["father", "mother", "son", "daughter", "custom"].map(value => ({ value, label: value }));
+          if (key === "gender") return ["female", "male", "other", "unknown"].map(value => ({ value, label: value }));
+          if (key === "reminderMinutes") return [{ value: 0, label: "No reminder" }, { value: 60, label: "1 hour before" }, { value: 120, label: "2 hours before" }];
+          if (key === "kind") return [{ value: "medicine", label: "Medicine" }, { value: "care", label: "Care suggestion" }];
+          if (key === "healed") return [{ value: true, label: "Marked healed by me" }, { value: false, label: "Still tracking" }];
+          if (key === "recordId") return window.MrDocAppActions.records(S).filter(record => !isDemo(record)).map(record => ({ value: record.id, label: [record.patientName, record.title || record.recordType, record.date].filter(Boolean).join(" · ") }));
+          if (key === "medicineIndex") {
+            const record = workspaceRecord(v.recordId);
+            return (record?.medicines || []).flatMap((medicine, index) => record.medicinesConfirmed && medicine.userVerified && !medicine.needsReview ? [{ value: index, label: [medicine.name, medicine.strength || medicine.dosage].filter(Boolean).join(" · ") }] : []);
+          }
+          if (key === "message") return (workspaceRecord(v.recordId)?.selfCareTips || []).map(message => ({ value: message, label: message }));
+          return null;
+        },
+        change: (id, values) => {
+          const draft = currentAssistantState().drafts.find(draft => draft.id === id); if (!draft) return;
+          draft.values = values; draft.missing = []; draft.issues = []; save(); previewAssistantDraft(draft, false);
+        },
+        discard: id => { finishAssistantDraft(id, { message: "Draft discarded. Saved information was not changed." }); },
+        commit: id => {
+          const draft = currentAssistantState().drafts.find(draft => draft.id === id);
+          if (!draft) return { ok: false, message: "This draft is no longer available." };
+          const result = appActions.commit(draft.type, draft.values, { operationId: id });
+          if (result.ok) {
+            if (draft.type === "appointment") lastSavedAppointmentId = result.id;
+            finishAssistantDraft(id, result);
+            if (activePage !== "chat") renderActivePage(); else renderChat();
+            notify(result.message + (cloudAuth ? " Account sync is in progress." : ""));
+          }
+          return result;
+        },
+        undo: token => {
+          const result = appActions.undo(token); assistantOutcomes = [{ status: result.ok ? "updated" : "failed", message: result.message }];
+          if (activePage !== "chat") renderActivePage(); else renderChat();
+          renderAssistantWorkspace(); notify(result.message, !result.ok);
+        },
+      });
+      function assistantBrowserControl(label, action) {
+        assistantControls.push({ label, run: action });
+        return { status: "awaiting_user", message: label + " using the button in Your requests." };
+      }
+      async function executeAssistantAction(action, state) {
+        const v = action.values || {}, navigate = page => switchPage(page, { assistant: true });
+        if (action.type === "prepare_draft") {
+          const draft = state.drafts.find(draft => draft.id === action.draftId);
+          if (!draft) throw new Error("That draft is no longer available.");
+          return { status: action.status, message: `${({ appointment: "Appointment", profile: "Profile", family_member: "Family member", reminder: "Reminder", abha: "Card details", progress: "Progress", delete: "Removal" })[draft.type]}: ${draft.missing.length || draft.issues.length ? "complete the highlighted details" : "ready to review"}. Not saved yet.` };
+        }
+        if (action.type === "cancel_draft") { visibleAssistantDraftId = ""; return { status: "draft_cancelled", message: "Draft discarded. No saved record was deleted." }; }
+        if (action.type === "review_draft") { const draft = state.drafts.find(item => item.id === action.draftId); previewAssistantDraft(draft); assistantUi.focus(draft?.id); return { status: "needs_review", message: "Your draft is open for review. It is not saved yet." }; }
+        if (action.type === "navigate") { navigate(v.page); return { status: "opened", message: "Opened " + v.page.replaceAll("-", " ") + "." }; }
+        if (["show_record", "explain_record", "review_record", "print_record"].includes(action.type)) {
+          const record = workspaceRecord(v.recordId); if (!record) throw new Error("That report is no longer available.");
+          const member = S.familyMembers.find(member => member.records.some(item => item.id === record.id));
+          if (action.type !== "explain_record") {
+            if (member) { S.familySelectedMemberId = member.id; navigate("family-records"); }
+            else { S.curRecord = record.id; navigate("records"); }
+          }
+          if (action.type === "review_record") openOcrReview(record);
+          if (action.type === "print_record") {
+            if (member) throw new Error("Open the family report's original file to print it. Personal-report printing remains available in Medical records.");
+            return assistantBrowserControl("Print / save this report as PDF", () => document.querySelector("#print-record")?.click());
+          }
+          return { status: "opened", message: action.type === "explain_record" ? "Explanation prepared from the selected report's confirmed information." : `Opened ${record.title || record.recordType}.` };
+        }
+        if (["upload_record", "take_photo"].includes(action.type)) {
+          if (v.memberId) { if (!S.familyMembers.some(member => member.id === v.memberId)) throw new Error("Choose an available family member."); S.familySelectedMemberId = v.memberId; navigate("family-records"); }
+          else navigate("records");
+          return assistantBrowserControl(action.type === "take_photo" ? "Take a report photo" : "Choose a report file", () => {
+            if (v.memberId) document.querySelector("#family-report-file")?.click();
+            else document.querySelector(action.type === "take_photo" ? "#file-take" : "#file-inp")?.click();
+          });
+        }
+        if (action.type === "settings") {
+          if (v.setting === "theme") setColorTheme(v.value, document.querySelector(v.value === "dark" ? "#theme-dark" : "#theme-light"));
+          else {
+            const result = appActions.commit("settings", v); if (!result.ok) throw new Error(result.message);
+            voice = S.voice; document.body.classList.toggle("reader-mode", S.readerMode); updateLangUI(); updateSpeechUI();
+            if (activePage !== "chat") renderActivePage();
+          }
+          return { status: "updated", message: "Updated your " + v.setting + " setting on this device." };
+        }
+        if (action.type === "open_reminders") { renderReminderCenter(); document.querySelector("#reminders-overlay").hidden = false; return { status: "opened", message: "Your saved reminders are open. Alerts run while Mr.Doc is open." }; }
+        if (action.type === "health_qr") { openHealthQr(); return { status: "opened", message: "Your profile QR is open. No medical records were sent." }; }
+        if (action.type === "tutorial") { window.startTour?.(true); return { status: "opened", message: "The app tutorial is open." }; }
+        if (["export_backup", "import_backup"].includes(action.type)) { navigate("me"); return assistantBrowserControl(action.type === "export_backup" ? "Download health backup" : "Choose a health file to import", () => document.querySelector(action.type === "export_backup" ? "#download-health" : "#import-health")?.click()); }
+        if (action.type === "visit_guide") { navigate("appointments"); const button = document.querySelector(`[data-visit-guide="${CSS.escape(v.appointmentId || "")}"]`); if (!button) throw new Error("That saved appointment is no longer available."); button.click(); return { status: "opened", message: "Your saved appointment's visit guide is open." }; }
+        if (action.type === "visit_questions") { const button = document.querySelector(v.direction === "previous" ? "#guide-prev-page" : v.direction === "more" ? "#guide-more-btn" : "#guide-next-page"); if (!button || button.disabled || document.querySelector("#appointment-guide-overlay")?.hidden) throw new Error("Open a saved appointment's visit guide first."); button.click(); return { status: "opened", message: v.direction === "more" ? "Requested another set of visit questions; generation may take a moment." : "Changed the visit-guide page." }; }
+        if (action.type === "anatomy") { navigate("body"); const button = document.querySelector(`[data-anatomy-view="${CSS.escape(v.value || "body")}"]`); if (!button) throw new Error("That anatomy view is not available."); button.click(); return { status: "opened", message: "Changed the anatomy view." }; }
+        throw new Error("That action is not available in this version of Mr.Doc.");
+      }
+      const assistantController = window.MrDocAssistantController.create({
+        beforeRequest: async () => {
+          await accountReady;
+          if (checkCrossTabAccountState()) throw new Error(ACCOUNT_CONFLICT_MSG);
+          if (cloudAuth && localStorage.getItem("mrdoc_cloud_dirty") === "1") {
+            clearTimeout(cloudSaveTimer);
+            if (!await syncAccountWorkspace()) throw new Error("Your request is saved on this device. Account sync needs attention before I can use your current account information. Please retry after reconnecting.");
+          }
+        },
+        getContext: () => ({ conversationId: cur()?.id, accountId: cloudAuth?.user.id || "", guest: !cloudAuth,
+          ...(!cloudAuth ? { workspace: { ...S, chats: cur() ? [cur()] : [] } } : {}),
+          context: { page: activePage, selectedRecordId: S.curRecord || "", selectedMemberId: activePage === "family-records" ? S.familySelectedMemberId : "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, timezoneOffset: new Date().getTimezoneOffset() } }),
+        isCurrent: id => cur()?.id === id,
+        request: (payload, signal) => requestJson(CONFIG.assistantEndpoint, payload, signal, 90000),
+        setState: (state, id) => { const chat = S.chats.find(chat => chat.id === id); if (chat) { chat.assistantState = state; save(); } },
+        beforeExecute: actions => { if (actions.some(action => action.type !== "explain_record")) window.MrDocCloseVoice?.(); },
+        execute: executeAssistantAction,
+        onResults: outcomes => {
+          assistantOutcomes = outcomes; renderAssistantWorkspace();
+          const navigated = outcomes.some(item => item.status === "opened" && ["navigate", "show_record", "review_record", "visit_guide", "anatomy", "upload_record", "take_photo"].includes(item.action));
+          const draft = currentAssistantState().drafts.find(item => item.id === visibleAssistantDraftId) || currentAssistantState().drafts[0];
+          if (draft) { previewAssistantDraft(draft, !navigated); assistantUi.focus(draft.id); }
+        },
+      });
+      window.MrDocAssistant = { send, render: renderAssistantWorkspace, getMessages: () => cur()?.msgs || [],
+        cancel: () => assistantController.cancel(),
+        getDrafts: () => currentAssistantState().drafts, isBusy: () => busy,
+        previewPage: page => { const draft = currentAssistantState().drafts.find(draft => ({ appointment: "appointments", profile: "me", abha: "me", family_member: "family", progress: "details", reminder: "records" })[draft.type] === page); if (draft) previewAssistantDraft(draft, false); } };
+      window.MrDocHandleCommand = text => send(text, { source: "helper", speak: false });
+      document.addEventListener("change", event => {
+        if (event.target.closest(".assistant-workbench")) return;
+        const draft = currentAssistantState().drafts.find(draft => draft.id === visibleAssistantDraftId); if (!draft) return;
+        if (draft.type === "appointment" && event.target.closest("#appointment-form") && ["date", "time", "clinician", "facility", "tests", "reminderMinutes", "notes"].includes(event.target.name)) {
+          draft.values[event.target.name] = event.target.name === "reminderMinutes" ? Number(event.target.value) : event.target.value; save(); renderAssistantWorkspace();
+        }
+        if (draft.type === "profile" && event.target.id.startsWith("prof-")) { const key = event.target.id.slice(5); if (window.MrDocAppActions.profileFields.includes(key)) { draft.values.changes[key] = event.target.value; save(); renderAssistantWorkspace(); } }
+      });
+      for (const [event, kind] of [["mrdoc:appointment-saved", "appointment"], ["mrdoc:profile-saved", "profile"], ["mrdoc:reminder-saved", "reminder"], ["mrdoc:family-saved", "family_member"], ["mrdoc:abha-saved", "abha"]]) {
+        document.addEventListener(event, () => { const draft = currentAssistantState().drafts.find(draft => draft.id === visibleAssistantDraftId && draft.type === kind); if (draft) finishAssistantDraft(draft.id, { message: "Saved on this device." }); });
+      }
       let pendingChat = null;
       function setChatBusy(value) {
         busy = value;
+        renderAssistantWorkspace();
+        window.dispatchEvent(new CustomEvent("mrdoc:assistant-busy", { detail: value }));
         $("#go").disabled = value;
         if ($("#stop-request")) $("#stop-request").hidden = !value;
         $("#go").setAttribute(
@@ -4406,147 +4676,56 @@
           : "";
       }
       function cancelPendingChat() {
+        window.MrDocAssistant?.cancel();
         if (pendingChat) pendingChat.controller.abort();
         pendingChat = null;
         setChatBusy(false);
       }
       async function send(text, options = {}) {
-        text = (text || "").trim();
-        if (!text || busy) return;
-        if (!options.fromVoiceOverlay && voiceTasks) {
-          const task = routeVoiceTask(text);
-          if (task) {
-            const chat = cur() || newChat();
-            chat.msgs.push({ role: "user", text });
-            $("#inp").value = "";
-            const reply = executeVoiceTask(task);
-            chat.msgs.push({ role: "assistant", text: reply }); save();
-            if (activePage === "chat") { bubble("user", text); bubble("assistant", reply); }
-            if (task.type === "ready") { setTimeout(() => guideEngine?.startGuide("saveAppointment"), 400); }
-            else if (voice && !task.guided) speakText(reply);
-            return;
-          }
-        }
-        if (text.length > 6000)
-          return notify(
-            "Please keep each message under 6,000 characters.",
-            true,
-          );
+        await accountReady;
+        text = String(text || "").trim();
+        if (!text) return null;
+        if (busy) return { reply: "I am finishing your previous request. Please wait a moment, then send this message again." };
+        if (text.length > 6000) { notify("Please keep each message under 6,000 characters.", true); return null; }
         const chat = cur() || newChat();
         const request = { chatId: chat.id, controller: new AbortController() };
         pendingChat = request;
         stopSpeech();
-        setChatBusy(true);
+        assistantChoices = []; assistantControls = [];
         if (!options.retry) {
           chat.msgs.push({ role: "user", text });
           if (chat.title === "New chat") chat.title = text.slice(0, 32);
-          save();
           $("#inp").value = "";
-          $("#chips").replaceChildren();
-          bubble("user", text);
-          renderDrawerChats();
         }
-        setExp("think");
-        if (/^(?:hi|hello|hey|good morning|good afternoon|good evening)[.!?\s]*$/i.test(text)) {
-          const greeting = {
-            en: "Hi! I'm Mr.Doc. How can I help you today?",
-            hi: "नमस्ते! मैं Mr.Doc हूँ। आज मैं आपकी कैसे मदद कर सकता हूँ?",
-            te: "నమస్కారం! నేను Mr.Doc. ఈరోజు మీకు ఎలా సహాయం చేయగలను?",
-            ta: "வணக்கம்! நான் Mr.Doc. இன்று உங்களுக்கு எப்படி உதவலாம்?",
-          }[S.lang] || "Hi! I'm Mr.Doc. How can I help you today?";
-          chat.msgs.push({ role: "assistant", text: greeting });
-          save();
-          bubble("assistant", greeting);
-          window.MrDocStage?.greet();
-          setChatBusy(false);
-          pendingChat = null;
-          if (options.fromVoiceOverlay) {
-            return { reply: greeting, audio: "", fixedVoice: true };
-          }
-          if (voice) speakText(greeting);
-          else setExp("happy");
-          return;
-        }
-        const history = chat.msgs
-          .slice(-9, -1)
-          .map((m) => (m.role === "user" ? "Patient: " : "Mr.Doc: ") + m.text)
-          .join("\n")
-          .slice(-16000);
-        const language = {
-          en: "English",
-          hi: "Hindi",
-          te: "Telugu",
-          ta: "Tamil",
-        }[S.lang];
-        const prompt =
-          "You are Mr.Doc, a health assistant. App actions are executed by the interface controller, not by your text replies. Never claim an appointment, profile, family member, reminder, file or setting was created, saved, changed, deleted or booked. If an app command was not recognized, ask the user to say voice help or name the section. Answer only questions about health, symptoms, wellness, medicines, medical reports, or using Mr.Doc. Do not answer unrelated trivia, celebrity, entertainment, sports, or political questions in detail. For an unrelated question, briefly acknowledge it if obvious, then redirect in one short sentence: 'I can help with your health, medical reports, medicines, or wellness. What would you like to know?' If a message contains both unrelated and health questions, answer only its health part. Do not speculate about private health. Reply to the latest message in " +
-          language +
-          ". Use simple, everyday language and organize every answer with short paragraphs, clear section headings where useful, and **bold** for key dates, record findings, medicine names, doses, and important actions. For questions about uploaded records, use this order when information is available: Record uploaded on: **date**; Prescription/report says: **document-stated finding**; **Medicines listed** followed by one bullet per confirmed medicine in the format **Name (strength)** — exact confirmed instructions; **Please check:** remind the user to verify the original document or clinician if needed; finish with 'How can I help you today?' Do not invent missing dates, diagnoses, medicine details, or instructions. For a general health question, clearly distinguish what the record says from general information and use brief headings such as **What may help** and **When to get care** when relevant. Aim for 120–180 words for a condition explanation; simple factual answers can be shorter. Do not imply diet cures disease or every question needs a specialist. Never diagnose; for emergency signs, advise contacting emergency services immediately. When asked about medicines or a specific time, use only confirmed medicine names and timing explicitly present in the records. If information is absent, unclear, or unconfirmed, say so and ask the user to check the prescription or clinician; never guess a medicine, dose, or time. Use this patient health information only when relevant (demonstration records excluded): " +
-          profText().slice(0, 10000) +
-          "\nRecent conversation for context:\n" +
-          history +
-          "\nLatest patient message: " +
-          text;
+        save();
+        if (activePage === "chat") renderChat();
+        renderDrawerChats(); setChatBusy(true); setExp("think");
         try {
-          const result = await askModel(prompt, request.controller.signal);
-          if (
-            pendingChat !== request ||
-            S.active !== chat.id ||
-            (activePage !== "chat" && !options.fromVoiceOverlay)
-          )
-            return null;
-          const reply = stringValue(result.text)
-            .replace(/^(?:Mr\.?\s*Doc|Dr\.\s*Carely|Carely)\s*:\s*/i, "")
-            .trim();
-          if (!reply)
-            throw new Error(
-              "The service returned an empty reply. Please try again.",
-            );
-          const rawGuideId =
-            typeof result.guideId === "string" &&
-            window.MrDocGuides?.GUIDES?.[result.guideId]
-              ? result.guideId
-              : "";
-          // Never point the user to a page they are already viewing
-          const firstRoute = rawGuideId ? window.MrDocGuides.GUIDES[rawGuideId]?.[0]?.route : "";
-          const guideId = rawGuideId && firstRoute && firstRoute === activePage && (window.MrDocGuides.GUIDES[rawGuideId].length === 1 || rawGuideId === "openAppointments")
-            ? ""
-            : rawGuideId;
-          const appointmentDraft =
-            result.appointmentDraft && typeof result.appointmentDraft === "object"
-              ? result.appointmentDraft
-              : null;
-          chat.msgs.push({ role: "assistant", text: reply });
-          save();
-          bubble("assistant", reply);
-          setChatBusy(false);
-          if (options.fromVoiceOverlay) {
-            return {
-              reply,
-              audio: result.audio || "",
-              fixedVoice: !result.fixedVoice,
-              guideId,
-              appointmentDraft,
-            };
-          }
-          if (appointmentDraft) {
-            applyAppointmentDraft(appointmentDraft);
-          } else if (guideId && guideEngine) {
-            guideEngine.startGuide(guideId);
-          } else if (voice) {
-            speakText(reply, result.audio || "", !result.fixedVoice);
-          } else {
-            setExp("supportive", 1600);
-          }
+          const result = await assistantController.turn(text, { signal: request.controller.signal });
+          if (pendingChat !== request || S.active !== chat.id) return null;
+          assistantChoices = result.choices;
+          assistantSpeechLanguage = result.replyLanguage || "";
+          chat.msgs.push({ role: "assistant", text: result.reply });
+          save(); setChatBusy(false);
+          if (activePage === "chat") renderChat();
+          renderAssistantWorkspace();
+          window.dispatchEvent(new Event("mrdoc:conversation-updated"));
+          if (options.fromVoiceOverlay && !result.handoff) return { ...result, audio: "" };
+          if (voice && options.speak !== false) speakText(result.reply);
+          return { ...result, audio: "" };
         } catch (error) {
-          if (!request.controller.signal.aborted && pendingChat === request) {
-            bubble("assistant", "Your question is saved in this chat, but I couldn't get a response just now.");
-          }
-          if (options.fromVoiceOverlay) throw error;
+          if (request.controller.signal.aborted || error.name === "AbortError") return null;
+          const reply = error.message || "The assistant could not respond just now. Your request and existing drafts are preserved. Please try again.";
+          chat.msgs.push({ role: "assistant", text: reply }); save();
+          assistantOutcomes = [{ status: "failed", message: reply }];
+          if (activePage === "chat") renderChat();
+          renderAssistantWorkspace();
+          if (options.fromVoiceOverlay) return { reply, audio: "", handoff: false };
+          return { reply, outcomes: assistantOutcomes };
         } finally {
           if (pendingChat === request) {
-            pendingChat = null;
-            setChatBusy(false);
+            pendingChat = null; setChatBusy(false); renderAssistantWorkspace();
+            window.dispatchEvent(new Event("mrdoc:conversation-updated"));
             if (!speechActive && !document.body.classList.contains("voice-active")) setExp("happy");
           }
         }
@@ -4701,7 +4880,7 @@
         const { recordId, medicineIndex: indexText } = reminderSetupForm.dataset;
         const medicineIndex = Number(indexText);
         const type = reminderSetupForm.dataset.type === "care" ? "care" : "medicine";
-        const record = S.records.find((item) => item.id === recordId);
+        const record = workspaceRecord(recordId);
         const medicine = record?.medicines?.[medicineIndex];
         const time = selectedReminderTime();
         const repeat = $("#medicine-reminder-repeat").value;
@@ -4717,10 +4896,9 @@
           return;
         }
         const message = type === "care" ? $("#medicine-reminder-medicine-name").textContent : "";
-        const previousReminders = [...S.reminders];
-        S.reminders = S.reminders.filter((item) => !(item.type === type && item.recordId === recordId && (type === "care" ? item.message === message : item.medicineIndex === medicineIndex) && !item.scheduledAt));
-        S.reminders.push({ id: crypto.randomUUID(), type, recordId, medicineIndex, message, time, scheduledAt: "", days, startDate, endDate, firedAt: "", lastFired: "", takenDates: [] });
-        if (!save()) { S.reminders = previousReminders; return; }
+        const existing = S.reminders.find((item) => item.type === type && item.recordId === recordId && (type === "care" ? item.message === message : item.medicineIndex === medicineIndex) && !item.scheduledAt);
+        const saved = appActions.commit("reminder", { id: existing?.id, kind: type, recordId, medicineIndex, message, time, days, startDate, endDate });
+        if (!saved.ok) { notify(saved.message, true); return; }
         document.dispatchEvent(new Event("mrdoc:reminder-saved"));
         closeReminderSetup();
         notify(type === "care" ? "Care suggestion reminder saved." : `Reminder saved for ${medicine.name}.`);
@@ -5119,6 +5297,7 @@
           setTimeout(presentNextReminderPopup, 200);
         };
         guideCloseVoiceOverlay = closeVoiceOverlay;
+        window.MrDocCloseVoice = closeVoiceOverlay;
         window.MrDocStartVoiceChat = () => {
           if (!voiceSession) micBtn.click();
         };
@@ -5394,31 +5573,8 @@
             setVoiceHeard(transcript);
             setVoiceState(session, "thinking", voiceCopy().thinking);
             try {
-              const task = routeVoiceTask(transcript);
-              if (task) {
-                const taskReply = executeVoiceTask(task);
-                if (task.type === "ready") {
-                  closeVoiceOverlay();
-                  setTimeout(() => guideEngine?.startGuide("saveAppointment"), 400);
-                  return;
-                }
-                if (task.handoff) { closeVoiceOverlay(); if (!task.guided && taskReply) speakText(taskReply); return; }
-                await speak(taskReply);
-                if (task.type === "cancel" || task.type === "exit" || task.close) { closeVoiceOverlay(); return; }
-                if (session.alive) listen();
-                return;
-              }
               const result = await send(transcript, { fromVoiceOverlay: true });
-              if (!session.alive) return;
-              if (result?.appointmentDraft) {
-                await speak("I could not understand the appointment details. Please say the appointment date and time again.");
-                if (session.alive) listen();
-                return;
-              }
-              if (result?.guideId && guideEngine) {
-                guideEngine.startGuide(result.guideId);
-                return;
-              }
+              if (result?.handoff || !session.alive) return;
               if (result) {
                 setVoiceHeard("");
                 await speak(result);
@@ -5822,6 +5978,7 @@
       updateSpeechUI();
       renderChat();
       renderDrawerChats();
+      if (currentAssistantState().drafts.length) assistantUi?.revealPending(currentAssistantState().drafts[0].id);
       $("#drawer").inert = true;
       if (storageWarning) notify(storageWarning, true);
 
@@ -5871,7 +6028,7 @@
             clearTimeout(cloudSaveTimer);
             const saved = await syncAccountWorkspace();
             if (!saved) throw new Error("Your latest changes could not be confirmed as saved. Stay signed in and try again before signing out.");
-            const response = await fetch("/api/auth/logout", {
+            const response = await window.MrDocAccount.fetch("/api/auth/logout", {
               method: "POST",
               credentials: "same-origin",
               headers: { "Content-Type": "application/json", "X-CSRF-Token": cloudAuth.csrfToken },
@@ -5896,6 +6053,7 @@
 
       async function restoreAccountSession() {
         if (window.location.protocol === "file:") return;
+        if (localStorage.getItem("mrdoc_guest_mode") === "1") return;
         try {
           const response = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
           const result = await response.json();
@@ -5905,19 +6063,20 @@
               signOutButton.hidden = false;
               signOutButton.dataset.label = "Sign in";
               signOutButton.setAttribute("aria-label", "Sign in");
-              signOutButton.innerHTML = `${LOGIN_ICON_SVG}Sign in`;
+              signOutButton.innerHTML = `${LOGIN_ICON_SVG}<span class="drawer-signout-label">Sign in</span>`;
             }
             return;
           }
           cloudAuth = { user: result.user, csrfToken: result.csrfToken };
+          window.MrDocAccount.acceptSession(cloudAuth);
           window.mrdocCsrfToken = result.csrfToken || "";
           if (signOutButton) {
             signOutButton.hidden = false;
             signOutButton.dataset.label = `Sign out (${result.user.username || result.user.email})`;
             signOutButton.setAttribute("aria-label", "Sign out");
-            signOutButton.innerHTML = `${LOGOUT_ICON_SVG}Sign out`;
+            signOutButton.innerHTML = `${LOGOUT_ICON_SVG}<span class="drawer-signout-label">Sign out</span>`;
           }
-          const dataResponse = await fetch("/api/account/data", { credentials: "same-origin", cache: "no-store" });
+          const dataResponse = await window.MrDocAccount.fetch("/api/account/data", { credentials: "same-origin", cache: "no-store" });
           const workspace = await dataResponse.json();
           if (!dataResponse.ok || !workspace.success) return;
           const currentAccount = localStorage.getItem("mrdoc_account_id");
@@ -5939,13 +6098,15 @@
           updateLangUI();
           renderChat();
           renderDrawerChats();
+          if (currentAssistantState().drafts.length) assistantUi?.revealPending(currentAssistantState().drafts[0].id);
           if (activePage !== "chat") renderActivePage();
+          setWorkspaceSyncStatus(localStorage.getItem("mrdoc_cloud_dirty") === "1" ? "syncing" : "synced");
         } catch (_) {
           cloudAuth = null;
           window.mrdocCsrfToken = "";
         }
       }
-      restoreAccountSession();
+      accountReady = restoreAccountSession();
       window.addEventListener("afterprint", () =>
         document.body.classList.remove("printing-record", "printing-visit-summary"),
       );

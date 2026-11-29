@@ -191,32 +191,55 @@
     launchOnboardingOrApp(remote, user, csrfToken, isNewSignup);
   }
 
+  let openingEntry = false;
+  async function openFromLanding(button) {
+    if (openingEntry) return;
+    if (activeSession) {
+      const localWorkspace = localStorage.getItem("mrdoc_has_signed_out") === "1" ? {} : readWorkspace();
+      const sameUserCached = localStorage.getItem("mrdoc_account_id") === activeSession.user?.id && localWorkspace.onboardingStatus === "complete";
+      const runTransition = update => window.MrDocNavigationMotion ? window.MrDocNavigationMotion.run(button, update) : update();
+      if (sameUserCached) {
+        await runTransition(() => showVideo());
+        return;
+      }
+      openingEntry = true;
+      const labelEl = button?.querySelector("#intro-start-label") || button;
+      const prevText = labelEl ? labelEl.textContent : "";
+      if (button) {
+        button.setAttribute("aria-busy", "true");
+        button.style.pointerEvents = "none";
+        if (labelEl) labelEl.textContent = "Opening...";
+      }
+      try {
+        await hydrateAuthenticatedUser(activeSession.user, activeSession.csrfToken, false);
+        return;
+      } catch (_) {
+      } finally {
+        openingEntry = false;
+        if (button) {
+          button.removeAttribute("aria-busy");
+          button.style.pointerEvents = "";
+          if (labelEl && prevText) labelEl.textContent = prevText;
+        }
+      }
+    }
+    const show = () => showAuth(false);
+    if (window.MrDocNavigationMotion) await window.MrDocNavigationMotion.run(button, show);
+    else show();
+  }
+
   document.querySelectorAll('.open-auth-btn, [data-trigger="start-intro"], #start-intro').forEach(button => {
     button.dataset.motionManaged = "true";
-    button.addEventListener("click", async event => {
+    button.addEventListener("click", event => {
       event.preventDefault();
       event.stopImmediatePropagation();
-      const open = async () => {
-        if (activeSession) {
-          try {
-            await hydrateAuthenticatedUser(activeSession.user, activeSession.csrfToken, false);
-            return;
-          } catch (_) {}
-        }
-        showAuth(false);
-      };
-      if (window.MrDocNavigationMotion) await window.MrDocNavigationMotion.run(button, open);
-      else await open();
+      openFromLanding(button);
     }, true);
   });
 
   $("intro-tutorial-btn").addEventListener("click", () => {
     startTutorial = true;
-    if (activeSession) {
-      hydrateAuthenticatedUser(activeSession.user, activeSession.csrfToken, false).catch(() => showAuth(false));
-    } else {
-      showAuth(false);
-    }
+    openFromLanding($("intro-tutorial-btn"));
   });
   $("auth-back").addEventListener("click", () => {
     auth.hidden = true; landing.hidden = false;

@@ -30,8 +30,8 @@
     <link rel="stylesheet" href="styles.css?v=20261129c" />
     <link rel="stylesheet" href="motion-tokens.css?v=20261128h" />
     <link rel="stylesheet" href="guide-overlay.css?v=20261129c" />
-  <link rel="stylesheet" href="/entry/navigation-motion.css?v=20261129d">
-<script src="/entry/navigation-motion.js?v=20261129d"></script>
+  <link rel="stylesheet" href="/entry/navigation-motion.css?v=20261129f">
+<script src="/entry/navigation-motion.js?v=20261129f"></script>
 </head>
   <body>
 
@@ -148,24 +148,36 @@
       aria-label="Recent chats and navigation"
     >
       <div class="drawer-header">
-        <div class="brand"><span class="drawer-brand-mark brand-mark-crop"><img src="assets/mrdoc-health-logo.svg" alt=""></span><span>Mr.Doc</span><small>Health Copilot</small></div>
+        <div class="brand">
+          <span class="drawer-brand-mark"><img src="assets/mrdoc-medical-plus.svg" alt="Mr.Doc"></span>
+          <div class="drawer-brand-copy">
+            <span class="drawer-brand-name">Mr.Doc</span>
+            <small class="drawer-brand-sub">HEALTH COPILOT</small>
+          </div>
+        </div>
+        <button class="drawer-rail-toggle" id="drawer-rail-toggle" type="button" aria-label="Expand sidebar" aria-expanded="false" data-label="Expand sidebar">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="3.5" width="15" height="13" rx="2.5"/><path d="M7.5 3.5v13"/><path class="panel-arrow" d="m11 7.5 2.5 2.5-2.5 2.5"/></svg>
+        </button>
         <button class="drawer-close" id="drawer-close" aria-label="Close menu">
           ✕
         </button>
       </div>
 
-      <!-- Recent Chats Placed Above Navigation -->
-      <div class="theme-mode-controls" role="group" aria-label="Color theme">
-        <button class="theme-mode-btn" id="theme-light" data-guide-id="theme-light" type="button" data-theme="light" data-label="Light mode" aria-label="Light mode" aria-pressed="true">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/></svg>
-        </button>
-        <button class="theme-mode-btn" id="theme-dark" data-guide-id="theme-dark" type="button" data-theme="dark" data-label="Dark mode" aria-label="Dark mode" aria-pressed="false">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.3A8.6 8.6 0 0 1 9.7 3.5a8.7 8.7 0 1 0 10.8 10.8Z"/></svg>
-        </button>
-      </div>
+      <a class="drawer-get-started" href="/entry/index.html">
+        <span>Get Started</span>
+        <svg class="nav-icon" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3.75 9h10.5M9.75 4.5 14.25 9l-4.5 4.5"/></svg>
+      </a>
+
+      <button class="nav-item drawer-new-chat on" data-page="chat" data-guide-id="nav-chat" data-label="New chat" aria-label="New chat">
+        <svg class="nav-icon" viewBox="0 0 22 22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 11a7 7 0 0 1-7 7H5.5L3 20v-9a7 7 0 0 1 7-7h1"/><path d="M14.5 3.5v6m-3-3h6"/></svg>
+        <span class="nav-label" data-i18n="newChat">New chat</span>
+        <span class="drawer-new-chat-plus" aria-hidden="true">+</span>
+      </button>
+
+      <!-- Recent Chats -->
       <div class="drawer-chats-sec">
         <button class="drawer-chats-trigger" id="drawer-chats-toggle" type="button" aria-label="Recent chats" aria-controls="drawer-chats-list" aria-expanded="false" data-label="Recent chats">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/><path d="M3.5 7.5 6 8l-.5-2.5"/></svg>
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 6v4l2.8 1.6"/><path d="M3 6.5 5 7l-.4-2"/></svg>
           <span class="drawer-chats-label" data-i18n="recentChats">Recent chats</span>
           <span class="drawer-chats-caret" aria-hidden="true">⌄</span>
         </button>
@@ -173,24 +185,50 @@
         <div id="drawer-chats-list"></div>
       </div>
 
-      <!-- Navigation Items without Logos -->
+      <div class="drawer-section-label">YOUR HEALTH</div>
+
+      <!-- Navigation Items -->
       <div class="drawer-nav">
-        <button class="nav-item on" data-page="chat" data-guide-id="nav-chat" data-label="New chat" aria-label="New chat">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11.5a7.5 7.5 0 0 1-7.5 7.5H6l-3 2v-9.5A7.5 7.5 0 0 1 10.5 4H12"/><path d="M15.5 3.5v7m-3.5-3.5h7"/></svg>
-          <span class="nav-label" data-i18n="newChat">New chat</span>
-        </button>
         <button class="nav-item" data-page="records" data-guide-id="nav-records" data-label="Medical records" aria-label="Medical records">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8l4 4v13H6z"/><path d="M14 3.5v4h4M9 12h6m-6 4h6"/></svg>
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="2.5" width="12" height="15" rx="2"/><path d="M7.5 2.5h5v2h-5z"/><path d="M7.5 9h5m-5 3.5h3.5"/></svg>
           <span class="nav-label" data-i18n="records">Medical records</span>
         </button>
-        <button class="nav-item" data-page="timeline" data-guide-id="nav-timeline" data-label="Health timeline" aria-label="Health timeline"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"/></svg><span class="nav-label" data-i18n="timeline">Health timeline</span></button>
-        <button class="nav-item body-check-nav" data-page="body" data-guide-id="nav-body" data-label="Full Body Check" aria-label="Full Body Check"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.4"/><path d="M12 8v6m-4-3 4-2 4 2m-4 3-3 6m3-6 3 6"/></svg><span class="nav-label" data-i18n="bodyCheck">Full Body Check</span><small data-i18n="bodyCheckHint">See marked health areas</small></button>
-        <button class="nav-item" data-page="details" data-guide-id="nav-details" data-label="Health details" aria-label="Health details"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 8.8c0 5.2-8.5 10.2-8.5 10.2S3.5 14 3.5 8.8A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 8.5 1.8Z"/></svg><span class="nav-label" data-i18n="details">Health details</span></button>
-        <button class="nav-item" data-page="family-records" data-guide-id="nav-family-records" data-label="Family health records" aria-label="Family health records"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 20a6 6 0 0 1 12 0M17 11a3 3 0 1 0 0-6m1 9a5 5 0 0 1 3 4.5"/></svg><span class="nav-label">Family health records</span></button>
+        <button class="nav-item" data-page="timeline" data-guide-id="nav-timeline" data-label="Health timeline" aria-label="Health timeline">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4v12h14"/><path d="m6 12 3-3.5 2.5 2L15 6.5"/></svg>
+          <span class="nav-label" data-i18n="timeline">Health timeline</span>
+        </button>
+        <button class="nav-item body-check-nav" data-page="body" data-guide-id="nav-body" data-label="Full Body Check" aria-label="Full Body Check">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6V4a1 1 0 0 1 1-1h2m8 0h2a1 1 0 0 1 1 1v2m0 8v2a1 1 0 0 1-1 1h-2M6 17H4a1 1 0 0 1-1-1v-2"/><circle cx="10" cy="6.5" r="1.5"/><path d="M10 9v3.5m-2.8-2 2.8-1 2.8 1m-2.8 2-1.8 3m1.8-3 1.8 3"/></svg>
+          <span class="nav-label" data-i18n="bodyCheck">Full Body Check</span>
+          <small data-i18n="bodyCheckHint">See marked health areas</small>
+        </button>
+        <button class="nav-item" data-page="details" data-guide-id="nav-details" data-label="Health details" aria-label="Health details">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M17 7.5c0 4.2-7 8.5-7 8.5S3 11.7 3 7.5A3.6 3.6 0 0 1 10 6a3.6 3.6 0 0 1 7 1.5Z"/><path d="M6.5 9.5h2l1-2 1.5 3.5 1-1.5h1.5"/></svg>
+          <span class="nav-label" data-i18n="details">Health details</span>
+        </button>
+        <button class="nav-item" data-page="family-records" data-guide-id="nav-family-records" data-label="Family health records" aria-label="Family health records">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="7.5" cy="7" r="2.5"/><path d="M2.5 16.5a5 5 0 0 1 10 0"/><circle cx="14" cy="7.5" r="2"/><path d="M14.5 12a4 4 0 0 1 3.5 4.5"/></svg>
+          <span class="nav-label">Family health records</span>
+        </button>
       </div>
+
+      <div class="theme-mode-controls" role="group" aria-label="Color theme">
+        <button class="theme-mode-btn" id="theme-light" data-guide-id="theme-light" type="button" data-theme="light" data-label="Light mode" aria-label="Light mode" aria-pressed="true">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v1.8m0 11.4v1.8M4.7 4.7l1.3 1.3m8 8 1.3 1.3M2.5 10h1.8m11.4 0h1.8M4.7 15.3l1.3-1.3m8-8 1.3-1.3"/></svg>
+          <span class="theme-mode-label">Light</span>
+        </button>
+        <button class="theme-mode-btn" id="theme-dark" data-guide-id="theme-dark" type="button" data-theme="dark" data-label="Dark mode" aria-label="Dark mode" aria-pressed="false">
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.8 11.8A6.8 6.8 0 0 1 8.2 3.2a6.9 6.9 0 1 0 8.6 8.6Z"/></svg>
+          <span class="theme-mode-label">Dark</span>
+        </button>
+      </div>
+
+      <div class="drawer-divider" role="separator" aria-orientation="horizontal"></div>
+
       <div class="drawer-profile-bottom">
         <button type="button" class="drawer-signout-btn" id="drawer-signout-btn" data-label="Sign out" aria-label="Sign out" hidden>
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>Sign out
+          <svg class="nav-icon" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.5 17H4.5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3"/><path d="M13 14l4-4-4-4"/><path d="M17 10H7.5"/></svg>
+          <span class="drawer-signout-label">Sign out</span>
         </button>
       </div>
     </aside>

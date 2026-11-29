@@ -1208,6 +1208,12 @@
           $("#drawer-backdrop").classList.remove("open");
           $("#burger-btn").setAttribute("aria-expanded", String(open));
           $("#burger-btn").setAttribute("aria-label", open ? "Collapse sidebar" : "Expand sidebar");
+          const railToggle = $("#drawer-rail-toggle");
+          if (railToggle) {
+            railToggle.setAttribute("aria-expanded", String(open));
+            railToggle.setAttribute("aria-label", open ? "Collapse sidebar" : "Expand sidebar");
+            railToggle.dataset.label = open ? "Collapse sidebar" : "Expand sidebar";
+          }
           $("#drawer").inert = false;
           $("#app-main").inert = false;
           $(".top-bar").inert = false;
@@ -4603,6 +4609,9 @@
 
       // Hamburger Menu & Drawer Toggles
       $("#burger-btn").onclick = () => openDrawer($("#burger-btn").getAttribute("aria-expanded") !== "true");
+      if ($("#drawer-rail-toggle")) {
+        $("#drawer-rail-toggle").onclick = () => openDrawer(!document.body.classList.contains("sidebar-expanded"));
+      }
       $("#drawer-close").onclick = () => openDrawer(false);
       $("#drawer-backdrop").onclick = () => openDrawer(false);
       const drawerChatsSection = $(".drawer-chats-sec");
@@ -5957,7 +5966,13 @@
           const expanded = document.body.classList.contains("sidebar-expanded");
           $("#burger-btn").setAttribute("aria-expanded", String(expanded));
           $("#burger-btn").setAttribute("aria-label", expanded ? "Collapse sidebar" : "Expand sidebar");
-          const compactHeight = window.innerHeight < 721;
+          const railToggle = $("#drawer-rail-toggle");
+          if (railToggle) {
+            railToggle.setAttribute("aria-expanded", String(expanded));
+            railToggle.setAttribute("aria-label", expanded ? "Collapse sidebar" : "Expand sidebar");
+            railToggle.dataset.label = expanded ? "Collapse sidebar" : "Expand sidebar";
+          }
+          const compactHeight = window.innerHeight < 700;
           drawer.querySelectorAll("[data-label]").forEach((item) => {
             if (compactHeight) item.title = item.dataset.label;
             else item.removeAttribute("title");

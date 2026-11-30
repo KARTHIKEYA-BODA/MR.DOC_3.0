@@ -8,12 +8,16 @@ Features:
 """
 import base64
 import binascii
+import email
+from email.message import EmailMessage
 import hashlib
 import hmac
+import imaplib
 from pathlib import Path
 from urllib.parse import urlsplit, unquote, parse_qs, quote
 import json
 import math
+import smtplib
 import socket
 import errno
 import os
@@ -23,7 +27,7 @@ import time
 import urllib.request
 import uuid
 from concurrent.futures import ThreadPoolExecutor
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from supabase_client import (
     SupabaseClient,
@@ -1674,6 +1678,260 @@ Extract diagnoses and injury details only when explicitly written; never infer t
 
 
 # ---------------------------------------------------------------------------
+# Appointment Request Email Automation (SMTP Send + IMAP Confirmation Check)
+# ---------------------------------------------------------------------------
+_EMAIL_RE = re.compile(r"^[A-Za-z0-9._%+\-]+@[A-Za-z0-9.\-]+\.[A-Za-z]{2,}$")
+
+
+def _smtp_config() -> dict:
+    user = os.environ.get("SMTP_USER", "").strip()
+    password = os.environ.get("SMTP_PASS", "").strip()
+    host = os.environ.get("SMTP_HOST", "").strip()
+    if not host and user.lower().endswith("@gmail.com"):
+        host = "smtp.gmail.com"
+    try:
+        port = int(os.environ.get("SMTP_PORT", "587").strip() or "587")
+    except ValueError:
+        port = 587
+    sender = os.environ.get("SMTP_FROM", "").strip() or user
+    return {
+        "configured": bool(host and user and password),
+        "host": host,
+        "port": port,
+        "user": user,
+        "password": password,
+        "sender": sender,
+    }
+
+
+def _imap_config() -> dict:
+    smtp = _smtp_config()
+    user = os.environ.get("IMAP_USER", "").strip() or smtp["user"]
+    password = os.environ.get("IMAP_PASS", "").strip() or smtp["password"]
+    host = os.environ.get("IMAP_HOST", "").strip()
+    if not host:
+        if smtp["host"] == "smtp.gmail.com" or user.lower().endswith("@gmail.com"):
+            host = "imap.gmail.com"
+        elif smtp["host"].startswith("smtp."):
+            host = "imap." + smtp["host"][5:]
+    try:
+        port = int(os.environ.get("IMAP_PORT", "993").strip() or "993")
+    except ValueError:
+        port = 993
+    return {
+        "configured": bool(host and user and password),
+        "host": host,
+        "port": port,
+        "user": user,
+        "password": password,
+    }
+
+
+def send_appointment_email(data: dict) -> dict:
+    """Send an appointment request email to the clinic via SMTP, or return a mailto fallback."""
+    if not isinstance(data, dict):
+        raise ValueError("Invalid appointment request.")
+    clinic_email = str(data.get("clinicEmail") or "").strip()[:160]
+    if not _EMAIL_RE.match(clinic_email):
+        raise ValueError("Please enter a valid clinic or hospital email address.")
+    date_str = str(data.get("date") or "").strip()[:20]
+    time_str = str(data.get("time") or "").strip()[:20]
+    facility = str(data.get("facility") or "the clinic").strip()[:120]
+    clinician = str(data.get("clinician") or "").strip()[:100]
+    tests = str(data.get("tests") or "").strip()[:400]
+    patient_name = str(data.get("patientName") or "Patient").strip()[:100]
+    appt_id = str(data.get("appointmentId") or uuid.uuid4().hex[:8]).strip()[:80]
+    tag = re.sub(r"[^A-Za-z0-9\-]", "", appt_id)[:12].upper() or uuid.uuid4().hex[:6].upper()
+    subject_tag = f"MRDOC-{tag}"
+
+    subject = f"Appointment Request [{subject_tag}] - {facility}" + (f" ({date_str} {time_str})" if date_str else "")
+    lines = [
+        f"Hello {facility} team,",
+        "",
+        "I would like to request an appointment with the following details:",
+        f"- Patient Name: {patient_name}",
+        f"- Preferred Date: {date_str or 'Earliest available'}",
+        f"- Preferred Time: {time_str or 'Flexible'}",
+    ]
+    if clinician:
+        lines.append(f"- Doctor / Department: {clinician}")
+    if tests:
+        lines.append(f"- Reason / Tests: {tests}")
+    lines.extend([
+        "",
+        f"Please reply to this email to confirm or suggest another time (Reference: {subject_tag}).",
+        "",
+        f"Thank you,\n{patient_name}",
+    ])
+    body = "\n".join(lines)
+
+    cfg = _smtp_config()
+    if not cfg["configured"]:
+        mailto_url = f"mailto:{quote(clinic_email)}?subject={quote(subject)}&body={quote(body)}"
+        return {
+            "mode": "mailto_fallback",
+            "smtpConfigured": False,
+            "subjectTag": subject_tag,
+            "subject": subject,
+            "body": body,
+            "mailtoUrl": mailto_url,
+        }
+
+    msg = EmailMessage()
+    msg["Subject"] = subject
+    msg["From"] = cfg["sender"]
+    msg["To"] = clinic_email
+    msg.set_content(body)
+    try:
+        if cfg["port"] == 465:
+            with smtplib.SMTP_SSL(cfg["host"], cfg["port"], timeout=15) as server_conn:
+                server_conn.login(cfg["user"], cfg["password"])
+                server_conn.send_message(msg)
+        else:
+            with smtplib.SMTP(cfg["host"], cfg["port"], timeout=15) as server_conn:
+                server_conn.ehlo()
+                server_conn.starttls()
+                server_conn.ehlo()
+                server_conn.login(cfg["user"], cfg["password"])
+                server_conn.send_message(msg)
+    except Exception as exc:
+        print(f"[Appointment Email] SMTP send failed ({type(exc).__name__}).", flush=True)
+        raise RuntimeError("Could not send the appointment email. Check your SMTP settings in .env and try again.") from None
+
+    return {
+        "mode": "smtp",
+        "smtpConfigured": True,
+        "subjectTag": subject_tag,
+        "subject": subject,
+        "sentAt": datetime.now(timezone.utc).isoformat(),
+    }
+
+
+def parse_appointment_reply_email(subject: str, body: str, ref_date: datetime | None = None) -> dict | None:
+    """Detect whether an email reply confirms/books an appointment and extract any confirmed date/time."""
+    combined = f"{subject or ''}\n{body or ''}"
+    low = combined.lower()
+    confirm_words = ("booked", "confirmed", "confirm", "scheduled", "approved", "appointment is", "slot is", "reserved")
+    if not any(word in low for word in confirm_words):
+        return None
+    base_now = ref_date or datetime.now()
+    extracted_date = ""
+    iso_match = re.search(r"\b(20\d{2}-\d{2}-\d{2})\b", combined)
+    if iso_match:
+        extracted_date = iso_match.group(1)
+    elif re.search(r"\bday after tomorrow\b", low):
+        extracted_date = (base_now + timedelta(days=2)).strftime("%Y-%m-%d")
+    elif re.search(r"\btomorrow\b", low):
+        extracted_date = (base_now + timedelta(days=1)).strftime("%Y-%m-%d")
+    elif re.search(r"\btoday\b", low):
+        extracted_date = base_now.strftime("%Y-%m-%d")
+
+    extracted_time = ""
+    ampm_match = re.search(r"\b(1[0-2]|0?[1-9])(?::([0-5]\d))?\s*(a\.?m\.?|p\.?m\.?)\b", low)
+    if ampm_match:
+        hour = int(ampm_match.group(1))
+        minute = int(ampm_match.group(2) or 0)
+        is_pm = ampm_match.group(3).startswith("p")
+        if is_pm and hour != 12:
+            hour += 12
+        elif not is_pm and hour == 12:
+            hour = 0
+        extracted_time = f"{hour:02d}:{minute:02d}"
+    else:
+        h24_match = re.search(r"\b([01]\d|2[0-3]):([0-5]\d)\b", combined)
+        if h24_match:
+            extracted_time = f"{h24_match.group(1)}:{h24_match.group(2)}"
+
+    snippet = re.sub(r"\s+", " ", (body or subject or "").strip())[:240]
+    return {
+        "status": "confirmed",
+        "date": extracted_date,
+        "time": extracted_time,
+        "note": snippet,
+    }
+
+
+def _extract_email_text(msg) -> str:
+    if msg.is_multipart():
+        for part in msg.walk():
+            if part.get_content_type() == "text/plain" and not part.get("Content-Disposition"):
+                payload = part.get_payload(decode=True)
+                if payload:
+                    charset = part.get_content_charset() or "utf-8"
+                    return payload.decode(charset, errors="replace")[:16000]
+        return ""
+    payload = msg.get_payload(decode=True)
+    if not payload:
+        return str(msg.get_payload() or "")[:16000]
+    return payload.decode(msg.get_content_charset() or "utf-8", errors="replace")[:16000]
+
+
+def check_appointment_email_replies(appointments: list) -> dict:
+    """Check IMAP inbox for clinic replies matching sent appointment requests."""
+    cfg = _imap_config()
+    if not cfg["configured"]:
+        return {"configured": False, "matches": []}
+    if not isinstance(appointments, list) or not appointments:
+        return {"configured": True, "matches": []}
+
+    watched = []
+    for item in appointments[:20]:
+        if not isinstance(item, dict):
+            continue
+        appt_id = str(item.get("id") or "").strip()[:80]
+        if not appt_id:
+            continue
+        watched.append({
+            "id": appt_id,
+            "clinicEmail": str(item.get("clinicEmail") or "").strip().lower()[:160],
+            "subjectTag": str(item.get("emailSubjectTag") or "").strip().upper()[:40],
+        })
+    if not watched:
+        return {"configured": True, "matches": []}
+
+    matches = []
+    try:
+        with imaplib.IMAP4_SSL(cfg["host"], cfg["port"], timeout=12) as mailbox:
+            mailbox.login(cfg["user"], cfg["password"])
+            mailbox.select("INBOX", readonly=True)
+            status, msg_nums = mailbox.search(None, "ALL")
+            if status != "OK" or not msg_nums or not msg_nums[0]:
+                return {"configured": True, "matches": []}
+            ids = msg_nums[0].split()[-35:]
+            for msg_id in reversed(ids):
+                f_status, msg_data = mailbox.fetch(msg_id, "(RFC822)")
+                if f_status != "OK" or not msg_data or not isinstance(msg_data[0], tuple):
+                    continue
+                msg = email.message_from_bytes(msg_data[0][1])
+                subject = str(msg.get("Subject") or "")
+                sender = str(msg.get("From") or "")
+                body = _extract_email_text(msg)
+                subj_upper = subject.upper()
+                sender_low = sender.lower()
+                for target in watched:
+                    tag_hit = bool(target["subjectTag"] and target["subjectTag"] in f"{subj_upper}\n{body.upper()}")
+                    sender_hit = bool(target["clinicEmail"] and target["clinicEmail"] in sender_low)
+                    if not (tag_hit or sender_hit):
+                        continue
+                    parsed = parse_appointment_reply_email(subject, body)
+                    if parsed:
+                        matches.append({
+                            "appointmentId": target["id"],
+                            "from": sender[:140],
+                            "subject": subject[:160],
+                            **parsed,
+                        })
+                        watched = [w for w in watched if w["id"] != target["id"]]
+                        break
+                if not watched:
+                    break
+    except Exception as exc:
+        print(f"[Appointment Email] IMAP check unavailable ({type(exc).__name__}).", flush=True)
+        return {"configured": True, "error": "Could not check inbox right now.", "matches": []}
+    return {"configured": True, "matches": matches}
+
+
+# ---------------------------------------------------------------------------
 # HTTP Handler
 # ---------------------------------------------------------------------------
 MAX_FILE_BYTES = 10 * 1024 * 1024
@@ -2554,6 +2812,12 @@ class Handler(SimpleHTTPRequestHandler):
                 if data.get("mimeType") not in ("image/png", "image/jpeg", "image/webp"):
                     raise ValueError("Choose an image of your ABHA card.")
                 return self.reply(200, {"success": True, "abha": analyze_abha_card(data["image"], data["mimeType"])})
+            if route == "/api/appointments/send-email":
+                result = send_appointment_email(data)
+                return self.reply(200, {"success": True, **result})
+            if route == "/api/appointments/check-email-replies":
+                result = check_appointment_email_replies(data.get("appointments") or [])
+                return self.reply(200, {"success": True, **result})
             if route == "/api/chat":
                 prompt = data.get("prompt", "")
                 if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 40000:

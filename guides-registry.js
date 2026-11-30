@@ -128,6 +128,8 @@
         targetId: "btn-visit-questions",
         say: "Tap Generate questions to prepare questions for your doctor visit.",
         afterOpenSay: "Here are your doctor visit questions, ready to review or take with you.",
+        micHandoff: true,
+        micHandoffSay: "Tell me if you want to adjust your appointment or questions using your voice.",
         final: true,
       },
     ],
@@ -137,6 +139,8 @@
         route: "timeline",
         say: "Tap Health timeline to see your dated records and trends.",
         afterOpenSay: "This is your Health Timeline. It shows all your medical visits, prescriptions, and lab trends in date order.",
+        micHandoff: true,
+        micHandoffSay: "Tell me which report or trend you want to check using your voice.",
         final: true,
       },
     ],
@@ -146,6 +150,8 @@
         route: "body",
         say: "Tap Full Body Check to explore marked health areas.",
         afterOpenSay: "This is Full Body Check. Here you can see which body areas are marked in your health records and tap any area for details.",
+        micHandoff: true,
+        micHandoffSay: "Tell me which body area you want to inspect using your voice.",
         final: true,
       },
     ],
@@ -155,6 +161,8 @@
         route: "details",
         say: "Tap Health details to review your summary and findings.",
         afterOpenSay: "This is Health Details. Here you can see your conditions, active medicines, and key health findings in one place.",
+        micHandoff: true,
+        micHandoffSay: "Tell me what you want to check or update here using your voice.",
         final: true,
       },
     ],
@@ -164,6 +172,8 @@
         route: "family-records",
         say: "Tap Family health records to view family profiles and reports.",
         afterOpenSay: "This is Family Health Records. Here you can switch between family members and check or upload their reports separately.",
+        micHandoff: true,
+        micHandoffSay: "Tell me whose records you want to open or upload using your voice.",
         final: true,
       },
     ],
@@ -177,6 +187,8 @@
         route: "family",
         say: "Tap My family to manage your family members.",
         afterOpenSay: "This is My Family. Here you can add or update family members so their health records stay organized.",
+        micHandoff: true,
+        micHandoffSay: "Tell me who you want to add or update using your voice.",
         final: true,
       },
     ],
@@ -224,6 +236,8 @@
         route: "me",
         say: "Tap My profile to view and edit your personal details.",
         afterOpenSay: "This is My Profile. Here you can view or update your age, conditions, allergies, and emergency contacts.",
+        micHandoff: true,
+        micHandoffSay: "Tell me what you want to update in your profile using your voice — just tap the mic here.",
         final: true,
       },
     ],
@@ -250,6 +264,8 @@
         targetId: "nav-reminders",
         say: "Tap the bell icon to open your medicine reminders.",
         afterOpenSay: "This is Medicine Reminders. Here you can add daily medicine timings so Mr.Doc reminds you on time.",
+        micHandoff: true,
+        micHandoffSay: "Tell me which medicine reminder you want to set or change using your voice.",
         final: true,
       },
     ],
@@ -258,6 +274,8 @@
         targetId: "nav-qr",
         say: "Tap My QR to view and share your health profile QR code.",
         afterOpenSay: "Here is My QR. It displays your Mr.Doc profile share ID. Opening this screen does not send your medical records or connect an ABHA account.",
+        micHandoff: true,
+        micHandoffSay: "Tap the mic here if you'd like to ask anything or open another section by voice.",
         final: true,
       },
     ],
@@ -267,6 +285,8 @@
         route: "guide",
         say: "Tap Health guidance for tips on using Mr.Doc.",
         afterOpenSay: "This is Health Guidance. Here you can read simple step-by-step tips for every feature in Mr.Doc.",
+        micHandoff: true,
+        micHandoffSay: "Tell me what you want to explore or change using your voice — just tap the mic here.",
         final: true,
       },
     ],
@@ -282,6 +302,172 @@
         targetId: "nav-settings",
         say: "Tap Settings to customize Mr.Doc's voice, theme, language, and reading options.",
         afterOpenSay: "Settings is open. Here you can change voice style, pace, energy, theme, and language.",
+        micHandoff: true,
+        micHandoffSay: "Tell me what you want to change here using your voice — tap the mic below to speak.",
+        final: true,
+      },
+    ],
+    openVoiceSettings: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first to open your voice controls.",
+      },
+      {
+        targetId: "settings-voice-toggle",
+        say: "Use this switch to turn automatic voice replies on or off.",
+        autoClick: false,
+        final: true,
+      },
+    ],
+    changeVoiceStyle: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first.",
+      },
+      {
+        targetId: "settings-voice-style",
+        say: "Choose Spark, My Clone, or Calm for Mr.Doc's voice style here.",
+        autoClick: false,
+        final: true,
+      },
+    ],
+    changeVoiceEnergy: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first.",
+      },
+      {
+        targetId: "settings-voice-energy",
+        say: "Choose Soft, Balanced, or Energetic voice energy here.",
+        autoClick: false,
+        final: true,
+      },
+    ],
+    changeVoiceSpeed: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first.",
+      },
+      {
+        targetId: "settings-voice-pace",
+        say: "Slide this control left or right to adjust speaking speed.",
+        autoClick: false,
+        final: true,
+      },
+    ],
+    testVoice: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first.",
+      },
+      {
+        targetId: "settings-voice-preview",
+        say: "Tap Test voice here to hear a quick preview.",
+        autoClick: false,
+        final: true,
+      },
+    ],
+    changeThemeInSettings: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first.",
+      },
+      {
+        targetId: "settings-theme",
+        say: "Switch between Light and Dark theme right here.",
+        autoClick: false,
+        final: true,
+      },
+    ],
+    changeLanguageInSettings: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first.",
+      },
+      {
+        targetId: "settings-lang",
+        say: "Choose your preferred language from this menu.",
+        autoClick: false,
+        final: true,
+      },
+    ],
+    toggleReaderMode: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first.",
+      },
+      {
+        targetId: "settings-reader",
+        say: "Toggle this switch to turn larger reading text on or off.",
+        autoClick: false,
+        final: true,
+      },
+    ],
+    enableNotifications: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first.",
+      },
+      {
+        targetId: "settings-notifications",
+        say: "Tap Enable here to allow browser reminder notifications.",
+        autoClick: false,
+        final: true,
+      },
+    ],
+    openMyHealthFromSettings: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first.",
+      },
+      {
+        targetId: "settings-open-health",
+        say: "Tap Open My Health here to manage your profile, ABHA card, or backups.",
+        final: true,
+      },
+    ],
+    signOut: [
+      {
+        targetId: "nav-signout",
+        say: "Here is Sign out at the bottom of the sidebar. Tap it whenever you want to log out.",
+        autoClick: false,
+        final: true,
+      },
+    ],
+    openChatHistory: [
+      {
+        targetId: "nav-chats-history",
+        say: "Tap Recent chats here to view and switch between past conversations.",
+        final: true,
+      },
+    ],
+    expandSidebar: [
+      {
+        targetId: "nav-expand-sidebar",
+        say: "Tap this button to expand or collapse the sidebar labels.",
+        final: true,
+      },
+    ],
+    openAttachMenu: [
+      {
+        targetId: "chat-attach",
+        say: "Tap the plus button right here in the chat bar to upload a report or take a photo.",
+        final: true,
+      },
+    ],
+    useChatMic: [
+      {
+        targetId: "chat-mic",
+        say: "Tap this microphone button whenever you want to speak your message aloud.",
+        autoClick: false,
+        final: true,
+      },
+    ],
+    backToChat: [
+      {
+        targetId: "nav-back-chat",
+        route: "chat",
+        say: "Tap Back to chat to return to the main conversation screen.",
         final: true,
       },
     ],

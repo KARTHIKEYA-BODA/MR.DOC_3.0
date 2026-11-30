@@ -30,7 +30,12 @@
           if (values.id && !existing) throw new Error("That appointment is no longer available.");
           if (values.reminderMinutes != null && ![0, 60, 120].includes(values.reminderMinutes)) throw new Error("Choose no reminder, one hour, or two hours.");
           item = { ...existing, id: existing?.id || (operationId ? "assistant-" + operationId : uuid()), date: values.date, time: values.time,
-            clinician: text(values.clinician, 100), facility: text(values.facility, 120), tests: text(values.tests, 500), notes: text(values.notes),
+            clinician: text(values.clinician, 100), facility: text(values.facility, 120), clinicEmail: text(values.clinicEmail, 160),
+            tests: text(values.tests, 500), notes: text(values.notes),
+            emailStatus: text(values.emailStatus || existing?.emailStatus, 40),
+            emailSubjectTag: text(values.emailSubjectTag || existing?.emailSubjectTag, 60),
+            emailSentAt: text(values.emailSentAt || existing?.emailSentAt, 60),
+            confirmationNote: text(values.confirmationNote || existing?.confirmationNote, 500),
             reminderMinutes: values.reminderMinutes ?? existing?.reminderMinutes ?? 0,
             reminderFiredAt: existing?.date === values.date && existing?.time === values.time ? existing.reminderFiredAt || "" : "" };
           if (existing) state.appointments[state.appointments.indexOf(existing)] = item; else state.appointments.push(item);
@@ -129,6 +134,9 @@
           const setting = values.setting;
           if (setting === "language" && ["en", "hi", "te", "ta"].includes(values.value)) { keys = ["lang"]; state.lang = values.value; }
           else if (["voice", "readerMode"].includes(setting) && typeof values.enabled === "boolean") { keys = [setting]; state[setting] = values.enabled; }
+          else if (setting === "voiceStyle" && ["spark", "calm", "clone"].includes(values.value)) { keys = ["voiceStyle"]; state.voiceStyle = values.value; }
+          else if (setting === "voiceEnergy" && ["soft", "balanced", "energetic"].includes(values.value)) { keys = ["voiceEnergy"]; state.voiceEnergy = values.value; }
+          else if (setting === "voicePace" && Number.isFinite(Number(values.value))) { keys = ["voicePace"]; state.voicePace = Math.max(0.85, Math.min(1.30, Number(values.value))); }
           else throw new Error("That setting is not supported.");
           item = {};
         } else throw new Error("That change is not supported.");

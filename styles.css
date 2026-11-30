@@ -10307,3 +10307,419 @@ html.mrdoc-shell-intro:not(.navigation-revealing) body.sidebar-persistent #app-m
     animation: none !important;
   }
 }
+
+/* ==========================================================================
+   Voice-Reactive Screen-Edge Glow (Theme-Matched Teal / Sky Medical Aura)
+   ========================================================================== */
+.mrdoc-voice-edge-glow {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1200020;
+  opacity: 0;
+  transition: opacity 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  box-shadow:
+    inset 0 0 calc(28px + var(--voice-level, 0.25) * 44px) rgba(42, 167, 160, 0.34),
+    inset 0 0 calc(64px + var(--voice-level, 0.25) * 68px) rgba(59, 143, 216, 0.22),
+    inset 0 0 0 2px rgba(42, 167, 160, 0.42);
+}
+.mrdoc-voice-edge-glow::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 2.5px;
+  background: conic-gradient(
+    from var(--mrdoc-glow-angle, 0deg),
+    rgba(42, 167, 160, 0.78),
+    rgba(59, 143, 216, 0.72),
+    rgba(94, 234, 212, 0.68),
+    rgba(59, 143, 216, 0.72),
+    rgba(42, 167, 160, 0.78)
+  );
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  opacity: calc(0.45 + var(--voice-level, 0.3) * 0.55);
+  filter: blur(calc(1.5px + var(--voice-level, 0.3) * 2px));
+}
+body.is-voice-speaking .mrdoc-voice-edge-glow {
+  opacity: calc(0.55 + var(--voice-level, 0.35) * 0.45);
+  animation: mrdoc-edge-shimmer 4.5s linear infinite;
+}
+html[data-theme="dark"] .mrdoc-voice-edge-glow {
+  box-shadow:
+    inset 0 0 calc(34px + var(--voice-level, 0.3) * 52px) rgba(99, 196, 186, 0.44),
+    inset 0 0 calc(78px + var(--voice-level, 0.3) * 82px) rgba(121, 184, 235, 0.30),
+    inset 0 0 0 2px rgba(99, 196, 186, 0.55);
+}
+html[data-theme="dark"] .mrdoc-voice-edge-glow::before {
+  background: conic-gradient(
+    from var(--mrdoc-glow-angle, 0deg),
+    rgba(99, 196, 186, 0.92),
+    rgba(121, 184, 235, 0.88),
+    rgba(78, 226, 210, 0.90),
+    rgba(121, 184, 235, 0.88),
+    rgba(99, 196, 186, 0.92)
+  );
+}
+@property --mrdoc-glow-angle {
+  syntax: "<angle>";
+  initial-value: 0deg;
+  inherits: false;
+}
+@keyframes mrdoc-edge-shimmer {
+  to {
+    --mrdoc-glow-angle: 360deg;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  body.is-voice-speaking .mrdoc-voice-edge-glow {
+    animation: none;
+    opacity: 0.72;
+  }
+}
+@media print {
+  .mrdoc-voice-edge-glow {
+    display: none !important;
+  }
+}
+
+/* ==========================================================================
+   Declarative A2UI Chat Cards (Theme-Synced Native Components)
+   ========================================================================== */
+.chat-a2ui-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 10px;
+}
+.a2ui-card {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  padding: 12px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.a2ui-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.a2ui-card-title {
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.a2ui-card-sub {
+  font-size: 12px;
+  color: var(--mut);
+}
+.a2ui-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.a2ui-pill-info {
+  background: rgba(42, 167, 160, 0.13);
+  color: #167974;
+}
+.a2ui-pill-normal {
+  background: rgba(34, 150, 88, 0.14);
+  color: #176c40;
+}
+.a2ui-pill-warn,
+.a2ui-pill-high,
+.a2ui-pill-low {
+  background: rgba(217, 119, 6, 0.14);
+  color: #9a5204;
+}
+.a2ui-med-list,
+.a2ui-snap-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.a2ui-med-row {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 9px 11px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.a2ui-med-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.a2ui-med-name {
+  font-size: 13.5px;
+  color: var(--ink);
+}
+.a2ui-med-meta {
+  font-size: 12.5px;
+  color: var(--mut);
+}
+.a2ui-kv-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px 12px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+.a2ui-kv-cell {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+.a2ui-kv-label,
+.a2ui-snap-label {
+  font-size: 11.5px;
+  color: var(--mut);
+}
+.a2ui-kv-val,
+.a2ui-snap-val {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  word-break: break-word;
+}
+.a2ui-snap-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+}
+.a2ui-snap-row:last-child {
+  border-bottom: 0;
+  padding-bottom: 0;
+}
+.a2ui-snap-right {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+.a2ui-card-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.a2ui-btn {
+  padding: 7px 13px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 600;
+  transition: transform 0.12s ease, opacity 0.15s ease, background 0.15s ease;
+}
+.a2ui-btn-primary {
+  background: var(--acc);
+  color: #fff;
+}
+.a2ui-btn-primary:hover:not(:disabled) {
+  filter: brightness(0.95);
+}
+.a2ui-btn-primary:disabled {
+  opacity: 0.65;
+  cursor: default;
+}
+.a2ui-btn-secondary {
+  background: var(--panel);
+  color: var(--ink);
+  border: 1px solid var(--line);
+}
+.a2ui-btn-secondary:hover {
+  border-color: var(--acc);
+}
+.a2ui-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  padding-top: 2px;
+  scrollbar-width: none;
+}
+.a2ui-quick-row::-webkit-scrollbar {
+  display: none;
+}
+.a2ui-quick-chip {
+  flex: 0 0 auto;
+  padding: 6px 12px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: 12.5px;
+  font-weight: 550;
+  transition: border-color 0.15s ease, background 0.15s ease;
+}
+.a2ui-quick-chip:hover {
+  border-color: var(--acc);
+  background: rgba(42, 167, 160, 0.08);
+}
+html[data-theme="dark"] .a2ui-pill-info {
+  background: rgba(99, 196, 186, 0.18);
+  color: #8ee5dc;
+}
+html[data-theme="dark"] .a2ui-pill-normal {
+  background: rgba(52, 211, 153, 0.18);
+  color: #7ee8be;
+}
+html[data-theme="dark"] .a2ui-pill-warn,
+html[data-theme="dark"] .a2ui-pill-high,
+html[data-theme="dark"] .a2ui-pill-low {
+  background: rgba(251, 191, 36, 0.18);
+  color: #fcd34d;
+}
+html[data-theme="dark"] .a2ui-btn-primary {
+  background: #238e88;
+}
+@media (max-width: 520px) {
+  .a2ui-kv-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   Shadcn-Style Surface, Focus-Ring & Card Micro-Polish (Theme-Preserving)
+   ========================================================================== */
+:where(button, input, select, textarea, a):focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 2px;
+}
+.a2ui-card,
+.rec-card,
+.health-item-card,
+.card-box,
+.profile-card {
+  box-shadow: 0 1px 2px rgba(23, 50, 58, 0.05), 0 4px 14px rgba(23, 50, 58, 0.03);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease;
+}
+html[data-theme="dark"] .a2ui-card,
+html[data-theme="dark"] .rec-card,
+html[data-theme="dark"] .health-item-card,
+html[data-theme="dark"] .card-box,
+html[data-theme="dark"] .profile-card {
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.25), 0 6px 18px rgba(0, 0, 0, 0.18);
+}
+.a2ui-btn,
+.a2ui-quick-chip,
+.top-pill,
+.mh-btn {
+  letter-spacing: -0.005em;
+}
+.a2ui-btn:active:not(:disabled),
+.a2ui-quick-chip:active {
+  transform: scale(0.985);
+}
+.a2ui-email-row {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+.a2ui-email-input {
+  width: 100%;
+  padding: 8px 11px;
+  border-radius: 9px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  font-size: 13px;
+}
+.a2ui-email-input:focus {
+  border-color: var(--acc);
+}
+
+/* ==========================================================================
+   Blurred Instant-Access "Get Started" Voice Gate
+   ========================================================================== */
+.mrdoc-instant-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 1200030;
+  display: grid;
+  grid-template-rows: 1fr auto;
+  align-items: center;
+  justify-items: center;
+  padding: 32px 24px clamp(44px, 9vh, 84px);
+  background: rgba(244, 246, 245, 0.72);
+  backdrop-filter: blur(18px) saturate(140%);
+  -webkit-backdrop-filter: blur(18px) saturate(140%);
+  transition: opacity 0.26s ease, backdrop-filter 0.26s ease;
+}
+.mrdoc-instant-gate.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+}
+html[data-theme="dark"] .mrdoc-instant-gate {
+  background: rgba(17, 26, 32, 0.76);
+}
+.mrdoc-instant-gate-center {
+  max-width: 540px;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  padding: 0 12px;
+}
+.mrdoc-instant-gate-kicker {
+  margin: 0;
+  font-size: 11.5px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  color: var(--acc);
+}
+.mrdoc-instant-gate-desc {
+  margin: 0;
+  font-size: clamp(17px, 2.2vw, 21px);
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--ink);
+}
+.mrdoc-instant-gate-footer {
+  display: flex;
+  justify-content: center;
+  width: 100%;
+}
+.mrdoc-instant-start-btn {
+  padding: 13px 34px;
+  border-radius: 999px;
+  background: linear-gradient(135deg, var(--acc), var(--acc2));
+  color: #fff;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  box-shadow: 0 10px 28px rgba(42, 167, 160, 0.28);
+  transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.mrdoc-instant-start-btn:hover:not(:disabled) {
+  transform: translateY(-1px);
+  box-shadow: 0 14px 32px rgba(42, 167, 160, 0.36);
+}
+.mrdoc-instant-start-btn:active:not(:disabled) {
+  transform: scale(0.98);
+}
+@media (prefers-reduced-motion: reduce) {
+  .mrdoc-vp-waves i { animation: none; }
+}

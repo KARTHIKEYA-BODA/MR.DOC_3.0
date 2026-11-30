@@ -74,23 +74,22 @@
   const stopSvg = `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2.5"/></svg>`;
   const root = document.createElement("aside"); root.className = "mda"; root.setAttribute("aria-label", "Mr.Doc assistant");
   root.innerHTML = `<div class="mda-tip" hidden><button class="mda-tip-close" type="button" aria-label="Dismiss tip">×</button><div class="mda-guide-meta" hidden></div><strong></strong><span class="mda-tip-body"></span></div>
-    <section class="mda-panel" aria-label="Mr.Doc assistant chat" hidden><header class="mda-head"><div><strong>Mr.Doc assistant</strong><small>Here to help you find your way</small></div><button class="mda-close" type="button" aria-label="Close assistant">×</button></header><div class="mda-body" aria-live="polite" aria-relevant="additions"></div><div class="mda-actions" aria-label="Quick actions"></div><form class="mda-form"><input aria-label="Ask Mr.Doc" placeholder="Ask a question..." maxlength="2000" autocomplete="off"><button class="mda-form-mic" type="button" title="Voice chat with Mr.Doc" aria-label="Start voice chat">${micSvg}</button><button type="submit">Send</button></form><div class="mda-note">General guidance, not a diagnosis. Questions go to the configured AI provider.</div></section>
     <button class="mda-voice-btn" data-guide-id="mda-voice-btn" type="button" title="Voice chat with Mr.Doc" aria-label="Start voice chat with Mr.Doc">${micSvg}</button>
-    <button class="mda-launcher" type="button" aria-label="Open Mr.Doc assistant" aria-expanded="false"><span class="mda-title">Ask Mr.Doc<small>How can I help?</small></span><span class="mda-character" aria-hidden="true"><img class="mda-body-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"><img class="mda-head-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"></span></button>`;
+    <button class="mda-launcher" type="button" aria-label="Open Mr.Doc assistant"><span class="mda-title">Ask Mr.Doc<small>How can I help?</small></span><span class="mda-character" aria-hidden="true"><img class="mda-body-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"><img class="mda-head-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"></span></button>`;
   document.body.append(root);
-  const tip=root.querySelector('.mda-tip'), tipMeta=root.querySelector('.mda-guide-meta'), tipBody=root.querySelector('.mda-tip-body'), panel=root.querySelector('.mda-panel'), launcher=root.querySelector('.mda-launcher'), feed=root.querySelector('.mda-body'), actions=root.querySelector('.mda-actions'), form=root.querySelector('.mda-form'), input=form.querySelector('input'), send=form.querySelector('button[type="submit"]'), voiceBtn=root.querySelector('.mda-voice-btn'), formMic=root.querySelector('.mda-form-mic');
+  const tip=root.querySelector('.mda-tip'), tipMeta=root.querySelector('.mda-guide-meta'), tipBody=root.querySelector('.mda-tip-body'), launcher=root.querySelector('.mda-launcher'), voiceBtn=root.querySelector('.mda-voice-btn');
+  const panel = { hidden: true };
   let stopVoiceHandler = null;
   const openVoiceFromAssistant=()=>{ if(stopVoiceHandler){ stopVoiceHandler(); return; } if(typeof window.MrDocStartVoiceChat!=='function') return; closePanel(); tip.hidden=true; const interrupted = Boolean(window.MrDocIsSpeaking?.()); window.MrDocStartVoiceChat({ interrupted }); };
-  if(landing){ voiceBtn.hidden=true; formMic.hidden=true; } else { voiceBtn.addEventListener('click',e=>{e.stopPropagation();openVoiceFromAssistant();}); formMic.addEventListener('click',openVoiceFromAssistant); }
+  if(landing){ voiceBtn.hidden=true; } else { voiceBtn.addEventListener('click',e=>{e.stopPropagation();openVoiceFromAssistant();}); }
   let tipTimer, lastTip=0, pending=false, moved=false, dragging=false, resetTimer, frame, typeTimer, guiding=false;
   const character=root.querySelector('.mda-character');
   let wakeTimer;
   function sleepMode() { return screenKey==='video'||screenKey==='chat'; }
   function sleep() { root.classList.add('sleeping'); document.body.classList.remove('mda-home-wake'); root.querySelector('.mda-title').innerHTML='Tap to wake me up<small>I’m here with you</small>'; launcher.setAttribute('aria-label','Wake Mr.Doc'); }
   function wake() {
-    if(screenKey==='video') { showTip('I’m still here.','Enjoy the introduction. I’ll be ready to help on the next page.',true); return; }
+    if(screenKey==='video') return;
     clearTimeout(wakeTimer); document.body.classList.add('mda-home-wake'); root.classList.remove('sleeping'); root.querySelector('.mda-title').innerHTML='I’m right here<small>With you on every page</small>';
-    showTip('Right here with you.','I’ll rest here while you use the main chat. You can wake me any time.',true);
     wakeTimer=setTimeout(()=>{tip.hidden=true;sleep();},6000);
   }
   let screenKey='', tipVersion=0;
@@ -126,23 +125,14 @@
     guide:['Health guidance', 'Find guidance for using Mr.Doc here.']
   };
   function currentPage() { return document.querySelector('.page-view.active')?.id.replace(/^view-/,'') || 'chat'; }
-  function showTip(title, text, force=false) {
-    if (guiding) return;
-    if ((hidden() && !force) || !panel.hidden || dragging || (!force && Date.now()-lastTip<8000)) return;
-    lastTip=Date.now(); tipBody.textContent=''; tip.hidden=false;
-    clearTimeout(tipTimer); typeText(tip.querySelector('strong'),title,()=>typeText(tipBody,text,()=>{tipTimer=setTimeout(()=>{tip.hidden=true},8500);}));
+  function showTip() {
+    // Passive tip popups above the bottom character are disabled across all pages.
   }
-  function appendMessage(text, who='assistant') { const el=document.createElement('div'); el.className='mda-msg '+who; el.textContent=text; feed.append(el); feed.scrollTop=feed.scrollHeight; return el; }
-  function addAction(label, handler) { const b=document.createElement('button'); b.type='button'; b.textContent=label; b.onclick=handler; actions.append(b); }
-  function openPanel() { renderSharedMessages(); cancelMotion(); goHome(); tip.hidden=true; panel.hidden=false; launcher.setAttribute('aria-expanded','true'); input.focus(); }
-  function closePanel() { panel.hidden=true; launcher.setAttribute('aria-expanded','false'); launcher.focus(); }
-  function navigate(page) { closePanel(); document.querySelector(`.nav-item[data-page="${page}"]`)?.click(); }
-  appendMessage(landing ? 'Hi! I can help you explore Mr.Doc. Ask me a question or use Get Started when you are ready.' : 'Hi! I can help you find your way around Mr.Doc or answer a question.');
-  if (landing) addAction('Get Started',()=>{ closePanel(); document.getElementById('start-intro')?.click(); });
-  else { addAction('Medical records',()=>navigate('records')); addAction('Appointments',()=>navigate('appointments')); addAction('Health timeline',()=>navigate('timeline')); }
+  function openPanel() {}
+  function closePanel() {}
   launcher.addEventListener('pointerdown', event => {
     if(event.button!==0) return;
-    cancelMotion(); panel.hidden=true; launcher.setAttribute('aria-expanded','false');
+    cancelMotion();
     const rect=root.getBoundingClientRect();
     dragging={x:event.clientX,y:event.clientY,left:rect.left,top:rect.top}; moved=false;
     if(sleepMode()) { dragging=false; return; }
@@ -165,63 +155,35 @@
     if(moved) resetTimer=setTimeout(goHome,1800);
   }
   launcher.addEventListener('pointerup',endDrag); launcher.addEventListener('pointercancel',endDrag);
-  launcher.addEventListener('click',()=>{if(moved){moved=false;return;}if(sleepMode()){wake();return;}if(!landing && typeof window.MrDocStartVoiceChat==='function'){openVoiceFromAssistant();return;}panel.hidden?openPanel():closePanel();});
+  launcher.addEventListener('click',()=>{if(moved){moved=false;return;}if(sleepMode()){wake();return;}if(!landing && typeof window.MrDocStartVoiceChat==='function'){openVoiceFromAssistant();return;}});
   window.addEventListener('resize',()=>{cancelMotion();goHome();});
   document.addEventListener('pointermove',event=>{
     if(dragging||reduced.matches||root.classList.contains('sleeping')) return;
     const rect=character.getBoundingClientRect(), center=rect.left+rect.width/2;
     root.style.setProperty('--head-angle',`${Math.max(-6,Math.min(6,(event.clientX-center)/100))}deg`);
   },{passive:true});
-  root.querySelector('.mda-close').onclick=closePanel; root.querySelector('.mda-tip-close').onclick=()=>{tip.hidden=true; clearTimeout(tipTimer)};
-  root.addEventListener('keydown',e=>{ if(e.key==='Escape'&&!panel.hidden){ e.preventDefault(); closePanel(); }});
-  function renderSharedMessages() {
-    if (landing || !window.MrDocAssistant || pending) return;
-    const messages = window.MrDocAssistant.getMessages();
-    feed.replaceChildren();
-    if (!messages.length) {
-      appendMessage('Hi! I can help you find your way around Mr.Doc or answer a question.');
-      return;
-    }
-    messages.slice(-20).forEach(message => appendMessage(message.text, message.role === "user" ? "user" : "assistant"));
-  }
-  window.addEventListener("mrdoc:conversation-updated", renderSharedMessages);
-  window.addEventListener("mrdoc:assistant-busy", event => { send.disabled = pending || Boolean(event.detail); });
-  form.addEventListener('submit', async event => {
-    event.preventDefault(); const question = input.value.trim();
-    if (!question || pending || window.MrDocAssistant?.isBusy()) return;
-    appendMessage(question, 'user'); input.value = ''; pending = true; send.disabled = true;
-    const waiting = appendMessage('Thinking…');
-    try {
-      if (!landing) {
-        if (!window.MrDocAssistant) throw new Error("The workspace assistant is still connecting. Please try again in a moment.");
-        const result = await window.MrDocAssistant.send(question, { source: 'helper', speak: false });
-        waiting.textContent = result?.reply || 'Your request was stopped. Existing drafts are preserved.';
-      } else {
-        const response = await fetch('/api/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({
-          prompt: `The user is on the MR.DOC welcome page. Explain health-app features and how to get started, in the language of their message. This welcome conversation has no access to account records and cannot execute app actions. Ask them to choose Get Started for account tasks.\n${history.slice(-6).map(item => item.role + ': ' + item.text).join('\n')}\nUser: ${question}`,
-          language: 'en', voice: false, allowGuide: false,
-        }) });
-        const result = await response.json(); if (!response.ok || !result.text) throw new Error(result.error || 'Unable to get a response.');
-        waiting.textContent = result.text; history.push({ role: 'User', text: question }, { role: 'Assistant', text: result.text });
-      }
-    } catch (error) { waiting.textContent = error.message || 'The assistant is unavailable. Please try again.'; }
-    finally { pending = false; send.disabled = Boolean(window.MrDocAssistant?.isBusy()); renderSharedMessages(); feed.scrollTop = feed.scrollHeight; }
-  });
-  if (!landing) {
-    document.addEventListener('click',event=>{ const nav=event.target.closest('[data-page]'); if(!nav || root.contains(nav) || guiding) return; const guide=guides[nav.dataset.page]; if(guide) setTimeout(()=>{ if(!guiding) showTip(...guide); },350); });
+  root.querySelector('.mda-tip-close').onclick=()=>{tip.hidden=true; clearTimeout(tipTimer)};
+  function modalOpenKey() {
+    if (document.querySelector('#settings-overlay:not([hidden])')) return 'settings';
+    if (document.querySelector('#reminders-overlay:not([hidden])')) return 'reminders';
+    if (document.querySelector('#qr-overlay:not([hidden])')) return 'qr';
+    return '';
   }
   function syncScreen() {
     if(guiding) return;
-    const key=document.querySelector('.entry-video-screen')?'video':document.body.classList.contains('onboarding-active')?'setup':document.body.classList.contains('auth-active')?'auth':landing?'welcome':currentPage();
+    const modal = modalOpenKey();
+    const key=document.querySelector('.entry-video-screen')?'video':document.body.classList.contains('onboarding-active')?'setup':document.body.classList.contains('auth-active')?'auth':modal||(landing?'welcome':currentPage());
     if(key===screenKey) return; screenKey=key; cancelMotion(); root.style.removeProperty('left'); root.style.removeProperty('top'); root.style.removeProperty('right'); root.style.removeProperty('bottom');
-    if(key==='video'||key==='chat') { tip.hidden=true; panel.hidden=true; launcher.setAttribute('aria-expanded','false'); clearTimeout(typeTimer); sleep(); return; }
+    if(key==='video'||key==='chat') { tip.hidden=true; clearTimeout(typeTimer); sleep(); return; }
     clearTimeout(wakeTimer); document.body.classList.remove('mda-home-wake'); root.classList.remove('sleeping'); root.querySelector('.mda-title').innerHTML=landing?'Ask Mr.Doc<small>How can I help?</small>':'Ask Mr.Doc<small>Tap to speak</small>'; launcher.setAttribute('aria-label',landing?'Open Mr.Doc assistant':'Talk to Mr.Doc');
-    const guide= key==='auth'?['Need a hand signing in?','Sign in with your email or Google, or continue as Guest to set up your profile.']:key==='setup'?['At your pace.','Share the details you know. You can skip optional fields or choose Do this later.']:key==='welcome'?['Hi, I’m Mr.Doc!','I’m here to help you explore. Tap me to ask a question, or drag me to move me.']:guides[key];
-    if(guide) setTimeout(()=>{if(screenKey===key && !guiding)showTip(...guide,true)},600);
   }
   const screenObserver=new MutationObserver(syncScreen);
   screenObserver.observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
   document.querySelectorAll('.page-view').forEach(view=>screenObserver.observe(view,{attributes:true,attributeFilter:['class']}));
+  ['settings-overlay','reminders-overlay','qr-overlay'].forEach(id=>{
+    const el=document.getElementById(id);
+    if(el) screenObserver.observe(el,{attributes:true,attributeFilter:['hidden']});
+  });
   syncScreen();
 
   window.MrDocAssistant = {

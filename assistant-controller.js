@@ -64,6 +64,7 @@
         if (plan.question && !reply.includes(plan.question)) reply += (reply ? "\n\n" : "") + clean(plan.question);
         if (!reply.trim()) reply = "Tell me what you would like to do, or review your pending changes.";
         return { reply, question: clean(plan.question), choices: Array.isArray(plan.choices) ? plan.choices.slice(0, 5) : [],
+          uiCards: Array.isArray(plan.uiCards) ? plan.uiCards.slice(0, 4) : [],
           replyLanguage: state.replyLanguage, outcomes, handoff: plan.actions.some(action => !["cancel_draft", "explain_record"].includes(action.type)) };
       } finally {
         options.signal?.removeEventListener("abort", abort);

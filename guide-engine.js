@@ -111,9 +111,19 @@
      * Expand raw guide steps if the sidebar is currently collapsed on mobile.
      * @param {import('./guides-registry.js').GuideStep[]} rawSteps
      */
-    function buildSteps(rawSteps) {
-      const steps = rawSteps.map((s) => ({ ...s }));
-      const sidebarIds = new Set(["nav-chat", "nav-records", "nav-timeline", "nav-more", "nav-body", "nav-details", "nav-family-records", "nav-settings", "theme-light", "theme-dark"]);
+    function buildSteps(rawSteps, options = {}) {
+      const customPrompts = Array.isArray(options.stepPrompts) ? options.stepPrompts : [];
+      const steps = rawSteps.map((s, idx) => {
+        const next = { ...s };
+        const override = typeof customPrompts[idx] === "string" ? customPrompts[idx].trim() : "";
+        if (override) next.say = override;
+        if (idx === rawSteps.length - 1 && typeof options.micHandoff === "string" && options.micHandoff.trim()) {
+          next.micHandoff = true;
+          next.micHandoffSay = options.micHandoff.trim();
+        }
+        return next;
+      });
+      const sidebarIds = new Set(["nav-chat", "nav-records", "nav-timeline", "nav-more", "nav-body", "nav-details", "nav-family-records", "nav-settings", "nav-signout", "nav-chats-history", "nav-expand-sidebar", "theme-light", "theme-dark"]);
       const moreIds = new Set(["nav-body", "nav-details", "nav-family-records"]);
       if (steps.length && moreIds.has(steps[0].targetId)) {
         const target = document.querySelector(`[data-guide-id="${steps[0].targetId}"]`);
@@ -202,8 +212,33 @@
                     await deps.speak(step.afterOpenSay);
                   } finally {
                     window.MrDocAssistant?.setGuideSpeaking?.(false);
-                    setTimeout(() => window.MrDocAssistant?.stopGuideVisual?.(), 1600);
                   }
+                  if (step.micHandoff && !activeRun) {
+                    const micTarget = findTarget("mda-voice-btn");
+                    const handoffLine = step.micHandoffSay || "Tell me what you want to change using your voice — tap the mic here whenever you're ready.";
+                    if (micTarget) {
+                      overlay.showStep({
+                        target: micTarget,
+                        say: handoffLine,
+                        stepIndex: 0,
+                        totalSteps: 1,
+                        hint: "TAP TO SPEAK",
+                        reviewMode: false,
+                      });
+                      const stopHandoff = () => {
+                        clearTimeout(handoffTimer);
+                        micTarget.removeEventListener("click", stopHandoff, true);
+                        overlay.hide();
+                        window.MrDocAssistant?.stopGuideVisual?.();
+                      };
+                      const handoffTimer = setTimeout(stopHandoff, 12000);
+                      micTarget.addEventListener("click", stopHandoff, true);
+                      window.MrDocAssistant?.setGuideSpeaking?.(true);
+                      try { await deps.speak(handoffLine); } finally { window.MrDocAssistant?.setGuideSpeaking?.(false); }
+                      return;
+                    }
+                  }
+                  setTimeout(() => window.MrDocAssistant?.stopGuideVisual?.(), 1400);
                 }, 220);
               }
             }
@@ -291,7 +326,7 @@
         const run = {
           guideId,
           speechPrefix: options.speechPrefix,
-          steps: buildSteps(rawSteps),
+          steps: buildSteps(rawSteps, options),
           cancelled: false,
           autoTimer: 0,
           countdownTimer: 0,

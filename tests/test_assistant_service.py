@@ -452,6 +452,134 @@ class AssistantHttpIntegrationTests(unittest.TestCase):
         self.assertEqual(result["reply"], "OK from Key#2")
         self.assertEqual(call_count["n"], 2)
 
+    def test_process_plan_sanitizes_ui_cards_and_drops_unknown_types(self):
+        workspace = {"lang": "en", "profile": {"name": "Ananya"}, "records": [], "familyMembers": [], "appointments": [], "reminders": []}
+        plan = {
+            "reply": "Here are your active medicines.",
+            "replyLanguage": "en-IN",
+            "actions": [],
+            "uiCards": [
+                {"type": "unknown_widget", "title": "Bad"},
+                {"type": "medicines", "title": "Today's medicines", "recordId": "prescription-demo", "items": [
+                    {"name": "Amoxiclav", "strength": "625 mg", "schedule": "1-0-1", "timing": "After food", "duration": "5 days", "needsReview": False},
+                ]},
+                {"type": "quick_actions", "actions": [
+                    {"label": "Open report", "kind": "open_record", "target": "prescription-demo"},
+                    {"label": "Bad script", "kind": "eval_js", "value": "alert(1)"},
+                ]},
+            ],
+        }
+        result = assistant_service.process_plan(plan, workspace, {}, {}, "what medicines today?", lambda p: p)
+        self.assertEqual([c["type"] for c in result["uiCards"]], ["medicines", "quick_actions"])
+        self.assertEqual(result["uiCards"][0]["items"][0]["name"], "Amoxiclav")
+        self.assertEqual(len(result["uiCards"][1]["actions"]), 1)
+        self.assertEqual(result["uiCards"][1]["actions"][0]["kind"], "open_record")
+
+    def test_process_plan_auto_attaches_appointment_ui_card(self):
+        workspace = {"lang": "en", "profile": {"name": "Ananya"}, "records": [], "familyMembers": [], "appointments": [], "reminders": []}
+        plan = {
+            "reply": "I've prepared your appointment draft.",
+            "replyLanguage": "en-IN",
+            "actions": [{
+                "type": "appointment",
+                "values": {"date": "2026-12-01", "time": "16:00", "facility": "Apollo", "clinician": "General physician"},
+            }],
+        }
+        result = assistant_service.process_plan(plan, workspace, {}, {}, "Book Apollo tomorrow at 4 pm", lambda p: p)
+        appt_cards = [c for c in result["uiCards"] if c["type"] == "appointment"]
+        self.assertEqual(len(appt_cards), 1)
+        self.assertEqual(appt_cards[0]["facility"], "Apollo")
+        self.assertEqual(appt_cards[0]["time"], "16:00")
+        self.assertTrue(appt_cards[0]["draftId"])
+
+    def test_all_backend_guide_ids_registered_in_frontend(self):
+        from pathlib import Path
+        registry_text = (Path(__file__).resolve().parent.parent / "guides-registry.js").read_text(encoding="utf-8")
+        for guide_id in assistant_service.GUIDE_IDS:
+            # editProfileField is dynamically resolved in app.js via prepareProfileFieldGuide()
+            if guide_id == "editProfileField":
+                continue
+            self.assertIn(f"{guide_id}:", registry_text, f"Missing {guide_id} in guides-registry.js")
+
+    def test_guide_preserves_custom_step_prompts_and_mic_handoff(self):
+        workspace = {"lang": "en", "profile": {"name": "Ananya"}, "records": [], "familyMembers": [], "appointments": [], "reminders": []}
+        plan = {
+            "reply": "As you wish, I'll show you where to upload your medical records.",
+            "replyLanguage": "en-IN",
+            "actions": [{
+                "type": "guide",
+                "values": {
+                    "guideId": "uploadRecord",
+                    "stepPrompts": [
+                        "First open Medical Records here.",
+                        "Click this button and select what you want to upload.",
+                    ],
+                    "micHandoff": "Tell me what else you want to check using your voice.",
+                },
+            }],
+        }
+        result = assistant_service.process_plan(plan, workspace, {}, {}, "where do I upload my health records?", lambda p: p)
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["actions"][0]["values"]["guideId"], "uploadRecord")
+        self.assertEqual(len(result["actions"][0]["values"]["stepPrompts"]), 2)
+        self.assertIn("voice", result["actions"][0]["values"]["micHandoff"])
+
+    def test_settings_normalization_dark_mode_and_voice_prefs(self):
+        workspace = {"lang": "en", "profile": {"name": "Ananya"}, "records": [], "familyMembers": [], "appointments": [], "reminders": []}
+        plan = {
+            "reply": "Switched to dark mode and calm voice.",
+            "replyLanguage": "en-IN",
+            "actions": [
+                {"type": "settings", "values": {"setting": "darkMode", "enabled": True}},
+                {"type": "settings", "values": {"setting": "language", "value": "Hindi"}},
+                {"type": "settings", "values": {"setting": "voiceStyle", "value": "calm"}},
+            ],
+        }
+        result = assistant_service.process_plan(plan, workspace, {}, {}, "turn on dark mode and hindi and calm voice", lambda p: p)
+        self.assertEqual(result["errors"], [])
+        self.assertEqual(result["actions"][0]["values"], {"setting": "theme", "enabled": True, "value": "dark"})
+        self.assertEqual(result["actions"][1]["values"], {"setting": "language", "value": "hi"})
+        self.assertEqual(result["actions"][2]["values"], {"setting": "voiceStyle", "value": "calm"})
+
+    def test_send_appointment_email_mailto_fallback_and_smtp(self):
+        with patch.dict("os.environ", {"SMTP_USER": "", "SMTP_PASS": "", "SMTP_HOST": ""}, clear=False):
+            fallback = server.send_appointment_email({
+                "appointmentId": "appt-123",
+                "clinicEmail": "desk@apollohospitals.com",
+                "date": "2026-12-01",
+                "time": "16:00",
+                "facility": "Apollo Hospital",
+                "patientName": "Karthikeya",
+            })
+        self.assertEqual(fallback["mode"], "mailto_fallback")
+        self.assertIn("mailto:desk%40apollohospitals.com", fallback["mailtoUrl"])
+        self.assertIn("MRDOC-APPT-123", fallback["subject"])
+
+        with patch.dict("os.environ", {"SMTP_USER": "me@gmail.com", "SMTP_PASS": "app-pass", "SMTP_HOST": "smtp.gmail.com", "SMTP_PORT": "587"}, clear=False):
+            with patch("smtplib.SMTP") as mock_smtp:
+                smtp_res = server.send_appointment_email({
+                    "appointmentId": "appt-456",
+                    "clinicEmail": "desk@apollohospitals.com",
+                    "date": "2026-12-01",
+                    "time": "16:00",
+                    "facility": "Apollo Hospital",
+                    "patientName": "Karthikeya",
+                })
+        self.assertEqual(smtp_res["mode"], "smtp")
+        mock_smtp.return_value.__enter__.return_value.send_message.assert_called_once()
+
+    def test_parse_appointment_reply_email_extracts_booked_time_and_date(self):
+        ref = datetime(2026, 11, 30, 10, 0, tzinfo=timezone.utc)
+        parsed = server.parse_appointment_reply_email(
+            "Re: Appointment Request [MRDOC-APPT-123]",
+            "Hello, your appointment is booked tomorrow at 5pm with Dr. Rao.",
+            ref_date=ref,
+        )
+        self.assertIsNotNone(parsed)
+        self.assertEqual(parsed["status"], "confirmed")
+        self.assertEqual(parsed["date"], "2026-12-01")
+        self.assertEqual(parsed["time"], "17:00")
+
 
 if __name__ == "__main__":
     unittest.main()

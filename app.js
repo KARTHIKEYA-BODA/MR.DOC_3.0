@@ -24,6 +24,8 @@
             : "/api/analyze-record",
         abhaCardEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/analyze-abha" : "/api/analyze-abha",
         translateEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/translate-record" : "/api/translate-record",
+        sendAppointmentEmailEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/appointments/send-email" : "/api/appointments/send-email",
+        checkAppointmentRepliesEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/appointments/check-email-replies" : "/api/appointments/check-email-replies",
       };
 
       async function requestJson(url, payload, signal, timeoutMs = 150000) {
@@ -541,7 +543,7 @@
         next.profileId = stringValue(next.profileId) || crypto.randomUUID();
         next.appointments = (Array.isArray(next.appointments) ? next.appointments : [])
           .filter((item) => item && typeof item.id === "string")
-          .map((item) => ({ id: item.id, date: stringValue(item.date), time: stringValue(item.time), clinician: stringValue(item.clinician), facility: stringValue(item.facility), tests: stringValue(item.tests), notes: stringValue(item.notes), reminderMinutes: [0,60,120].includes(item.reminderMinutes) ? item.reminderMinutes : 0, reminderFiredAt: stringValue(item.reminderFiredAt) }));
+          .map((item) => ({ id: item.id, date: stringValue(item.date), time: stringValue(item.time), clinician: stringValue(item.clinician), facility: stringValue(item.facility), clinicEmail: stringValue(item.clinicEmail), tests: stringValue(item.tests), notes: stringValue(item.notes), emailStatus: stringValue(item.emailStatus), emailSubjectTag: stringValue(item.emailSubjectTag), emailSentAt: stringValue(item.emailSentAt), confirmationNote: stringValue(item.confirmationNote), reminderMinutes: [0,60,120].includes(item.reminderMinutes) ? item.reminderMinutes : 0, reminderFiredAt: stringValue(item.reminderFiredAt) }));
         next.familyRole = ["father", "mother", "son", "daughter", "custom"].includes(stringValue(next.familyRole)) ? stringValue(next.familyRole) : "";
         next.familyCustomName = stringValue(next.familyCustomName);
         next.familySelfName = stringValue(next.familySelfName) || stringValue(next.profile?.name);
@@ -1050,11 +1052,256 @@
         });
       }
 
+      function openUiCardRecord(recordId) {
+        if (!recordId) return;
+        if (recordId === "prescription-demo" && prescriptionDemo) {
+          openPrescriptionDemo();
+          return;
+        }
+        const record = workspaceRecord(recordId);
+        if (!record) { switchPage("records", { assistant: true }); return; }
+        const member = S.familyMembers.find((m) => Array.isArray(m.records) && m.records.some((r) => r.id === record.id));
+        if (member) { S.familySelectedMemberId = member.id; switchPage("family-records", { assistant: true }); }
+        else { S.curRecord = record.id; switchPage("records", { assistant: true }); }
+      }
+
+      function renderUiCards(container, uiCards) {
+        if (!container || !Array.isArray(uiCards) || !uiCards.length) return;
+        const existing = container.querySelector(".chat-a2ui-stack");
+        if (existing) existing.remove();
+        const stack = document.createElement("div");
+        stack.className = "chat-a2ui-stack";
+        const makeEl = (tag, className, text) => {
+          const el = document.createElement(tag);
+          if (className) el.className = className;
+          if (text != null) el.textContent = String(text);
+          return el;
+        };
+
+        for (const card of uiCards) {
+          if (!card || typeof card !== "object") continue;
+          if (card.type === "medicines" && Array.isArray(card.items) && card.items.length) {
+            const box = makeEl("div", "a2ui-card a2ui-card-medicines");
+            const head = makeEl("div", "a2ui-card-head");
+            head.append(makeEl("strong", "a2ui-card-title", card.title || "Today's medicines"));
+            if (card.subtitle) head.append(makeEl("span", "a2ui-card-sub", card.subtitle));
+            box.append(head);
+
+            const list = makeEl("div", "a2ui-med-list");
+            for (const item of card.items) {
+              const row = makeEl("div", "a2ui-med-row");
+              const top = makeEl("div", "a2ui-med-top");
+              const titleText = [item.name, item.strength].filter(Boolean).join(" ");
+              top.append(makeEl("strong", "a2ui-med-name", titleText));
+              const pillText = item.schedule || item.timing || "";
+              if (pillText) top.append(makeEl("span", "a2ui-pill a2ui-pill-info", pillText));
+              row.append(top);
+              const metaParts = [item.timing && item.timing !== pillText ? item.timing : "", item.duration, item.note].filter(Boolean);
+              if (metaParts.length) row.append(makeEl("div", "a2ui-med-meta", metaParts.join(" · ")));
+              if (item.needsReview) row.append(makeEl("span", "a2ui-pill a2ui-pill-warn", "Confirm with doctor/pharmacist"));
+              list.append(row);
+            }
+            box.append(list);
+
+            if (card.recordId) {
+              const foot = makeEl("div", "a2ui-card-actions");
+              const openBtn = makeEl("button", "a2ui-btn a2ui-btn-secondary", "Open prescription");
+              openBtn.type = "button";
+              openBtn.onclick = () => openUiCardRecord(card.recordId);
+              foot.append(openBtn);
+              box.append(foot);
+            }
+            stack.append(box);
+          } else if (card.type === "appointment") {
+            const box = makeEl("div", "a2ui-card a2ui-card-appointment");
+            const head = makeEl("div", "a2ui-card-head");
+            head.append(makeEl("strong", "a2ui-card-title", card.title || "Appointment details"));
+            const savedMatch = card.draftId ? !currentAssistantState().drafts.some((d) => d.id === card.draftId) && lastSavedAppointmentId : false;
+            const statusPill = makeEl("span", `a2ui-pill ${savedMatch ? "a2ui-pill-normal" : "a2ui-pill-info"}`, savedMatch ? "Saved" : "Draft");
+            head.append(statusPill);
+            box.append(head);
+
+            const grid = makeEl("div", "a2ui-kv-grid");
+            const fields = [
+              ["Date", card.date || "Not set"],
+              ["Time", card.time || "Not set"],
+              ["Hospital / Clinic", card.facility || "—"],
+              ["Doctor / Specialty", card.clinician || "—"],
+              ["Reason / Tests", card.tests || "—"],
+            ];
+            for (const [k, v] of fields) {
+              const cell = makeEl("div", "a2ui-kv-cell");
+              cell.append(makeEl("span", "a2ui-kv-label", k), makeEl("span", "a2ui-kv-val", v));
+              grid.append(cell);
+            }
+            box.append(grid);
+
+            const emailRow = makeEl("label", null, "a2ui-email-row");
+            emailRow.append(makeEl("span", "a2ui-kv-label", "Clinic / Hospital email (for automated booking request)"));
+            const emailInput = document.createElement("input");
+            emailInput.type = "email";
+            emailInput.className = "a2ui-email-input";
+            emailInput.placeholder = "e.g. appointments@apollohospitals.com";
+            emailInput.value = card.clinicEmail || "";
+            emailRow.append(emailInput);
+            box.append(emailRow);
+
+            const foot = makeEl("div", "a2ui-card-actions");
+            const saveAppointmentValues = (extra = {}) => {
+              const draft = (card.draftId && currentAssistantState().drafts.find((d) => d.id === card.draftId))
+                || currentAssistantState().drafts.find((d) => d.type === "appointment");
+              const vals = {
+                ...(draft?.values || { date: card.date || "", time: card.time || "", clinician: card.clinician || "", facility: card.facility || "", tests: card.tests || "" }),
+                clinicEmail: emailInput.value.trim(),
+                reminderMinutes: draft?.values?.reminderMinutes || 60,
+                ...extra,
+              };
+              const res = draft ? appActions.commit("appointment", vals, { operationId: draft.id }) : appActions.commit("appointment", vals);
+              if (res?.ok && draft) finishAssistantDraft(draft.id, res);
+              return res;
+            };
+            const confirmBtn = makeEl("button", "a2ui-btn a2ui-btn-primary", savedMatch ? "Saved" : "Confirm & Save");
+            confirmBtn.type = "button";
+            confirmBtn.disabled = Boolean(savedMatch);
+            confirmBtn.onclick = () => {
+              const res = saveAppointmentValues();
+              if (res?.ok) {
+                lastSavedAppointmentId = res.id;
+                statusPill.textContent = "Saved";
+                statusPill.className = "a2ui-pill a2ui-pill-normal";
+                confirmBtn.textContent = "Saved";
+                confirmBtn.disabled = true;
+                if (activePage !== "chat") renderActivePage();
+                notify(res.message);
+              } else if (res?.message) {
+                notify(res.message, true);
+              }
+            };
+            const sendEmailBtn = makeEl("button", "a2ui-btn a2ui-btn-secondary", "Send request email");
+            sendEmailBtn.type = "button";
+            sendEmailBtn.onclick = async () => {
+              const targetEmail = emailInput.value.trim();
+              if (!targetEmail || !targetEmail.includes("@")) {
+                emailInput.focus();
+                notify("Please enter the clinic or hospital email address first.", true);
+                return;
+              }
+              if ("Notification" in window && Notification.permission === "default") {
+                try { await Notification.requestPermission(); } catch (_) {}
+              }
+              sendEmailBtn.disabled = true;
+              sendEmailBtn.textContent = "Sending…";
+              try {
+                const apptId = lastSavedAppointmentId || card.draftId || crypto.randomUUID();
+                const res = await requestJson(CONFIG.sendAppointmentEmailEndpoint, {
+                  appointmentId: apptId,
+                  clinicEmail: targetEmail,
+                  date: card.date || "",
+                  time: card.time || "",
+                  facility: card.facility || "",
+                  clinician: card.clinician || "",
+                  tests: card.tests || "",
+                  patientName: S.profile?.name || "Patient",
+                }, null, 20000);
+                const savedRes = saveAppointmentValues({
+                  clinicEmail: targetEmail,
+                  emailStatus: res.mode === "smtp" ? "sent" : "mailto_opened",
+                  emailSubjectTag: res.subjectTag || "",
+                  emailSentAt: res.sentAt || new Date().toISOString(),
+                });
+                if (savedRes?.ok) {
+                  lastSavedAppointmentId = savedRes.id;
+                  confirmBtn.textContent = "Saved";
+                  confirmBtn.disabled = true;
+                }
+                if (res.mode === "smtp") {
+                  statusPill.textContent = "Request emailed";
+                  statusPill.className = "a2ui-pill a2ui-pill-normal";
+                  sendEmailBtn.textContent = "Emailed ✓";
+                  notify(`Appointment request emailed to ${targetEmail}. I will notify you when a confirmation reply arrives.`);
+                } else {
+                  statusPill.textContent = "Draft opened";
+                  sendEmailBtn.textContent = "Send request email";
+                  sendEmailBtn.disabled = false;
+                  if (res.mailtoUrl) window.open(res.mailtoUrl, "_blank", "noopener");
+                  notify("SMTP isn't configured in .env yet, so I opened your email app with the pre-filled request and saved your reminder.");
+                }
+              } catch (err) {
+                sendEmailBtn.disabled = false;
+                sendEmailBtn.textContent = "Send request email";
+                notify(err.message || "Could not send the appointment email.", true);
+              }
+            };
+            const editBtn = makeEl("button", "a2ui-btn a2ui-btn-secondary", "Edit details");
+            editBtn.type = "button";
+            editBtn.onclick = () => {
+              const draft = (card.draftId && currentAssistantState().drafts.find((d) => d.id === card.draftId))
+                || currentAssistantState().drafts.find((d) => d.type === "appointment");
+              if (draft) previewAssistantDraft(draft, true);
+              else switchPage("appointments", { assistant: true });
+            };
+            foot.append(confirmBtn, sendEmailBtn, editBtn);
+            box.append(foot);
+            stack.append(box);
+          } else if (card.type === "record_snapshot" && Array.isArray(card.rows) && card.rows.length) {
+            const box = makeEl("div", "a2ui-card a2ui-card-snapshot");
+            const head = makeEl("div", "a2ui-card-head");
+            head.append(makeEl("strong", "a2ui-card-title", card.title || "Report snapshot"));
+            if (card.date) head.append(makeEl("span", "a2ui-card-sub", card.date));
+            box.append(head);
+
+            const rowsEl = makeEl("div", "a2ui-snap-rows");
+            for (const row of card.rows) {
+              const rEl = makeEl("div", "a2ui-snap-row");
+              rEl.append(makeEl("span", "a2ui-snap-label", row.label));
+              const right = makeEl("div", "a2ui-snap-right");
+              right.append(makeEl("span", "a2ui-snap-val", row.value));
+              if (row.badge) {
+                const tone = ["normal", "high", "low", "warn", "info"].includes(row.tone) ? row.tone : "info";
+                right.append(makeEl("span", `a2ui-pill a2ui-pill-${tone}`, row.badge));
+              }
+              rEl.append(right);
+              rowsEl.append(rEl);
+            }
+            box.append(rowsEl);
+
+            if (card.recordId) {
+              const foot = makeEl("div", "a2ui-card-actions");
+              const openBtn = makeEl("button", "a2ui-btn a2ui-btn-secondary", "Open full report");
+              openBtn.type = "button";
+              openBtn.onclick = () => openUiCardRecord(card.recordId);
+              foot.append(openBtn);
+              box.append(foot);
+            }
+            stack.append(box);
+          } else if (card.type === "quick_actions" && Array.isArray(card.actions) && card.actions.length) {
+            const row = makeEl("div", "a2ui-quick-row");
+            for (const qa of card.actions.slice(0, 3)) {
+              const chip = makeEl("button", "a2ui-quick-chip", qa.label);
+              chip.type = "button";
+              chip.onclick = () => {
+                if (qa.kind === "send" && qa.value) send(qa.value);
+                else if (qa.kind === "guide" && qa.target) guideEngine?.startGuide(qa.target);
+                else if (qa.kind === "navigate" && qa.target) switchPage(qa.target, { assistant: true });
+                else if (qa.kind === "open_record") openUiCardRecord(qa.target || qa.value || S.curRecord);
+                else if (qa.kind === "open_reminders") { renderReminderCenter(); $("#reminders-overlay").hidden = false; }
+              };
+              row.append(chip);
+            }
+            if (row.children.length) stack.append(row);
+          }
+        }
+        if (stack.children.length) container.append(stack);
+      }
+
       function bubble(role, text, recordId, options = {}) {
         const element = document.createElement("div");
         element.className = "m " + (role === "user" ? "u" : "a");
         if (role === "assistant") {
           renderAssistantReply(element, text);
+          if (Array.isArray(options.uiCards) && options.uiCards.length) {
+            renderUiCards(element, options.uiCards);
+          }
         } else {
           element.textContent = text;
         }
@@ -1106,7 +1353,7 @@
         }
       }
 
-      function streamAssistantReplyToBubble(bubbleEl, text) {
+      function streamAssistantReplyToBubble(bubbleEl, text, uiCards = []) {
         finishActiveTextStream();
         if (!bubbleEl) return null;
         bubbleEl.removeAttribute("id");
@@ -1118,6 +1365,7 @@
         if (reduced || !raw.trim()) {
           bubbleEl.innerHTML = "";
           renderAssistantReply(bubbleEl, raw);
+          if (Array.isArray(uiCards) && uiCards.length) renderUiCards(bubbleEl, uiCards);
           scrollMsgsToBottom(true);
           return null;
         }
@@ -1141,6 +1389,7 @@
         if (!entries.length) {
           bubbleEl.innerHTML = "";
           renderAssistantReply(bubbleEl, raw);
+          if (Array.isArray(uiCards) && uiCards.length) renderUiCards(bubbleEl, uiCards);
           scrollMsgsToBottom(true);
           return null;
         }
@@ -1180,6 +1429,7 @@
           }
           blocks.forEach(revealBlock);
           cursor.remove();
+          if (Array.isArray(uiCards) && uiCards.length) renderUiCards(bubbleEl, uiCards);
           syncBubbleVoiceStates();
           if (isMsgsNearBottom()) scrollMsgsToBottom(true);
           if (activeTextStream === controller) activeTextStream = null;
@@ -1336,7 +1586,7 @@
 
         // Keep the welcome prompt separate from the conversation history.
         if (c && c.msgs) {
-          c.msgs.forEach((m) => bubble(m.role, m.text, m.recordId));
+          c.msgs.forEach((m) => bubble(m.role, m.text, m.recordId, { uiCards: m.uiCards }));
         }
         if (!isTouring) renderPrescriptionDemoMessage();
 
@@ -1741,7 +1991,7 @@
         const upcoming = [...S.appointments].filter((item) => !item.date || item.date >= today).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
         const specialties = ["General physician", "Cardiology", "Dermatology", "Endocrinology", "Gastroenterology", "Neurology", "Obstetrics & gynecology", "Oncology", "Ophthalmology", "Orthopedics", "Pediatrics", "Psychiatry", "Pulmonology", "Urology", "Other"];
         const timeOptions = Array.from({ length: 48 }, (_, index) => { const hour = Math.floor(index / 2), minute = index % 2 ? "30" : "00", value = `${String(hour).padStart(2, "0")}:${minute}`; return `<option value="${value}">${new Date(2000, 0, 1, hour, Number(minute)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</option>`; }).join("");
-        el.innerHTML = `<header class="feature-page-head"><div><span class="body-check-eyebrow">CARE PLANNER</span><h1>Upcoming appointments</h1><p>Add your visit details and generate a tailored visit guide for any saved appointment.</p></div></header>
+        el.innerHTML = `<header class="feature-page-head"><div><span class="body-check-eyebrow">CARE PLANNER</span><h1>Upcoming appointments</h1><p>Add your visit details and generate a tailored visit guide for any saved appointment.</p></div>${upcoming.some((u) => u.emailStatus === "sent" || u.clinicEmail) ? '<button class="btn-sm btn-sec" type="button" id="btn-check-clinic-replies">Check clinic replies</button>' : ""}</header>
           <section class="appointment-layout">
             <form class="feature-card appointment-form" id="appointment-form"><h2>Add appointment</h2>
               <div class="feature-form-grid appointment-fields"><label>Date<input required type="date" name="date" min="${today}"></label><label>Time<select required name="time"><option value="">Select a time</option>${timeOptions}</select></label></div>
@@ -1750,8 +2000,12 @@
               <label>Appointment reminder<select name="reminderMinutes"><option value="0">No reminder</option><option value="60">1 hour before</option><option value="120">2 hours before</option></select><small>Alerts run while Mr.Doc is open.</small></label>
               <button class="btn-sm btn-pri" id="btn-save-appointment" data-guide-id="btn-save-appointment" type="submit">Save appointment</button>
             </form>
-            <section class="feature-card"><h2>Next visits</h2><div class="appointment-list">${upcoming.length ? upcoming.map((item, idx) => `<article class="appointment-item${item.id === lastSavedAppointmentId ? " appointment-item-saved" : ""}" data-appointment-id="${esc(item.id)}" tabindex="-1">${item.id === lastSavedAppointmentId ? '<strong class="appointment-saved-label">Saved to your planner</strong>' : ""}<time>${esc(item.date || "Date not added")}${item.time ? ` · ${esc(item.time)}` : ""}</time><h3>${esc(item.clinician || "Appointment")}</h3><p>${esc(item.facility || "Location not added")}</p><div><b>Visit reason:</b> ${esc(item.tests || "Not provided")}</div><div><b>Reminder:</b> ${item.reminderMinutes ? `${item.reminderMinutes / 60} hour${item.reminderMinutes === 120 ? "s" : ""} before · while Mr.Doc is open` : "None"}</div><div class="appointment-item-actions"><button class="btn-sm btn-pri" type="button" data-visit-guide="${esc(item.id)}"${idx === 0 ? ' data-guide-id="btn-visit-questions"' : ""}>Generate guide</button><button class="btn-sm btn-sec" type="button" data-delete-appointment="${esc(item.id)}">Remove</button></div></article>`).join("") : `<p class="feature-empty">No upcoming appointments saved yet. Add one on the left to generate a tailored visit guide.</p>`}</div></section>
+            <section class="feature-card"><h2>Next visits</h2><div class="appointment-list">${upcoming.length ? upcoming.map((item, idx) => `<article class="appointment-item${item.id === lastSavedAppointmentId ? " appointment-item-saved" : ""}" data-appointment-id="${esc(item.id)}" tabindex="-1">${item.id === lastSavedAppointmentId ? '<strong class="appointment-saved-label">Saved to your planner</strong>' : ""}${item.emailStatus === "confirmed" ? `<strong class="appointment-saved-label">Confirmed by clinic</strong>` : item.emailStatus === "sent" ? `<strong class="appointment-saved-label">Request emailed (${esc(item.clinicEmail || "")})</strong>` : ""}<time>${esc(item.date || "Date not added")}${item.time ? ` · ${esc(item.time)}` : ""}</time><h3>${esc(item.clinician || "Appointment")}</h3><p>${esc(item.facility || "Location not added")}</p><div><b>Visit reason:</b> ${esc(item.tests || "Not provided")}</div>${item.confirmationNote ? `<div><b>Clinic reply:</b> ${esc(item.confirmationNote)}</div>` : ""}<div><b>Reminder:</b> ${item.reminderMinutes ? `${item.reminderMinutes / 60} hour${item.reminderMinutes === 120 ? "s" : ""} before · while Mr.Doc is open` : "None"}</div><div class="appointment-item-actions"><button class="btn-sm btn-pri" type="button" data-visit-guide="${esc(item.id)}"${idx === 0 ? ' data-guide-id="btn-visit-questions"' : ""}>Generate guide</button><button class="btn-sm btn-sec" type="button" data-delete-appointment="${esc(item.id)}">Remove</button></div></article>`).join("") : `<p class="feature-empty">No upcoming appointments saved yet. Add one on the left to generate a tailored visit guide.</p>`}</div></section>
           </section>`;
+        el.querySelector("#btn-check-clinic-replies")?.addEventListener("click", async () => {
+          const count = await checkAppointmentEmailReplies(true);
+          if (!count) notify("No new clinic confirmation replies found yet.");
+        });
         const form = el.querySelector("#appointment-form");
         const clinician = form.elements.clinician;
         const customClinician = form.elements.customClinician;
@@ -2549,6 +2803,47 @@
           if (voice && !document.body.classList.contains("voice-active")) speakText(message);
         }
       }
+      let checkingReplies = false;
+      async function checkAppointmentEmailReplies(manual = false) {
+        if (checkingReplies) return 0;
+        const awaiting = S.appointments.filter((a) => a.emailStatus === "sent" && (a.clinicEmail || a.emailSubjectTag));
+        if (!awaiting.length) return 0;
+        checkingReplies = true;
+        try {
+          const data = await requestJson(CONFIG.checkAppointmentRepliesEndpoint, { appointments: awaiting }, null, 15000);
+          if (!data?.configured) {
+            if (manual) notify("IMAP reply checking is not configured on the server yet. Add SMTP/IMAP settings in .env.");
+            return 0;
+          }
+          const matches = Array.isArray(data.matches) ? data.matches : [];
+          for (const match of matches) {
+            const appt = S.appointments.find((a) => a.id === match.appointmentId);
+            if (!appt) continue;
+            appt.emailStatus = "confirmed";
+            if (match.date) appt.date = match.date;
+            if (match.time) appt.time = match.time;
+            if (match.note) appt.confirmationNote = match.note;
+            appt.reminderMinutes = appt.reminderMinutes || 60;
+            const summary = `Appointment confirmed${appt.facility ? ` at ${appt.facility}` : ""}${appt.date ? ` on ${appt.date}` : ""}${appt.time ? ` at ${appt.time}` : ""}!`;
+            notify(summary);
+            if ("Notification" in window && Notification.permission === "granted") {
+              new Notification("Mr.Doc · Appointment Confirmed!", { body: summary + (match.note ? `\n${match.note}` : ""), tag: `appt-confirmed-${appt.id}` });
+            }
+            if (voice && !document.body.classList.contains("voice-active")) speakText(summary);
+          }
+          if (matches.length) {
+            save();
+            if (activePage === "appointments") renderAppointmentsPage();
+          }
+          return matches.length;
+        } catch (_) {
+          return 0;
+        } finally {
+          checkingReplies = false;
+        }
+      }
+      setTimeout(() => checkAppointmentEmailReplies(false), 5000);
+      setInterval(() => checkAppointmentEmailReplies(false), 45000);
       setTimeout(checkAppointmentReminders, 1500);
       setInterval(checkAppointmentReminders, 5000);
       setTimeout(checkMedicineReminders, 1500);
@@ -4842,6 +5137,49 @@
         return voiceFxCtx;
       }
 
+      let fallbackGlowRaf = 0;
+      let fallbackGlowBoost = 0;
+      function ensureVoiceEdgeGlow() {
+        if (!document.body) return null;
+        let glow = document.getElementById("mrdoc-voice-edge-glow");
+        if (!glow) {
+          glow = document.createElement("div");
+          glow.id = "mrdoc-voice-edge-glow";
+          glow.className = "mrdoc-voice-edge-glow";
+          glow.setAttribute("aria-hidden", "true");
+          document.body.appendChild(glow);
+        }
+        return glow;
+      }
+      function setVoiceGlowLevel(level) {
+        const val = Math.max(0, Math.min(1, Number(level) || 0)).toFixed(3);
+        $("#sb")?.style.setProperty("--voice-level", val);
+        document.documentElement?.style.setProperty("--voice-level", val);
+      }
+      function stopFallbackGlowPulse() {
+        if (fallbackGlowRaf) {
+          cancelAnimationFrame(fallbackGlowRaf);
+          fallbackGlowRaf = 0;
+        }
+        fallbackGlowBoost = 0;
+      }
+      function startFallbackGlowPulse() {
+        if (voiceMeterActive || fallbackGlowRaf) return;
+        ensureVoiceEdgeGlow();
+        const tick = (now) => {
+          if (voiceMeterActive || (!speechActive && !prescriptionNarration)) {
+            fallbackGlowRaf = 0;
+            if (!voiceMeterActive) setVoiceGlowLevel(0);
+            return;
+          }
+          fallbackGlowBoost *= 0.88;
+          const wave = 0.34 + 0.22 * Math.sin(now * 0.0075) + 0.14 * Math.sin(now * 0.017) + fallbackGlowBoost;
+          setVoiceGlowLevel(wave);
+          fallbackGlowRaf = requestAnimationFrame(tick);
+        };
+        fallbackGlowRaf = requestAnimationFrame(tick);
+      }
+
       function stopVoiceMeter() {
         voiceMeterActive = false;
         if (voiceMeterRaf) {
@@ -4852,13 +5190,15 @@
           try { curAudioSrc.disconnect(); } catch (_) {}
           curAudioSrc = null;
         }
-        $("#sb")?.style.setProperty("--voice-level", "0");
+        stopFallbackGlowPulse();
+        setVoiceGlowLevel(0);
       }
 
       function attachVoiceMeterToAudio(el) {
         stopVoiceMeter();
         if (!el || !voiceFxCtx || !voiceFxChain || voiceFxCtx.state !== "running") return;
         try {
+          ensureVoiceEdgeGlow();
           curAudioSrc = voiceFxCtx.createMediaElementSource(el);
           curAudioSrc.connect(voiceFxChain.input);
           const analyser = voiceFxChain.analyser;
@@ -4878,7 +5218,7 @@
             const rms = Math.sqrt(sum / buf.length);
             const target = Math.min(1, rms * 4.5);
             smooth += (target - smooth) * 0.34;
-            $("#sb")?.style.setProperty("--voice-level", smooth.toFixed(3));
+            setVoiceGlowLevel(smooth);
             if (cur0 === "speak" && now - lastMouthAt >= 68) {
               const nextMouth = smooth < 0.055 ? "happy" : smooth < 0.19 ? "say_a" : smooth < 0.36 ? "say_b" : "say_c";
               if (nextMouth !== lastMouth) {
@@ -5009,6 +5349,14 @@
                 : "ready";
         const sbEl = $("#sb");
         if (sbEl) sbEl.dataset.voiceState = voiceState;
+        const isSpeakingNow = Boolean((speechActive && !ttsPending) || prescriptionNarration);
+        if (isSpeakingNow) {
+          ensureVoiceEdgeGlow();
+          if (!voiceMeterActive) startFallbackGlowPulse();
+        } else {
+          stopFallbackGlowPulse();
+        }
+        document.body?.classList.toggle("is-voice-speaking", isSpeakingNow);
         if (!prescriptionNarration && typeof window !== "undefined") {
           window.MrDocAssistant?.setVoiceState?.({
             speaking: activePage !== "chat" && Boolean(speechActive || ttsPending),
@@ -5130,6 +5478,7 @@
             utterance.onstart = activateSpeakPose;
             utterance.onboundary = (event) => {
               if (!finished && speechDone === finish && (event.name === "word" || Number.isFinite(event.charIndex))) {
+                fallbackGlowBoost = 0.34;
                 const len = Math.max(1, (clean || text).length);
                 options.onProgress?.(Math.min(1, Math.max(0, event.charIndex / len)));
               }
@@ -5760,6 +6109,10 @@
           }
           if (!window.MrDocGuides?.GUIDES?.[guideId]) throw new Error("That guided walkthrough is not available.");
           pendingGuideStartId = guideId;
+          pendingGuideOptions = {
+            ...(Array.isArray(v.stepPrompts) && v.stepPrompts.length ? { stepPrompts: v.stepPrompts } : {}),
+            ...(typeof v.micHandoff === "string" && v.micHandoff.trim() ? { micHandoff: v.micHandoff.trim() } : {}),
+          };
           return { status: "awaiting_user", message: "Follow the on-screen highlights to find the control you requested." };
         }
         if (action.type === "prepare_draft") {
@@ -5797,6 +6150,7 @@
           else {
             const result = appActions.commit("settings", v); if (!result.ok) throw new Error(result.message);
             voice = S.voice; document.body.classList.toggle("reader-mode", S.readerMode); updateLangUI(); updateSpeechUI();
+            if (typeof syncSettingsUI === "function") syncSettingsUI();
             if (activePage !== "chat") renderActivePage();
           }
           return { status: "updated", message: "Updated your " + v.setting + " setting on this device." };
@@ -5833,7 +6187,7 @@
           assistantOutcomes = outcomes.filter(item => !(item.action === "guide" && item.status !== "failed")); renderAssistantWorkspace();
           const navigated = outcomes.some(item => item.status === "opened" && ["navigate", "show_record", "review_record", "visit_guide", "anatomy", "upload_record", "take_photo"].includes(item.action));
           const draft = currentAssistantState().drafts.find(item => item.id === visibleAssistantDraftId) || currentAssistantState().drafts[0];
-          if (draft) { previewAssistantDraft(draft, !navigated); assistantUi.focus(draft.id); }
+          if (draft) { previewAssistantDraft(draft, !navigated && activePage !== "chat"); assistantUi.focus(draft.id); }
         },
       });
       window.MrDocAssistant = { ...(window.MrDocAssistant || {}), send, render: renderAssistantWorkspace, getMessages: () => cur()?.msgs || [],
@@ -5854,9 +6208,11 @@
       }
       let pendingChat = null;
       let pendingGuideStartId = "";
+      let pendingGuideOptions = {};
       function matchStandaloneGuideCommand(text) {
         const trimmed = String(text || "").trim();
-        if (!trimmed || /\b(?:and|also|then|plus)\b|[;,]/i.test(trimmed)) return null;
+        // Let full conversational questions go through the AI so reply & stepPrompts match what the user asked.
+        if (!trimmed || /\b(?:and|also|then|plus|where|how|why|what|show|can you|please|log\s*out|sign\s*out)\b|[;?,]/i.test(trimmed)) return null;
         if (/\b(?:demo|example|simulate|hypothetical|what happens|how (?:will|would) you)\b/i.test(trimmed)) return null;
         if (!window.MrDocVoiceActions?.create || voiceTasks?.isActive()) return null;
         const statelessTask = window.MrDocVoiceActions.create({ getContext: voiceActionContext }).handle(trimmed);
@@ -5930,19 +6286,22 @@
             return null;
           }
           const guideToStart = pendingGuideStartId;
+          const guideOptions = pendingGuideOptions || {};
           pendingGuideStartId = "";
+          pendingGuideOptions = {};
           assistantChoices = result.choices;
           assistantSpeechLanguage = result.replyLanguage || "";
-          chat.msgs.push({ role: "assistant", text: result.reply });
+          const replyCards = Array.isArray(result.uiCards) ? result.uiCards : [];
+          chat.msgs.push({ role: "assistant", text: result.reply, ...(replyCards.length ? { uiCards: replyCards } : {}) });
           save(); setChatBusy(false);
           let replyBubble = null;
           if (activePage === "chat") {
             replyBubble = $("#mrdoc-thinking-bubble");
             if (replyBubble) {
-              streamAssistantReplyToBubble(replyBubble, result.reply);
+              streamAssistantReplyToBubble(replyBubble, result.reply, replyCards);
             } else {
               removeEmptyAndChipsForLiveChat();
-              replyBubble = bubble("assistant", result.reply, undefined, { live: true });
+              replyBubble = bubble("assistant", result.reply, undefined, { live: true, uiCards: replyCards });
             }
           } else {
             removeThinkingBubble();
@@ -5950,7 +6309,7 @@
           renderAssistantWorkspace();
           window.dispatchEvent(new Event("mrdoc:conversation-updated"));
           if (guideToStart && guideEngine) {
-            setTimeout(() => guideEngine.startGuide(guideToStart), 220);
+            setTimeout(() => guideEngine.startGuide(guideToStart, guideOptions), 220);
             return { ...result, handoff: true, audio: "" };
           }
           if (options.fromVoiceOverlay && !result.handoff) return { ...result, audio: "" };
@@ -5960,8 +6319,9 @@
           return { ...result, audio: "" };
         } catch (error) {
           removeThinkingBubble();
-          if (request.controller.signal.aborted || error.name === "AbortError") return null;
-          const reply = error.message || "The assistant could not respond just now. Your request and existing drafts are preserved. Please try again.";
+          if (request.controller.signal.aborted) return null;
+          const reply = (error.name === "AbortError" ? "The request timed out before finishing. Please try again." : error.message)
+            || "The assistant could not respond just now. Your request and existing drafts are preserved. Please try again.";
           chat.msgs.push({ role: "assistant", text: reply }); save();
           assistantOutcomes = [{ status: "failed", message: reply }];
           if (activePage === "chat") {
@@ -7637,19 +7997,25 @@
       const LOGOUT_ICON_SVG = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>';
       const LOGIN_ICON_SVG = '<svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4"/><polyline points="10 17 15 12 10 7"/><line x1="15" y1="12" x2="3" y2="12"/></svg>';
 
-      function confirmSignOutDialog() {
+      function confirmSignOutDialog(isGuest = false) {
         return new Promise((resolve) => {
           document.getElementById("signout-confirm-overlay")?.remove();
           const overlay = document.createElement("div");
           overlay.id = "signout-confirm-overlay";
           overlay.className = "signout-confirm-overlay";
+          const title = isGuest ? "Log out of this guest account?" : "Sign out of Mr.Doc?";
+          const desc = isGuest
+            ? "You are browsing in Guest mode (Instant Home Access). Logging out will return you to the Sign In screen."
+            : "Your health profile, records, and chats remain saved securely in Supabase.";
+          const cancelLabel = isGuest ? "Stay here" : "Stay signed in";
+          const okLabel = isGuest ? "Log out guest" : "Sign out";
           overlay.innerHTML = `<div class="signout-confirm-card" role="dialog" aria-modal="true" aria-labelledby="signout-confirm-title">
             <div class="signout-confirm-icon" aria-hidden="true">${LOGOUT_ICON_SVG}</div>
-            <h3 id="signout-confirm-title">Sign out of Mr.Doc?</h3>
-            <p>Your health profile, records, and chats remain saved securely in Supabase.</p>
+            <h3 id="signout-confirm-title">${title}</h3>
+            <p>${desc}</p>
             <div class="signout-confirm-actions">
-              <button type="button" class="signout-cancel-btn">Stay signed in</button>
-              <button type="button" class="signout-proceed-btn">Sign out</button>
+              <button type="button" class="signout-cancel-btn">${cancelLabel}</button>
+              <button type="button" class="signout-proceed-btn">${okLabel}</button>
             </div>
           </div>`;
           const finish = (choice) => {
@@ -7671,10 +8037,13 @@
       if (signOutButton) {
         signOutButton.onclick = async () => {
           if (!cloudAuth) {
-            window.location.href = "/entry/index.html";
+            const confirmedGuest = await confirmSignOutDialog(true);
+            if (!confirmedGuest) return;
+            localStorage.removeItem("mrdoc_guest_mode");
+            window.location.href = "/entry/index.html?auth=1";
             return;
           }
-          const confirmed = await confirmSignOutDialog();
+          const confirmed = await confirmSignOutDialog(false);
           if (!confirmed) return;
           try {
             clearTimeout(cloudSaveTimer);
@@ -7699,7 +8068,7 @@
           localStorage.removeItem("mrdoc_account_id");
           localStorage.removeItem("mrdoc_cloud_dirty");
           localStorage.removeItem("mrdoc_guest_mode");
-          window.location.href = "/entry/index.html?reveal=1";
+          window.location.href = "/entry/index.html?auth=1";
         };
       }
 
@@ -8200,8 +8569,13 @@
             if (drawerOpen()) openDrawer(false);
             renderChat();
           }
-          if (action === "sample") void runPrescriptionDemo();
-          else if (action === "chat") inviteHealthChat();
+          if (action === "sample") {
+            window.__mrdocInstantSamplePending = false;
+            void runPrescriptionDemo();
+          } else if (window.__mrdocInstantSamplePending) {
+            window.__mrdocInstantSamplePending = false;
+            setTimeout(() => guideEngine?.startGuide("uploadRecord"), 260);
+          } else if (action === "chat") inviteHealthChat();
           else $("#top-tutorial-btn").focus({ preventScroll: true });
         }
 
@@ -8237,6 +8611,60 @@
       })();
 
       accountReady.then(async (restored) => {
+        const urlParams = new URLSearchParams(location.search);
+        const isInstantAccess = urlParams.get("instant") === "1";
+        if (isInstantAccess) {
+          urlParams.delete("instant");
+          const cleanUrl = location.pathname + (urlParams.size ? `?${urlParams}` : "") + location.hash;
+          try { history.replaceState(null, "", cleanUrl); } catch (_) {}
+          window.__mrdocInstantSamplePending = true;
+          if (cur()?.msgs?.length) newChat();
+          else {
+            if (activePage !== "chat") switchPage("chat");
+            else renderChat();
+            renderDrawerChats();
+          }
+          if (!firstVisitTourStarted) {
+            const gate = document.createElement("div");
+            gate.id = "mrdoc-instant-gate";
+            gate.className = "mrdoc-instant-gate";
+            gate.setAttribute("role", "dialog");
+            gate.setAttribute("aria-modal", "true");
+            gate.setAttribute("aria-label", "Start voice experience");
+            gate.innerHTML = `
+              <div class="mrdoc-instant-gate-center">
+                <p class="mrdoc-instant-gate-kicker">MR.DOC · HEALTH COPILOT</p>
+                <p class="mrdoc-instant-gate-desc">Review your medical reports, organize your daily medicines, and explore every section naturally with voice guidance.</p>
+              </div>
+              <div class="mrdoc-instant-gate-footer">
+                <button type="button" class="mrdoc-instant-start-btn" id="mrdoc-instant-start-btn">Get Started</button>
+              </div>
+            `;
+            document.body.appendChild(gate);
+            const startBtn = gate.querySelector("#mrdoc-instant-start-btn");
+            startBtn?.focus({ preventScroll: true });
+            startBtn?.addEventListener("click", async () => {
+              startBtn.disabled = true;
+              ensureVoiceFxContext();
+              try {
+                if (navigator.mediaDevices?.getUserMedia) {
+                  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+                  stream.getTracks().forEach((t) => t.stop());
+                }
+              } catch (_) {}
+              gate.classList.add("is-leaving");
+              setTimeout(() => gate.remove(), 260);
+              const instantGreeting = "Hi! Welcome to Mr.Doc. Let's check the tutorial so you can see all sections, or you can skip it anytime.";
+              if (voice) await speakText(instantGreeting);
+              if (!firstVisitTourStarted) {
+                guideEngine?.startGuide("firstVisitTutorial", {
+                  speechPrefix: "Tap Tutorial here to see all sections, or skip to try a sample prescription.",
+                });
+              }
+            }, { once: true });
+          }
+          return;
+        }
         if (!restored || !cloudAuth) return;
         if (S.firstVisitWelcome === true) return;
         // Older accounts may have no flag. Completing profile setup alone is not a first visit.

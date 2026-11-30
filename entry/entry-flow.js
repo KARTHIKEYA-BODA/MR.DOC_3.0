@@ -6,7 +6,7 @@
   const resetReqForm = $("auth-reset-request-form");
   const resetCompForm = $("auth-reset-complete-form");
   const statusEl = $("auth-status");
-  let signup = false, startTutorial = false, activeSession = null;
+  let signup = false, startTutorial = false, instantAccess = false, activeSession = null;
 
   function setStatus(message, isInfo = false) {
     statusEl.textContent = message || "";
@@ -129,6 +129,7 @@
       finished = true;
       const params = new URLSearchParams();
       if (startTutorial) params.set("tour", "1");
+      if (instantAccess) params.set("instant", "1");
       const url = "/Mr.Doc%20%E2%80%93%20Health%20Copilot%20(3).html" + (params.size ? "?" + params : "");
       let color = "#f4f7fb";
       try { if(localStorage.getItem("mrdoc-theme") === "dark") color = "#111a20"; } catch (_) {}
@@ -410,6 +411,7 @@
   });
 
   $("auth-guest-btn").addEventListener("click", () => {
+    instantAccess = true;
     localStorage.setItem("mrdoc_guest_mode", "1");
     auth.hidden = true; document.body.classList.remove("auth-active");
     const workspace = readWorkspace();
@@ -432,10 +434,12 @@
     const authError = params.get("auth_error");
     const oauthDone = params.get("oauth") === "success";
     const recovery = params.get("recovery") === "1";
-    if (authError || oauthDone || recovery) {
+    const openAuth = params.get("auth") === "1";
+    if (authError || oauthDone || recovery || openAuth) {
       params.delete("auth_error");
       params.delete("oauth");
       params.delete("recovery");
+      params.delete("auth");
       const clean = window.location.pathname + (params.toString() ? "?" + params.toString() : "") + window.location.hash;
       window.history.replaceState(null, "", clean);
     }
@@ -448,6 +452,9 @@
         showAuth(false);
         setStatus(authError);
         return;
+      }
+      if (openAuth) {
+        showAuth(false);
       }
       const resp = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
       const sess = await resp.json();

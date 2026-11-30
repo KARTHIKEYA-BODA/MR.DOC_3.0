@@ -193,12 +193,14 @@ body.onboarding-active :is(#app-main, .top-bar, #drawer, #drawer-backdrop, #copi
 }
 .ob-field input {
   width: 100%;
-  padding: 11px 14px;
+  min-height: 40px;
+  padding: 10px 14px;
   border: 1px solid var(--ob-line);
   border-radius: 11px;
   background: var(--ob-surface);
   color: var(--ob-ink);
-  font-size: 14.5px;
+  font: inherit;
+  font-size: 16px;
   font-weight: 450;
   transition: border-color 0.16s ease, box-shadow 0.16s ease;
 }
@@ -221,7 +223,7 @@ body.onboarding-active :is(#app-main, .top-bar, #drawer, #drawer-backdrop, #copi
   font-weight: 600;
   margin-bottom: 10px;
 }
-.ob-group legend span { font-size: 11.5px; font-weight: 400; color: var(--ob-muted); }
+.ob-group legend span { font-size: 12px; font-weight: 400; color: var(--ob-muted); }
 
 .ob-pills {
   display: flex;
@@ -229,14 +231,25 @@ body.onboarding-active :is(#app-main, .top-bar, #drawer, #drawer-backdrop, #copi
   gap: 9px;
 }
 .ob-pill {
+  min-height: 40px;
   padding: 9px 15px;
   border: 1px solid var(--ob-line);
   border-radius: 10px;
   background: #fff;
   color: var(--ob-ink);
-  font-size: 13.5px;
+  font: inherit;
+  font-size: 14px;
   font-weight: 500;
   transition: border-color 0.15s ease, background 0.15s ease, transform 0.12s ease;
+}
+.ob-pill:focus-visible,
+.ob-option-card:focus-visible,
+.ob-lang-card:focus-visible,
+.ob-link-btn:focus-visible,
+.ob-back-btn:focus-visible,
+.ob-primary:focus-visible {
+  outline: 3px solid var(--ob-accent);
+  outline-offset: 2px;
 }
 .ob-pill:hover { border-color: var(--ob-accent); }
 .ob-pill.selected {
@@ -290,7 +303,7 @@ body.onboarding-active :is(#app-main, .top-bar, #drawer, #drawer-backdrop, #copi
   border-color: var(--ob-accent);
 }
 .ob-option-card strong { display: block; font-size: 14px; font-weight: 650; color: var(--ob-ink); }
-.ob-option-card small { display: block; font-size: 12.5px; color: var(--ob-muted); margin-top: 2px; }
+.ob-option-card small { display: block; font-size: 13px; color: var(--ob-muted); margin-top: 2px; }
 
 .ob-lang-grid {
   display: grid;
@@ -353,7 +366,8 @@ body.onboarding-active :is(#app-main, .top-bar, #drawer, #drawer-backdrop, #copi
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  font-size: 12.5px;
+  font-size: 13px;
+  line-height: 1.45;
   color: var(--ob-muted);
   cursor: pointer;
 }

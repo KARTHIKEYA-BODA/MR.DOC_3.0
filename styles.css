@@ -6616,7 +6616,7 @@ html[data-theme="dark"] .report-diet-guidance p,html[data-theme="dark"] .report-
 .appointment-details summary::after { content:"⌄"; font-size:18px; transition:transform .18s ease; }
 .appointment-details[open] summary::after { transform:rotate(180deg); }
 .appointment-details summary span { margin-left:auto; color:#718895; font-size:11px; font-weight:500; }
-.appointment-fields { padding:0 13px; }
+.appointment-fields { padding:0; }
 .appointment-details > label { margin:0 13px 13px; }
 .appointment-form select { min-height:40px; padding:9px 11px; border:1px solid #cddde4; border-radius:10px; background:#fbfdfe; color:#183f54; font:500 13px/1.4 inherit; }
 .appointment-form [hidden] { display:none !important; }
@@ -10886,6 +10886,194 @@ html[data-theme="dark"] .body-neutral-visual { background: #1c2e38; border-color
 .family-photo-upload { display: grid; gap: 6px; }
 .family-photo-label { font-size: 12px; font-weight: 600; color: var(--mut, #6a8289); }
 .family-photo-btn { display: inline-flex; align-items: center; justify-content: center; cursor: pointer; }
+
+/* Batch 2: Readability, typography floor, 40px controls, reserved top-bar slot, dark mode contrast, and chip focus rings */
+body {
+  font-size: 14px;
+  letter-spacing: normal;
+}
+button, input, select, textarea, label {
+  font: inherit;
+  letter-spacing: normal;
+}
+.brand-title,
+.drawer-header .brand,
+.chat-empty-state strong,
+.page-title,
+.clinical-timeline-title,
+.health-record-summary h2,
+.health-tracker-section h2,
+.health-reminders-section h2,
+.auth-card h2,
+.body-check-header h1,
+.a2ui-btn,
+.a2ui-quick-chip,
+.top-pill,
+.mh-btn {
+  letter-spacing: normal;
+}
+
+/* Text floor: labels 12px+, helper text 12px+, body 14px+, inputs 16px */
+.profile-details-list dt,
+.drawer-section-label,
+.drawer-chats-sec .sec-label,
+.sec-label,
+.body-check-eyebrow,
+.health-source-tag,
+.profile-local-status,
+.tour-skip,
+.tour-dismiss-hint,
+.record-library > label,
+.record-choice,
+.dropzone-copy .note,
+#records-dropzone #upload-status,
+.record-severity-row small,
+.demo-library-row small,
+.record-injury-visual .anatomy-figure figcaption,
+.chat-injury-map .anatomy-figure figcaption,
+.anatomy-figure figcaption,
+.family-role-card small,
+.family-member-card p,
+.reminder-center-item small,
+.reminders-intro,
+.medicine-reminder-safety,
+.health-qr-dialog small,
+.note,
+.cap,
+.foot,
+.chat-status,
+.mh-med-group-head,
+.mh-med-source {
+  font-size: 12px;
+}
+.chips-top button,
+.chip,
+.health-qr-dialog p,
+.profile-details-list dd {
+  font-size: 13.5px;
+}
+.m,
+.rec-summary,
+.page-desc,
+.clinical-timeline-subtitle,
+.appointment-item p,
+.appointment-item div {
+  font-size: 14px;
+  letter-spacing: normal;
+}
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+textarea {
+  font-size: 16px;
+}
+
+/* 40px control floor + top-bar consistency + reserved Back to chat slot */
+button,
+.nav-item,
+.timeline-segment,
+.btn-sm,
+.btn-pri,
+.btn-sec,
+input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
+select,
+.top-bar .top-feature-btn,
+.top-bar .top-my-health-btn,
+.top-bar .btn-back-chat,
+.top-bar .lang-dropdown-btn,
+body.sidebar-persistent .top-guidance-btn {
+  min-height: 40px;
+}
+.top-bar .top-feature-btn,
+.top-bar .btn-back-chat,
+.top-bar .lang-dropdown-btn {
+  height: 40px;
+  font-size: 13px;
+}
+.top-bar .top-my-health-btn {
+  height: 40px;
+  gap: 8px;
+}
+.top-bar .top-my-health-btn .user-meta-single {
+  font-size: 13px;
+}
+.top-bar .reminder-bell-btn {
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+}
+#top-page-nav {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 134px;
+  flex: none;
+}
+@media (max-width: 760px) {
+  #top-page-nav { min-width: auto; }
+}
+
+/* Readable eyebrow text, dashed borders, and brighter inactive icons in dark mode */
+html[data-theme="dark"] .drawer .nav-item:not(.on),
+html[data-theme="dark"] body.sidebar-persistent .drawer-nav .nav-item:not(.on),
+html[data-theme="dark"] .drawer-rail-toggle,
+html[data-theme="dark"] body.sidebar-persistent .drawer-chats-trigger,
+html[data-theme="dark"] body.sidebar-persistent .drawer-chats-caret,
+html[data-theme="dark"] body.sidebar-persistent .drawer-settings-btn,
+html[data-theme="dark"] body.sidebar-persistent .drawer-signout-btn,
+html[data-theme="dark"] body.sidebar-persistent .theme-mode-btn:not([aria-pressed="true"]) {
+  color: #c2d4e0;
+}
+html[data-theme="dark"] .dropzone,
+html[data-theme="dark"] .reminder-center-empty,
+html[data-theme="dark"] .ocr-add-medicine,
+html[data-theme="dark"] .mh-med-group + .mh-med-group,
+html[data-theme="dark"] .body-empty {
+  border-color: #627d8b;
+}
+html[data-theme="dark"] .body-check-eyebrow,
+html[data-theme="dark"] .drawer-section-label,
+html[data-theme="dark"] .drawer-chats-sec .sec-label,
+html[data-theme="dark"] .profile-details-list dt {
+  color: #93dcd5;
+}
+html[data-theme="dark"] .health-source-tag {
+  background: #1f3c42;
+  color: #9be0da;
+  border-color: #365e64;
+}
+
+/* Visible border + focus-visible ring on every clickable chip and card */
+.chips-top button,
+.chip,
+.mh-chip,
+.mh-chip-btn,
+.mh-flag,
+.mh-rec,
+.record-choice,
+.sample-btn,
+.clinical-timeline-card,
+.family-role-card,
+.family-record-member,
+.guide-topic-card,
+.a2ui-quick-chip {
+  border: 1px solid var(--line, #d9e8e6);
+}
+.chips-top button:focus-visible,
+.chip:focus-visible,
+.mh-chip-btn:focus-visible,
+.mh-flag:focus-visible,
+.mh-rec:focus-visible,
+.record-choice:focus-visible,
+.sample-btn:focus-visible,
+.clinical-timeline-card:focus-visible,
+.family-role-card:focus-visible,
+.family-record-member:focus-visible,
+.guide-topic-card:focus-visible,
+.a2ui-quick-chip:focus-visible {
+  outline: 3px solid var(--acc, #2aa7a0);
+  outline-offset: 2px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .mrdoc-vp-waves i { animation: none; }
 }

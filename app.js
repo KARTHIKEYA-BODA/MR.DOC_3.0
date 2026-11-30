@@ -1969,15 +1969,28 @@
         const targetView = $(`#view-${page}`);
         if (targetView) targetView.classList.add("active");
 
-        // Toggle top back button
+        // Toggle top back button (reserve slot so top-bar actions never shift)
+        const topNav = $("#top-page-nav");
+        const back = $("#btn-back-chat");
         if (page === "chat") {
-          $("#top-page-nav").style.display = "none";
+          if (topNav) {
+            topNav.style.visibility = "hidden";
+            topNav.style.pointerEvents = "none";
+            topNav.setAttribute("aria-hidden", "true");
+          }
+          if (back) back.tabIndex = -1;
           renderChat();
         } else {
-          $("#top-page-nav").style.display = "block";
-          const back = $("#btn-back-chat");
-          back.dataset.target = returnPage === "me" ? "me" : "chat";
-          back.textContent = `← ${tr(returnPage === "me" ? "backHealth" : "backChat")}`;
+          if (topNav) {
+            topNav.style.visibility = "visible";
+            topNav.style.pointerEvents = "auto";
+            topNav.removeAttribute("aria-hidden");
+          }
+          if (back) {
+            back.tabIndex = 0;
+            back.dataset.target = returnPage === "me" ? "me" : "chat";
+            back.textContent = `← ${tr(returnPage === "me" ? "backHealth" : "backChat")}`;
+          }
           renderActivePage();
           requestAnimationFrame(() => {
             const view = $(`#view-${page}`);
@@ -2162,11 +2175,10 @@
         const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         const upcoming = [...S.appointments].filter((item) => !item.date || item.date >= today).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
         const specialties = ["General physician", "Cardiology", "Dermatology", "Endocrinology", "Gastroenterology", "Neurology", "Obstetrics & gynecology", "Oncology", "Ophthalmology", "Orthopedics", "Pediatrics", "Psychiatry", "Pulmonology", "Urology", "Other"];
-        const timeOptions = Array.from({ length: 48 }, (_, index) => { const hour = Math.floor(index / 2), minute = index % 2 ? "30" : "00", value = `${String(hour).padStart(2, "0")}:${minute}`; return `<option value="${value}">${new Date(2000, 0, 1, hour, Number(minute)).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" })}</option>`; }).join("");
         el.innerHTML = `<header class="feature-page-head"><div><span class="body-check-eyebrow">CARE PLANNER</span><h1>Upcoming appointments</h1><p>Add your visit details and generate a tailored visit guide for any saved appointment.</p></div>${upcoming.some((u) => u.emailStatus === "sent" || u.clinicEmail) ? '<button class="btn-sm btn-sec" type="button" id="btn-check-clinic-replies">Check clinic replies</button>' : ""}</header>
           <section class="appointment-layout">
             <form class="feature-card appointment-form" id="appointment-form"><h2>Add appointment</h2>
-              <div class="feature-form-grid appointment-fields"><label>Date<input required type="date" name="date" min="${today}"></label><label>Time<select required name="time"><option value="">Select a time</option>${timeOptions}</select></label></div>
+              <div class="feature-form-grid appointment-fields"><label>Date<input required type="date" name="date" min="${today}"></label><label>Time<input required type="time" name="time"></label></div>
               <div class="feature-form-grid appointment-fields"><label>Doctor or department<select name="clinician" id="appointment-clinician"><option value="">Select a specialty</option>${specialties.map((value) => `<option>${value}</option>`).join("")}</select><input name="customClinician" id="appointment-custom-clinician" maxlength="100" placeholder="Enter doctor or department" hidden></label><label>Hospital or clinic<input name="facility" maxlength="120" placeholder="Hospital or clinic name"></label></div>
               <label>Upcoming tests<textarea name="tests" rows="1" maxlength="500" placeholder="e.g. Blood sugar test, ECG, CBC"></textarea></label>
               <label>Appointment reminder<select name="reminderMinutes"><option value="0">No reminder</option><option value="60">1 hour before</option><option value="120">2 hours before</option></select><small>Alerts run while Mr.Doc is open.</small></label>
@@ -2324,16 +2336,9 @@
             form.elements.date.value = draft.date;
             highlight(form.elements.date);
           }
-          if (draft.time && form.elements.time) {
-            let match = [...form.elements.time.options].find((o) => o.value === draft.time);
-            if (!match && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(draft.time)) {
-              match = new Option(new Date(`2000-01-01T${draft.time}:00`).toLocaleTimeString([], {hour:"numeric",minute:"2-digit"}), draft.time);
-              form.elements.time.add(match);
-            }
-            if (match) {
-              form.elements.time.value = draft.time;
-              highlight(form.elements.time);
-            }
+          if (draft.time && form.elements.time && /^(?:[01]\d|2[0-3]):[0-5]\d$/.test(draft.time)) {
+            form.elements.time.value = draft.time;
+            highlight(form.elements.time);
           }
           if (draft.clinician && form.elements.clinician) {
             const opt = [...form.elements.clinician.options].find(
@@ -8795,11 +8800,13 @@
             railToggle.setAttribute("aria-expanded", String(expanded));
             railToggle.setAttribute("aria-label", expanded ? "Collapse sidebar" : "Expand sidebar");
             railToggle.dataset.label = expanded ? "Collapse sidebar" : "Expand sidebar";
+            railToggle.title = expanded ? "Collapse sidebar" : "Expand sidebar";
           }
-          const compactHeight = window.innerHeight < 460;
           drawer.querySelectorAll("[data-label]").forEach((item) => {
-            if (compactHeight) item.title = item.dataset.label;
-            else item.removeAttribute("title");
+            const label = item.dataset.label || "";
+            if (!item.getAttribute("aria-label") && label) item.setAttribute("aria-label", label);
+            if (!expanded && label) item.title = label;
+            else if (expanded && item !== railToggle) item.removeAttribute("title");
           });
           layoutSidebarNavigation();
         } else {

@@ -1731,10 +1731,10 @@ body.intro-active .navbar .nav-button-holder .button:hover {
 }
 
 body.intro-active .navbar.scrolled .nav-button-holder .button {
-  background: linear-gradient(135deg, #0ea5e9, #0284c7) !important;
+  background: #176eac !important;
   border-color: transparent !important;
   color: #ffffff !important;
-  box-shadow: 0 4px 14px rgba(14, 165, 233, 0.4);
+  box-shadow: 0 4px 14px rgba(23, 110, 172, 0.35);
 }
 
 /* Full Bleed Cloudy Sky Hero Section (Edge-to-Edge) */
@@ -2124,15 +2124,15 @@ body.intro-active .secondary-hero-holder {
 .auth-submit-cta {
   width: 100% !important;
   height: 46px !important;
-  background: #0284c7 !important;
-  background-image: linear-gradient(135deg, #0ea5e9, #0284c7) !important;
+  background: #176eac !important;
+  background-image: none !important;
   color: #ffffff !important;
   border: none !important;
   border-radius: 999px !important;
   font-size: 15px !important;
   font-weight: 700 !important;
   cursor: pointer !important;
-  box-shadow: 0 4px 14px rgba(2, 132, 199, 0.35) !important;
+  box-shadow: 0 4px 14px rgba(23, 110, 172, 0.35) !important;
   transition: all 0.2s ease !important;
   display: flex !important;
   align-items: center !important;
@@ -2140,8 +2140,9 @@ body.intro-active .secondary-hero-holder {
   text-decoration: none !important;
 }
 .auth-submit-cta:hover:not(:disabled) {
+  background: #145c91 !important;
   transform: translateY(-1px) !important;
-  box-shadow: 0 6px 20px rgba(2, 132, 199, 0.45) !important;
+  box-shadow: 0 6px 20px rgba(23, 110, 172, 0.42) !important;
 }
 .auth-submit-cta:disabled {
   opacity: 0.65 !important;
@@ -2462,7 +2463,7 @@ html[data-theme="dark"] #view-overview{background:#14232c}html[data-theme="dark"
 .nav-icon{width:20px;height:20px;flex:none}.drawer .nav-item{display:flex;align-items:center;gap:10px;min-height:44px;flex-wrap:wrap}.drawer .nav-item small{flex-basis:100%;margin-left:30px}.drawer .brand img{width:36px;height:36px;object-fit:contain}.drawer .brand-mark-crop{width:36px;height:36px;overflow:hidden}.drawer .theme-mode-btn{background:var(--panel);padding:8px;border-radius:8px}.drawer .drawer-chats-trigger{display:flex;align-items:center;gap:8px;background:transparent;padding:10px}.drawer .drawer-chats-caret{margin-left:auto}
 @media(min-width:1024px){body.sidebar-persistent #app-main,body.sidebar-persistent .top-bar{margin-left:76px}body.sidebar-persistent .drawer{width:76px;box-shadow:none;border-right:1px solid var(--line)}body.sidebar-persistent .drawer .drawer-header{padding:16px 18px}body.sidebar-persistent:not(.sidebar-expanded) .drawer .brand,body.sidebar-persistent:not(.sidebar-expanded) .drawer .drawer-close,body.sidebar-persistent:not(.sidebar-expanded) .drawer .nav-label,body.sidebar-persistent:not(.sidebar-expanded) .drawer .nav-item small,body.sidebar-persistent:not(.sidebar-expanded) .drawer .drawer-chats-sec,body.sidebar-persistent:not(.sidebar-expanded) .drawer .drawer-profile-bottom{display:none}body.sidebar-persistent:not(.sidebar-expanded) .drawer-nav{padding:16px 10px}body.sidebar-persistent:not(.sidebar-expanded) .drawer .nav-item{justify-content:center;padding:12px}body.sidebar-persistent .theme-mode-controls{display:flex;flex-wrap:wrap;justify-content:center;gap:4px}body.sidebar-persistent.sidebar-expanded .drawer{width:270px}body.sidebar-persistent.sidebar-expanded #app-main,body.sidebar-persistent.sidebar-expanded .top-bar{margin-left:270px}}
 .drawer-header .brand{display:flex;align-items:center;gap:8px}.drawer-header .brand img{width:36px;height:36px}
-html[data-theme="dark"] #view-overview .overview-family button,html[data-theme="dark"] #view-overview .overview-patient .btn-sm,html[data-theme="dark"] #view-overview .overview-review .btn-sm{background:#1c303c!important;color:#edf5f7!important;border-color:#38505c}html[data-theme="dark"] #view-overview .overview-heading .btn-pri{background:#176b70!important;color:#fff!important}html[data-theme="dark"] #view-overview .overview-source,html[data-theme="dark"] #view-overview .overview-link{background:transparent!important;color:#edf5f7!important}
+html[data-theme="dark"] #view-overview .overview-family button,html[data-theme="dark"] #view-overview .overview-patient .btn-sm,html[data-theme="dark"] #view-overview .overview-review .btn-sm{background:#1c303c!important;color:#edf5f7!important;border-color:#38505c}html[data-theme="dark"] #view-overview .overview-heading .btn-pri{background:#176eac!important;color:#fff!important}html[data-theme="dark"] #view-overview .overview-source,html[data-theme="dark"] #view-overview .overview-link{background:transparent!important;color:#edf5f7!important}
 
 
 /* While on Intro / Landing page, hide the app UI so nothing leaks below footer */
@@ -3163,11 +3164,11 @@ body.auth-active .drawer-backdrop {
 
 .auth-tab-btn.active,
 .auth-tab-btn.on {
-  background: #0284c7 !important;
-  background-image: linear-gradient(135deg, #0ea5e9, #0284c7) !important;
+  background: #176eac !important;
+  background-image: none !important;
   color: #ffffff !important;
   font-weight: 700 !important;
-  box-shadow: 0 2px 8px rgba(2, 132, 199, 0.35) !important;
+  box-shadow: 0 2px 8px rgba(23, 110, 172, 0.35) !important;
 }
 
 /* Guest / Quick Access Button */

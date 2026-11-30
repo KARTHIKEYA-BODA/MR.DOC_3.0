@@ -4,11 +4,11 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const style = document.createElement("style");
   style.textContent = `
-  .mda { position:fixed; left:auto; right:16px; bottom:16px; z-index:1195000; color:#173a50; font:14px/1.45 system-ui,sans-serif; }
+  .mda { position:fixed; left:auto; right:16px; bottom:16px; z-index:9000; color:#173a50; font:14px/1.45 system-ui,sans-serif; }
   body.touring:not(:has(#view-chat.active)) .mda,
   body.guide-active:not(:has(#view-chat.active)) .mda,
-  body:has(#analysis-overlay:not([hidden])) .mda,
-  body:has(#upload-confirm-overlay:not([hidden])) .mda { z-index:1200010 !important; }
+  body:has(.appointment-guide-overlay:not([hidden])) .mda,
+  body:has(#upload-confirm-overlay:not([hidden])) .mda { z-index:1190020 !important; }
 
   .mda * { box-sizing:border-box; } .mda [hidden] { display:none!important; }
   .mda-launcher { position:relative; display:flex; align-items:center; width:212px; height:59px; border:1px solid #b9ddec; border-radius:18px; padding:0 82px 0 46px; background:linear-gradient(135deg,#e7f7ff,#c3eafa); color:#174960; box-shadow:0 9px 28px rgba(21,76,103,.19); cursor:pointer; text-align:left; font:inherit; touch-action:none; user-select:none; -webkit-user-select:none; transition:border-color .2s ease,box-shadow .2s ease,background .2s ease; }

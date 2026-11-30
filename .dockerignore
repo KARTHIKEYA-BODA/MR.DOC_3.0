@@ -1,0 +1,42 @@
+# Git & local secrets
+.git
+.gitignore
+.env
+*.key
+mrdoc-data.key
+*.sqlite3
+*.sqlite3-*
+
+# Python caches & tests artifacts
+__pycache__
+*.pyc
+*.pyo
+.pytest_cache
+.tts_cache
+sarvam_samples
+sarvam_*.wav
+
+# Local dev sandboxes, screen recordings, and large source design files
+.vscode
+.agents
+.brud
+.codex-build
+.codex-finalizer
+.anatomy-review-*
+tmp_*
+exports
+deliverables
+V2_MR.DOC
+flutter_application_1
+GETSTARTED_PAGE
+NEW_STYLE_DOC
+mixamo
+mixamo_fbx
+frames
+*.mp4
+*.blend
+*.blend1
+*.moho
+*.zip
+/new_character_*.png
+/sample_prescription_*.png

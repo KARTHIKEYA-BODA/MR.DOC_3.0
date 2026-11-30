@@ -245,6 +245,24 @@ Open your favorite browser and visit:
 http://localhost:8000
 ```
 
+### Run with Docker
+
+You can also build and run Mr.Doc in a container using Docker Compose:
+
+```bash
+cp .env.example .env
+docker compose up --build
+```
+
+Or build and run directly with Docker:
+
+```bash
+docker build -t mrdoc-copilot .
+docker run -d --name mrdoc-copilot -p 8000:8000 --env-file .env mrdoc-copilot
+```
+
+---
+
 ## ⚙️ Configuration (`.env`)
 
 The `.env` file accepts the following parameters:

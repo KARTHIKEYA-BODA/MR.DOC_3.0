@@ -10,26 +10,26 @@ Single source of truth for UI/Visual design and Technical architecture. Read thi
 
 **Goals:**
 - Calm, high-trust healthcare UI in light and dark modes with reduced-motion and larger-reading-text accessibility.
-- Safe medical transcription: preserve original scripts, flag unclear/conflicting fields for user review, and never fabricate clinical values.
+- Safe medical transcription: preserve original scripts, show a `Needs review` pill for low-confidence medicines without silently auto-correcting names, deduplicate display summaries cleanly without deleting stored records, and flag possible duplicate uploads.
 - Shared voice + chat + floating-assistant action routing with explicit user confirmation before persisting profile, reminder, or appointment writes.
 
 **Non-Goals (Explicitly Out of Scope):**
 - Clinical diagnosis, prescribing, or dose changes.
-- Live ABDM/ABHA authentication or hospital appointment slot booking (ABHA transcription and appointment email/reminder prep only).
+- Live ABDM/ABHA authentication, wearable watch sync (`Coming soon`), or hospital appointment slot booking (ABHA transcription and appointment email/reminder prep only).
 - Background push notifications when the browser tab is closed.
 
 ---
 
 ## 2. Design Principles
 
-1. **Calm Clinical Clarity:** Soft mint-slate backgrounds, crisp white panels, and generous spacing reduce patient anxiety around lab numbers.
+1. **Calm Clinical Clarity:** Soft mint-slate backgrounds, crisp white panels (`1px solid var(--line)`), generous spacing, and centered feedback reduce patient anxiety around lab numbers.
 2. **Guided Over Guessing:** Unclear OCR values, missing appointment slots, or ambiguous targets trigger targeted review steps (`guide-engine.js`) rather than silent assumptions.
-3. **Motion With Restraint:** Every interaction stays within `90ms–400ms`, respects `prefers-reduced-motion: reduce`, and keeps high-frequency typing/navigation snappy.
-4. **Accessible by Default:** Visible `:focus-visible` outlines (`3px`), `>= 44px` interactive targets in assistant/workbench controls, and semantic status labeling.
+3. **One Color Role Per Meaning:** Filled primary buttons use `#176eac`; teal (`#2aa7a0` / `#63c4ba`) is for accents, focus rings, and active/selected states; **red is strictly reserved for errors and destructive actions only** (never for dates, family selection badges, or eyebrow labels).
+4. **Accessible by Default:** Minimum text floor (`12px` labels/helpers, `14px` body, `16px` inputs), `40px+` interactive control heights, visible `:focus-visible` rings (`3px`), `title` + `aria-label` tooltips on collapsed rail icons, and full `@media (prefers-reduced-motion: reduce)` support.
 
 ---
 
-## 3. Color Palette
+## 3. Color Palette & Status Semantics
 
 | Role | Light Mode | Dark Mode | Usage |
 | :--- | :--- | :--- | :--- |
@@ -37,62 +37,61 @@ Single source of truth for UI/Visual design and Technical architecture. Read thi
 | Surface / Panel (`--panel`) | `#ffffff` | `#1a272f` | Cards, top bar, drawer, modals |
 | Primary Text (`--ink`) | `#17323a` | `#e8f0f4` | Headings, body copy |
 | Muted Text (`--mut`) | `#6a8289` | `#a9bac4` | Labels, timestamps, hints |
-| Primary Accent (`--acc`) | `#2aa7a0` | `#63c4ba` | Primary actions, active highlights, `--me` (`#2aa7a0` / `#286d70`) |
-| Secondary Accent (`--acc2`) | `#3b8fd8` | `#79b8eb` | Info accents, gradient companion buttons |
-| Border / Divider (`--line`) | `#d9e8e6` | `#354852` | Card borders, dividers, inputs |
-| Primary Button Gradient | `#168f85` → `#2aa7a0` → `#45b9a7` | `#176eac` (workbench submit) | `.btn-pri` CTA fill |
-| Error / Alert | `#b32939` | `#ff8a80` | Inline validation & error states |
+| Primary Button (`--signature`) | `#176eac` (`#145c91` hover) | `#176eac` (`#145c91` hover) | Filled `.btn-pri`, `.send`, `.form-btn`, `.ob-primary`, auth/landing CTAs |
+| Accent / Focus / Selected (`--acc`) | `#2aa7a0` | `#63c4ba` | Focus outlines, active pills, selected borders + light tint + `✓` |
+| Border / Divider (`--line`) | `#d9e8e6` | `#354852` (dashed `#627d8b`) | Card borders, inputs, dividers |
+| Info Status | `#e9f2fb` / `#245e8a` | `#1e3b50` / `#c5e4ff` | Upcoming reminders, neutral tags |
+| Success Status | `#e6f5ed` / `#16714d` | `#1e4034` / `#b5ebd0` | `Current` medicines, taken/normal states |
+| Warning Status | `#fff2df` / `#915910` | `#49371d` / `#ffe0ac` | `Needs review`, `Possible duplicate`, `Not taken` |
+| Error / Destructive | `#fff3f2` / `#c52b2b` | `#331d22` / `#ff8a80` | Errors and destructive actions only (`Remove`, `Sign out`) |
 | Guide Backdrop / Path | `rgba(15, 23, 30, 0.34)` + `#0b0f14` dashed path | Same (`blur(6px)`) | Spotlight overlay (`guide-overlay.css`) |
 
 *(Theme switches via `html[data-theme="light" | "dark"]` persisted in `localStorage["mrdoc-theme"]`.)*
 
 ---
 
-## 4. Typography
+## 4. Typography, Word Spacing & Date Rules
 
-- **Primary UI Font:** `"Plus Jakarta Sans"`, `"Noto Sans Telugu"` (loaded from Google Fonts), falling back to `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif` (entry/cards also use `"Manrope"`).
-- **Scale & Weights:**
-  - App body default: `14.5px` / line-height `1.5` (`400` weight).
-  - Brand title (`.brand-title`): `17px`, weight `700`, `0.2px` tracking.
-  - Record card body: `13.5px` / `1.5`.
-  - Labels & helper notes (`.note`, `label`): `12px`, `--mut` color.
-  - Status/record pills (`.rec-tag`): `11px`, weight `700`, uppercase.
-
----
-
-## 5. Spacing, Layout & Breakpoints
-
-- **Layout Shell:** Fixed `52px` `.top-bar` header (`padding: 0 16px`), collapsible navigation drawer (`#drawer`), and scrollable `.page-view` panels with `overscroll-behavior-y: contain`.
-- **Border Radii:** Inputs `10px` (workbench `8px`), icon/header buttons `9px`, cards (`.card-box`, `.rec-card`, `.dropzone`) `14px`, workbench shell `16px`, pills & round chat CTA `99px` / `50%`.
-- **Spacing Scale:** Core gaps `4px`, `6px`, `8px`, `10px`, `12px`, `16px`, `18px`, `24px`.
-- **Breakpoints (`styles.css`, `assistant.css`):** `380px`, `480px`/`500px`/`520px`, `600px`/`640px` (mobile), `700px`, `860px` (tablet/drawer threshold), `950px`, `1100px`.
+- **Primary UI Font:** `"Plus Jakarta Sans"`, `"Noto Sans Telugu"`, falling back to `system-ui, -apple-system, "Segoe UI", Roboto, sans-serif`. Apply `font: inherit` on `button, input, select, textarea, label` (no serif fallbacks; Sign In uses one uniform sans-serif family).
+- **Text Size Floor:**
+  - Labels & helper text (`.note`, `.foot`, `dt`, eyebrows, hints): `>= 12px`.
+  - Body text, card copy & chat bubbles: `>= 14px`.
+  - Inputs, selects & textareas (`input`, `select`, `textarea`): `>= 16px` (prevents mobile zoom).
+- **Word Spacing & Naming:** Keep `letter-spacing: normal` on body copy, buttons, chips, and inline labels so adjacent words never collide. Always put a gap (`gap: 6px`) between medicine name and dose, and keep user-entered clinic/facility names in original typed casing (no `text-transform: uppercase`).
+- **Unified Date & Time Format:** Use `formatDisplayDate()` and `formatDisplayTime()` (`en-IN`, e.g., `11 Dec 2026` / `Fri, 11 Dec, 2026 · 3:00 AM`) across Records, Timeline, My Health, Family Records, Reminders, and Appointments. Never print raw ISO dates or red text for dates.
+- **Emergency Disclaimer:** Both chat footer and landing footer display: `"In an emergency, call 112 (or your local emergency number)."`
 
 ---
 
-## 6. Components, Imagery & Motion
+## 5. Spacing, Layout, Z-Index & Breakpoints
 
-- **Buttons:**
-  - `.btn-pri`: teal gradient + subtle top inset highlight; `:hover` lifts `translateY(-1px)` + `brightness(1.04)`; `:active` scales `0.985` (or `0.96` via `motion-tokens.css`).
-  - `.btn-sec`: bordered panel button; `:hover` subtle shadow `0 3px 10px rgba(23, 50, 58, 0.07)`.
-  - Disabled buttons: `opacity: 0.6; cursor: wait` (workbench).
-- **Inputs & Dropzones:** `1px solid var(--line)`, `border-radius: 10px`, `padding: 8px 12px`, focus border switches to `var(--acc)`. `.dropzone` uses `2px dashed var(--line)` (`#f2fbfa` fill on drag/hover).
-- **Cards & Modals:** `1px solid var(--line)`, `14px` radius, `18px` padding. Modals (`.appointment-guide-dialog`, `.reminders-dialog`, `.signout-confirm-card`) enter with `260ms` spring settle; popovers use `transform-origin: top right` (`180ms`).
-- **Character & 3D Imagery:** Layered 2D sprites (`assets/h_*.png`, `assets/b_*.png`) driven by `app.js`; floating helper (`entry/assets/assistant/idle.png`); 3D anatomy (`body3d.js` + `assets/anatomy/human-xray-preview.glb`); optional `?preview3d=1` GLB stage (`mrdoc3d.js` + `assets/mrdoc-v2.glb`).
-- **Motion Tokens (`motion-tokens.css`):**
-  - Durations: `--motion-instant: 0ms`, `--motion-fast: 110ms`, `--motion-base: 220ms`, `--motion-slow: 360ms`, `--motion-shake: 400ms`, `--stagger-step: 40ms`.
-  - Easing: `--ease-out: cubic-bezier(0.22, 1, 0.36, 1)`, `--ease-in-out: cubic-bezier(0.45, 0, 0.55, 1)`, `--ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1)`.
-
----
-
-## 7. Accessibility & UI Do's / Don'ts
-
-- **Accessibility:** Keyboard-navigable controls, `aria-live="polite"` status text, `3px solid #1b93ba` `:focus-visible` ring on assistant controls, `>= 44px` tap height on workbench buttons/inputs, larger-text toggle (`settings-reader-toggle`), and full `@media (prefers-reduced-motion: reduce)` override.
-- **Do:** Use CSS variables (`--bg`, `--panel`, `--ink`, `--acc`, `--line`) so dark mode updates automatically; follow `ui-sdk` skill + `https://ui-sdk.dev/web.md` when using `@ui-sdk/*`.
-- **Don't:** Hardcode light-only `#fff`/`#000` colors without `html[data-theme="dark"]` overrides, skip reduced-motion fallbacks, or auto-click final Save/Submit actions during guided flows.
+- **Layout Shell:** Fixed `52px` `.top-bar` header (with reserved slot `#top-page-nav` so controls never shift), collapsible navigation drawer (`#drawer`, showing `New chat` active only when on chat and `title` + `aria-label` tooltips when collapsed), and centered `.full-page-container` (`max-width: 1000px`) on scrollable pages with `96px` bottom clearance.
+- **Spacing Scale:** `4px`, `8px`, `12px`, `16px`, `24px`, `32px`.
+- **Border Radii:** Controls/inputs `8px`, cards/panels `12px`–`16px`, pills/toggles/avatars `999px`.
+- **Breakpoints:** `480px` (compact mobile grids), `768px` (stacked chat & tablet adjustments), `1024px` (persistent desktop sidebar rail).
+- **Z-Index Stacking Order:**
+  1. Page content: `auto`
+  2. Sidebar drawer & backdrop: `950–999`
+  3. Floating assistant launcher (`.mda`): `9000` (elevated to `1190020` only during non-chat guided spotlights)
+  4. Real modals & overlays (`#analysis-overlay`, `#health-qr-overlay`, `.ocr-review-overlay`, `.signout-confirm-overlay`, `#reminders-overlay`, `.action-confirm-overlay`, `#settings-overlay`): `10000–13010` (`#settings-overlay` `1190020`)
+  5. Guided spotlight (`guide-overlay.css`): `1190000–1190010`
+  6. Shared centered toast (`.app-status`): `1200000`
 
 ---
 
-## 8. Technical Architecture & Stack
+## 6. Reusable UI Patterns, Imagery & Motion
+
+- **Buttons & Controls:** Filled primary CTA `.btn-pri` (`#176eac`), outlined secondary `.btn-sec`, `min-height: 40px` across all buttons, inputs, selects, and top-bar controls.
+- **Toast (`notify()` / `.app-status`):** Single shared bottom-centered banner (`max-width: min(92vw, 420px)`), optional `"Undo"` action (`#status-action`) for destructive actions like deleting a chat.
+- **ConfirmDialog (`confirmAction()`):** Reuses `.signout-confirm-overlay` + `.signout-confirm-card` for destructive confirmations (removing reminders, removing appointments, deleting family members with reports, signing out).
+- **Empty States & Collapsibles:** Centered bordered empty cards (`.chat-empty-state` heading above a 2×2 `.chips-top` grid and composer, `.mh-empty`, `.reminder-center-empty`); native `<details>` + `"Show all"` toggles (6 medicines on My Health, 3 recent records + `"View all"`).
+- **Cards, Selected States & Focus:** Selectable chips and cards (onboarding pills, condition chips, guidance cards, family cards) use `1px` borders, teal selected border + light tint + `✓`, and `3px solid var(--acc)` `:focus-visible` rings.
+- **Character & 3D Imagery:** Layered 2D sprites (`assets/h_*.png`, `assets/b_*.png`); floating helper (`entry/assets/assistant/idle.png`); 3D anatomy (`body3d.js` fitting visible mesh bounds cleanly and showing body-part labels only for recorded areas, with a neutral document icon when no body area is recorded); optional `?preview3d=1` GLB stage (`mrdoc3d.js`).
+- **Motion Tokens (`motion-tokens.css`):** Durations `0ms` / `110ms` / `220ms` / `360ms` / `400ms`, easings `--ease-out`, `--ease-in-out`, `--ease-spring`, with full `prefers-reduced-motion: reduce` fallbacks.
+
+---
+
+## 7. Technical Architecture & Stack
 
 ```mermaid
 flowchart LR
@@ -105,27 +104,7 @@ flowchart LR
     API -->|"Auth, DB & Files"| STORE["supabase_client.py / Encrypted SQLite"]
 ```
 
-- **Frontend:** Vanilla HTML/CSS/ES modules (`app.js`, `entry/`, `guide-engine.js`, `body3d.js`, Three.js vendor) + `ui-sdk` web components — zero bundler overhead, instant reload.
+- **Frontend:** Vanilla HTML/CSS/ES modules (`app.js`, `entry/`, `guide-engine.js`, `body3d.js`, Three.js vendor) + `ui-sdk` web components (`https://ui-sdk.dev/web.md`).
 - **Backend:** Pure Python (`server.py`, `assistant_service.py`, `unlimited_ocr.py`, `supabase_client.py`) using stdlib `ThreadingHTTPServer`, `cryptography` for encrypted local storage, and `sarvamai` for streaming/cloned TTS.
-- **Database & Storage:** Guest mode uses `localStorage`; authenticated accounts use encrypted local SQLite or Supabase Postgres + Storage buckets (`medical-records`, `profile-avatars`).
-
----
-
-## 9. Data Models & Key APIs
-
-- **Supabase Postgres (`supabase/migrations/`):** `profiles`, `user_data`, `family_members`, `uploaded_files`, `medical_records`, `chats` (with `assistant_state` jsonb), `health_items`, `reminders`, `appointments` (with `reminder_minutes` `0|60|120`, `reminder_fired_at`). All owner-scoped via `auth.users` + RLS.
-- **Clinical Payloads:** FHIR-style `Bundle` (`DocumentReference`, `Patient`, `Condition`, `Observation`, `MedicationRequest`) normalized in `health-data.js`.
-- **Core Endpoints (`server.py`):**
-  - `GET /` → redirects to `/entry/index.html`; `GET /api/sample-records`
-  - `POST /api/chat`, `POST /api/assistant` (planned actions + `ui_cards`), `POST /api/analyze-record`, `POST /api/translate-record`, `POST /api/analyze-abha`
-  - `POST /api/tts`, `POST /api/tts/stream`, `POST /api/transcribe`
-  - `GET/POST /api/auth/*`, `/api/account/data`, `/api/files/*`, `/api/appointments/*`
-
----
-
-## 10. Key Flows, Error Handling & Security
-
-- **Document Upload Flow:** File validated client & server side (PNG/JPEG/WebP/PDF, `<= 10 MB`) → Gemini Vision structured OCR (+ optional `Unlimited-OCR` comparison) → low-confidence/conflicting items flagged for review → saved to state/Storage. Failed uploads retain the file for one-click retry without locking the UI.
-- **Guided Voice/Assistant Flow:** Utterance/text → `assistant_service.py` plan (`version: 1`, `<= 12` actions) → stale-chat / busy guards in `assistant-controller.js` → `guide-engine.js` highlights fields/buttons without auto-submitting final saves.
-- **Error Handling:** API key failover across comma-separated `GEMINI_API_KEY` values on HTTP 429/errors; provider errors sanitize/omit credentials from logs and responses; TTS falls back Sarvam → Gemini TTS → browser Web Speech.
-- **Security:** Static allowlist in `Handler.send_head()` blocks dotfiles (`.env`, `.git`) and non-public paths; CSRF token header (`X-CSRF-Token`) + `X-MrDoc-Account` tab-mismatch (`409`) checks protect mutations; PKCE OAuth for Google/GitHub/Twitter; optional `AUTH_COOKIE_SECURE=true` for HTTPS.
+- **Database & Storage:** Guest mode uses `localStorage`; authenticated accounts use encrypted local SQLite or Supabase Postgres (`profiles`, `user_data`, `family_members`, `uploaded_files`, `medical_records`, `chats`, `health_items`, `reminders`, `appointments`) + Storage buckets (`medical-records`, `profile-avatars`).
+- **Security:** Static allowlist in `Handler.send_head()` blocks dotfiles (`.env`, `.git`); CSRF (`X-CSRF-Token`) + `X-MrDoc-Account` tab-mismatch (`409`) protect mutations; API key failover sanitizes credentials; guide flows never auto-submit final saves.

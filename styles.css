@@ -7,7 +7,6 @@
         --acc: #2aa7a0;
         --acc2: #3b8fd8;
         --line: #d9e8e6;
-        --me: #2aa7a0;
         --stage: transparent;
         box-sizing: border-box;
       }
@@ -743,8 +742,8 @@
       }
       .m.u {
         align-self: flex-end;
-        background: var(--me);
-        color: #fff;
+        background: #e6f0f0;
+        color: #17323a;
         border-bottom-right-radius: 5px;
       }
       .m.a {
@@ -4871,7 +4870,6 @@
   --acc: #167d78;
   --acc2: #2c8c85;
   --line: #dce5e9;
-  --me: #256b68;
   --signature: linear-gradient(135deg, #173d50 0%, #176c70 58%, #2f958b 100%);
   --surface-shadow: 0 8px 28px rgba(21, 48, 67, .055);
   --surface-shadow-hover: 0 14px 32px rgba(21, 48, 67, .09);
@@ -5519,7 +5517,6 @@ input:focus, textarea:focus, select:focus { border-color: #6eaaa5; box-shadow: 0
   --acc: #1769aa;
   --acc2: #247db9;
   --line: #dce5ee;
-  --me: #246da5;
   --signature: linear-gradient(135deg, #155b98, #247db9);
   --surface-shadow: 0 3px 14px rgba(29, 55, 82, .045);
   --surface-shadow-hover: 0 8px 22px rgba(29, 55, 82, .085);
@@ -6248,7 +6245,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible, summary:focus
 }
 
 /* Accessible light/dark themes. The selected mode is stored in the browser. */
-html[data-theme="dark"] { color-scheme: dark; --bg:#111a20; --panel:#1a272f; --ink:#e8f0f4; --mut:#a9bac4; --acc:#63c4ba; --acc2:#79b8eb; --line:#354852; --me:#286d70; --stage:#111a20; }
+html[data-theme="dark"] { color-scheme: dark; --bg:#111a20; --panel:#1a272f; --ink:#e8f0f4; --mut:#a9bac4; --acc:#63c4ba; --acc2:#79b8eb; --line:#354852; --stage:#111a20; }
 html[data-theme="dark"] body { background:var(--bg); color:var(--ink); }
 html[data-theme="dark"] .top-bar,
 html[data-theme="dark"] .drawer,
@@ -8537,10 +8534,12 @@ html[data-theme="dark"] .mda-form input {
 }
 .settings-dialog {
   position: relative;
+  display: flex;
+  flex-direction: column;
   width: min(94vw, 560px);
   max-height: min(86dvh, 760px);
-  overflow: auto;
-  padding: 26px;
+  overflow: hidden;
+  padding: 24px;
   border: 1px solid #dce7eb;
   border-radius: 20px;
   background: #fff;
@@ -8582,6 +8581,11 @@ html[data-theme="dark"] .mda-form input {
 .settings-sections {
   display: grid;
   gap: 12px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: thin;
+  padding-right: 4px;
 }
 .settings-card {
   display: grid;
@@ -8666,14 +8670,15 @@ button.settings-seg-btn.on {
   height: 26px;
   min-height: 26px;
   padding: 0;
-  border: 0;
+  border: 1px solid #aebfc8;
   border-radius: 999px;
-  background: #cbd9e0;
+  background: #b8c9d2;
   cursor: pointer;
-  transition: background-color .18s ease;
+  transition: background-color .18s ease, border-color .18s ease;
 }
 .settings-switch[aria-checked="true"] {
   background: #149691;
+  border-color: #149691;
 }
 .settings-switch-knob {
   position: absolute;
@@ -11072,6 +11077,136 @@ html[data-theme="dark"] .health-source-tag {
 .a2ui-quick-chip:focus-visible {
   outline: 3px solid var(--acc, #2aa7a0);
   outline-offset: 2px;
+}
+
+/* Batch 3: Settings controls, Guidance cards, My Health polish, Appointments, and 2x2 empty-state chips */
+.full-page-container {
+  max-width: 1000px;
+  margin-inline: auto;
+}
+.page-desc { margin-bottom: 20px; }
+
+/* Settings polish */
+.settings-row .btn-sm,
+.settings-row a.btn-sm {
+  min-width: 136px;
+  justify-content: center;
+  text-align: center;
+}
+.settings-range {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 999px;
+  background: #d7e5ea;
+}
+.settings-range::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #149691;
+  box-shadow: 0 2px 6px rgba(15, 34, 52, 0.22);
+  cursor: pointer;
+}
+.settings-range::-moz-range-thumb {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 2px solid #149691;
+  box-shadow: 0 2px 6px rgba(15, 34, 52, 0.22);
+  cursor: pointer;
+}
+.settings-range-labels {
+  display: flex;
+  justify-content: space-between;
+  font-size: 12px;
+  color: var(--mut, #6a8289);
+}
+html[data-theme="dark"] .settings-switch { border-color: #5b7583; background: #263943; }
+html[data-theme="dark"] .settings-range { background: #354852; }
+
+/* Health guidance grid & white cards */
+.sample-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 14px;
+}
+.sample-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  text-align: left;
+  padding: 18px;
+  border: 1px solid var(--line, #d9e8e6);
+  border-radius: 14px;
+  background: var(--panel, #ffffff);
+  color: var(--ink, #17323a);
+  transition: border-color 0.16s ease, box-shadow 0.16s ease, transform 0.14s ease;
+}
+.sample-btn:hover {
+  border-color: var(--acc, #2aa7a0);
+  box-shadow: 0 8px 20px rgba(23, 50, 58, 0.07);
+  transform: translateY(-1px);
+}
+.guide-topic-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: 100%;
+  margin-bottom: 10px;
+  color: var(--acc, #2aa7a0);
+}
+.sample-btn b { font-size: 14.5px; color: var(--ink, #17323a); }
+.sample-btn small { font-size: 13px; line-height: 1.45; color: var(--mut, #6a8289); margin-top: 4px; display: block; }
+html[data-theme="dark"] .sample-btn { background: #1a272f; border-color: #354852; color: #e8f0f4; }
+html[data-theme="dark"] .sample-btn b { color: #e8f0f4; }
+
+/* My Health polish */
+.mh-next-step { display: inline-block; margin-top: 8px; padding: 0; font-size: 12.5px; }
+.mh-coming-soon {
+  display: inline-flex;
+  margin-left: 6px;
+  padding: 2px 7px;
+  border-radius: 999px;
+  font-size: 11.5px;
+  font-weight: 700;
+  background: #edf2f5;
+  color: #526a75;
+}
+html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
+.mh-condition-group + .mh-condition-group { margin-top: 10px; }
+.mh-condition-source-label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 700; color: var(--mut, #6a8289); }
+
+/* Appointments polish */
+.appointment-card-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.appointment-item p { text-transform: none; }
+
+/* Chat empty state 2x2 chips grid below heading and above composer */
+.chips-top:empty { display: none; padding: 0; }
+.chips-top {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  max-width: 760px;
+  width: 100%;
+  margin: 0 auto 10px;
+  padding: 0 8px;
+}
+@media (min-width: 600px) {
+  .chips-top {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+}
+.chips-top button {
+  min-height: 44px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  text-align: left;
+  line-height: 1.4;
 }
 
 @media (prefers-reduced-motion: reduce) {

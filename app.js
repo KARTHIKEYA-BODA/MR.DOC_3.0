@@ -2175,6 +2175,17 @@
         const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         const upcoming = [...S.appointments].filter((item) => !item.date || item.date >= today).sort((a, b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`));
         const specialties = ["General physician", "Cardiology", "Dermatology", "Endocrinology", "Gastroenterology", "Neurology", "Obstetrics & gynecology", "Oncology", "Ophthalmology", "Orthopedics", "Pediatrics", "Psychiatry", "Pulmonology", "Urology", "Other"];
+        const appointmentDayBadge = (dateStr) => {
+          if (!dateStr) return "";
+          const target = new Date(`${dateStr}T12:00:00`);
+          const nowDay = new Date(`${today}T12:00:00`);
+          if (Number.isNaN(target.getTime()) || Number.isNaN(nowDay.getTime())) return "";
+          const diffDays = Math.round((target.getTime() - nowDay.getTime()) / 86400000);
+          if (diffDays === 0) return '<span class="health-source-tag">Today</span>';
+          if (diffDays === 1) return '<span class="health-source-tag">Tomorrow</span>';
+          if (diffDays > 1) return `<span class="health-source-tag">In ${diffDays} days</span>`;
+          return "";
+        };
         el.innerHTML = `<header class="feature-page-head"><div><span class="body-check-eyebrow">CARE PLANNER</span><h1>Upcoming appointments</h1><p>Add your visit details and generate a tailored visit guide for any saved appointment.</p></div>${upcoming.some((u) => u.emailStatus === "sent" || u.clinicEmail) ? '<button class="btn-sm btn-sec" type="button" id="btn-check-clinic-replies">Check clinic replies</button>' : ""}</header>
           <section class="appointment-layout">
             <form class="feature-card appointment-form" id="appointment-form"><h2>Add appointment</h2>
@@ -2184,7 +2195,7 @@
               <label>Appointment reminder<select name="reminderMinutes"><option value="0">No reminder</option><option value="60">1 hour before</option><option value="120">2 hours before</option></select><small>Alerts run while Mr.Doc is open.</small></label>
               <button class="btn-sm btn-pri" id="btn-save-appointment" data-guide-id="btn-save-appointment" type="submit">Save appointment</button>
             </form>
-            <section class="feature-card"><h2>Next visits</h2><div class="appointment-list">${upcoming.length ? upcoming.map((item, idx) => `<article class="appointment-item${item.id === lastSavedAppointmentId ? " appointment-item-saved" : ""}" data-appointment-id="${esc(item.id)}" tabindex="-1">${item.id === lastSavedAppointmentId ? '<strong class="appointment-saved-label">Saved to your planner</strong>' : ""}${item.emailStatus === "confirmed" ? `<strong class="appointment-saved-label">Confirmed by clinic</strong>` : item.emailStatus === "sent" ? `<strong class="appointment-saved-label">Request emailed (${esc(item.clinicEmail || "")})</strong>` : ""}<time>${esc(item.date ? formatDisplayDate(item.date, { includeWeekday: true }) : "Date not added")}${item.time ? ` · ${esc(formatDisplayTime(item.time))}` : ""}</time><h3>${esc(item.clinician || "Appointment")}</h3><p>${esc(item.facility || "Location not added")}</p><div><b>Visit reason:</b> ${esc(item.tests || "Not provided")}</div>${item.confirmationNote ? `<div><b>Clinic reply:</b> ${esc(item.confirmationNote)}</div>` : ""}<div><b>Reminder:</b> ${item.reminderMinutes ? `${item.reminderMinutes / 60} hour${item.reminderMinutes === 120 ? "s" : ""} before · while Mr.Doc is open` : "None"}</div><div class="appointment-item-actions"><button class="btn-sm btn-pri" type="button" data-visit-guide="${esc(item.id)}"${idx === 0 ? ' data-guide-id="btn-visit-questions"' : ""}>Generate guide</button><button class="btn-sm btn-sec" type="button" data-delete-appointment="${esc(item.id)}">Remove</button></div></article>`).join("") : `<p class="feature-empty">No upcoming appointments saved yet. Add one on the left to generate a tailored visit guide.</p>`}</div></section>
+            <section class="feature-card"><h2>Next visits</h2><div class="appointment-list">${upcoming.length ? upcoming.map((item, idx) => `<article class="appointment-item${item.id === lastSavedAppointmentId ? " appointment-item-saved" : ""}" data-appointment-id="${esc(item.id)}" tabindex="-1">${item.id === lastSavedAppointmentId ? '<strong class="appointment-saved-label">Saved to your planner</strong>' : ""}${item.emailStatus === "confirmed" ? `<strong class="appointment-saved-label">Confirmed by clinic</strong>` : item.emailStatus === "sent" ? `<strong class="appointment-saved-label">Request emailed (${esc(item.clinicEmail || "")})</strong>` : ""}<div class="appointment-card-top"><time>${esc(item.date ? formatDisplayDate(item.date, { includeWeekday: true }) : "Date not added")}${item.time ? ` · ${esc(formatDisplayTime(item.time))}` : ""}</time>${appointmentDayBadge(item.date)}</div><h3>${esc(item.clinician || "Appointment")}</h3><p>${esc(item.facility || "Location not added")}</p>${stringValue(item.tests).trim() ? `<div><b>Visit reason:</b> ${esc(item.tests)}</div>` : ""}${item.confirmationNote ? `<div><b>Clinic reply:</b> ${esc(item.confirmationNote)}</div>` : ""}<div><b>Reminder:</b> ${item.reminderMinutes ? `${item.reminderMinutes / 60} hour${item.reminderMinutes === 120 ? "s" : ""} before · while Mr.Doc is open` : "None"}</div><div class="appointment-item-actions"><button class="btn-sm btn-pri" type="button" data-visit-guide="${esc(item.id)}"${idx === 0 ? ' data-guide-id="btn-visit-questions"' : ""}>Generate guide</button><button class="btn-sm btn-sec" type="button" data-delete-appointment="${esc(item.id)}">Remove</button></div></article>`).join("") : `<p class="feature-empty">No upcoming appointments saved yet. Add one on the left to generate a tailored visit guide.</p>`}</div></section>
           </section>`;
         el.querySelector("#btn-check-clinic-replies")?.addEventListener("click", async () => {
           const count = await checkAppointmentEmailReplies(true);
@@ -2316,8 +2327,10 @@
           setTimeout(() => { const card = document.querySelector(`[data-appointment-id="${item.id}"]`); card?.scrollIntoView({behavior:"smooth", block:"center"}); card?.focus({preventScroll:true}); if (voice) speakText(message); }, 350);
         });
         el.querySelector("[data-go]")?.addEventListener("click", () => switchPage("records"));
-        el.querySelectorAll("[data-delete-appointment]").forEach((button) => button.addEventListener("click", () => {
+        el.querySelectorAll("[data-delete-appointment]").forEach((button) => button.addEventListener("click", async () => {
+          if (!await confirmAction({ title: "Remove appointment?", message: "Remove this saved appointment from your planner?", confirmLabel: "Remove" })) return;
           S.appointments = S.appointments.filter((item) => item.id !== button.dataset.deleteAppointment); save(); renderAppointmentsPage();
+          notify("Appointment removed.");
         }));
       }
 
@@ -4008,6 +4021,19 @@
             : "Your uploads bring your health details together";
         };
         const uploadCta = `<button type="button" class="mh-link" data-go="records">Upload a report →</button>`;
+        const missingField = F.find(([k]) => !plain(S.profile[k]).trim());
+        const nextStepHtml = missingField
+          ? `<button type="button" class="mh-link mh-next-step" data-focus-profile="${esc(missingField[0])}">Next step: Add ${esc(missingField[1].replace(/\s*\(.*\)$/, "").toLowerCase())} →</button>`
+          : `<button type="button" class="mh-link mh-next-step" data-focus-profile="name">Profile complete · Review or update details →</button>`;
+        const userEnteredConditions = dedupeConditions(
+          plain(S.profile.conditions).split(/[,;\n]+/).map((s) => s.trim()).filter(Boolean),
+        );
+        const renderConditionChips = (list) => list.map((d) => {
+          const full = conditionFullName(d);
+          return full
+            ? `<button type="button" class="mh-chip mh-chip-btn" data-condition-name="${esc(d)}" data-condition-full="${esc(full)}" title="${esc(full)}" aria-expanded="false">${esc(d)}</button>`
+            : `<span class="mh-chip">${esc(d)}</span>`;
+        }).join("");
 
         el.innerHTML = `
     <h1 class="page-title">${esc(tr("myHealthTitle"))}</h1>
@@ -4023,6 +4049,7 @@
           <div class="mh-bar"><i id="mh-fill" style="width:${pct()}%"></i></div>
           <span id="mh-pct">${pct()}% profile complete</span>
         </div>
+        ${nextStepHtml}
       </div>
       <div class="mh-stats">
         <div class="mh-stat"><b>${recs.length}</b><span>Records</span></div>
@@ -4033,13 +4060,9 @@
 
     <nav class="profile-quick-actions" aria-label="Health profile actions">
       <button type="button" class="btn-sm btn-pri" data-go="chat">Ask Mr.Doc</button>
-      <button type="button" class="btn-sm btn-sec" data-go="records">Upload or view reports</button>
-      <button type="button" class="btn-sm btn-sec" data-go="appointments">Appointments</button>
-      <button type="button" class="btn-sm btn-sec" data-go="family">My family</button>
-      <button type="button" class="btn-sm btn-sec" data-open-health-qr>My QR</button>
+      <button type="button" class="btn-sm btn-sec" data-go="records">Upload reports</button>
       <button type="button" class="btn-sm btn-sec" data-go="timeline">View timeline</button>
       <button type="button" class="btn-sm btn-sec body-check-action" data-go="body">${esc(tr("bodyCheck"))}</button>
-      <button class="btn-sm btn-sec" id="reader-mode" type="button" aria-pressed="${S.readerMode}">${S.readerMode ? "Use standard text" : "Use larger text"}</button>
     </nav>
 
     <div class="mh-grid">
@@ -4082,13 +4105,8 @@
         <section class="mh-card">
           <h3 class="mh-h">Recorded conditions</h3>
           ${
-            allDiags.length
-              ? `<div class="mh-chips">${allDiags.map((d) => {
-                  const full = conditionFullName(d);
-                  return full
-                    ? `<button type="button" class="mh-chip mh-chip-btn" data-condition-name="${esc(d)}" data-condition-full="${esc(full)}" title="${esc(full)}" aria-expanded="false">${esc(d)}</button>`
-                    : `<span class="mh-chip">${esc(d)}</span>`;
-                }).join("")}</div><div class="mh-condition-detail" id="mh-condition-detail" hidden></div>`
+            allDiags.length || userEnteredConditions.length
+              ? `${userEnteredConditions.length ? `<div class="mh-condition-group"><span class="mh-condition-source-label">You entered</span><div class="mh-chips">${renderConditionChips(userEnteredConditions)}</div></div>` : ""}${allDiags.length ? `<div class="mh-condition-group"><span class="mh-condition-source-label">From your records</span><div class="mh-chips">${renderConditionChips(allDiags)}</div></div>` : ""}<div class="mh-condition-detail" id="mh-condition-detail" hidden></div>`
               : `<p class="mh-empty">No conditions recorded yet. ${uploadCta}</p>`
           }
         </section>
@@ -4228,14 +4246,23 @@
           editor.hidden = !editor.hidden;
           if (!editor.hidden) el.querySelector("#prof-name")?.focus();
         });
+        el.querySelectorAll("[data-focus-profile]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const editor = el.querySelector("#mh-profile-edit");
+            if (editor) editor.hidden = false;
+            const field = el.querySelector(`#prof-${btn.dataset.focusProfile}`);
+            field?.scrollIntoView({ behavior: "smooth", block: "center" });
+            field?.focus();
+          });
+        });
       }
 
       // 6. FULL PAGE: HEALTH GUIDANCE
       function profileToolsHtml() {
         return `<section class="mh-card"><h3 class="mh-h">Notifications &amp; watch</h3>
-          <p class="note">Browser notifications can alert you while this device allows them. A real watch connection needs Apple Health, Health Connect, or the watch provider's app and account.</p>
-          <div class="profile-tool-actions"><button class="btn-sm btn-pri" id="enable-notifications" type="button">Enable notifications</button><button class="btn-sm btn-sec" id="connect-watch" type="button">${S.watchConnected ? "Watch setup noted" : "Connect a watch"}</button></div>
-          <p id="watch-status" class="note">${S.watchConnected ? "Watch setup is marked for this prototype. No wearable provider is transmitting data yet." : "No watch provider connected."}</p>
+          <p class="note">Browser notifications can alert you while this device allows them. Wearable watch sync is not yet available in this preview.</p>
+          <div class="profile-tool-actions"><button class="btn-sm btn-pri" id="enable-notifications" type="button">Enable notifications</button><button class="btn-sm btn-sec" id="connect-watch" type="button" disabled aria-disabled="true">Connect a watch <span class="mh-coming-soon">Coming soon</span></button></div>
+          <p id="watch-status" class="note">Wearable provider sync is coming soon.</p>
         </section>
         <section class="mh-card"><h3 class="mh-h">ABHA health card <small>Optional</small></h3>
           <p class="note">Save details from your own card in this browser. Scanning reads the card; it does not sign into or verify your national health account.</p>
@@ -4261,20 +4288,24 @@
           const permission = await Notification.requestPermission();
           notify(permission === "granted" ? "Notifications are enabled for reminders on this device." : "Notification permission was not enabled.", permission !== "granted");
         };
-        el.querySelector("#connect-watch").onclick = () => {
-          S.watchConnected = true; save();
-          el.querySelector("#watch-status").textContent = "Watch setup is marked for this prototype. Connect a wearable provider API before using it for real alerts.";
-          el.querySelector("#connect-watch").textContent = "Watch setup noted";
-        };
-        el.querySelector("#reader-mode").onclick = () => {
-          S.readerMode = !S.readerMode;
-          if (!save()) { S.readerMode = !S.readerMode; return; }
-          document.body.classList.toggle("reader-mode", S.readerMode);
-          const button = el.querySelector("#reader-mode");
-          button.setAttribute("aria-pressed", String(S.readerMode));
-          button.textContent = S.readerMode ? "Use standard text" : "Use larger text";
-          syncSettingsUI();
-        };
+        const connectWatchBtn = el.querySelector("#connect-watch");
+        if (connectWatchBtn && !connectWatchBtn.disabled) {
+          connectWatchBtn.onclick = () => {
+            S.watchConnected = true; save();
+            el.querySelector("#watch-status").textContent = "Wearable provider sync is coming soon.";
+          };
+        }
+        const readerModeBtn = el.querySelector("#reader-mode");
+        if (readerModeBtn) {
+          readerModeBtn.onclick = () => {
+            S.readerMode = !S.readerMode;
+            if (!save()) { S.readerMode = !S.readerMode; return; }
+            document.body.classList.toggle("reader-mode", S.readerMode);
+            readerModeBtn.setAttribute("aria-pressed", String(S.readerMode));
+            readerModeBtn.textContent = S.readerMode ? "Use standard text" : "Use larger text";
+            syncSettingsUI();
+          };
+        }
         el.querySelector("#abha-number").oninput = (event) => { event.target.value = MrDocHealth.formatAbha(event.target.value); };
         el.querySelector("#save-abha").onclick = () => {
           try {
@@ -4349,51 +4380,44 @@
         const el = $("#page-guide-content");
         if (!el) return;
 
+        const iconSvg = (paths) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+        const chevronSvg = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
         const topics = [
-          ["😴", "Better Sleep", "How can I sleep better naturally?"],
-          ["💧", "Hydration Rules", "How much water should I drink each day?"],
-          ["🤕", "Managing Headaches", "I have a headache. What can I do?"],
-          [
-            "🤧",
-            "Cold & Flu Care",
-            "I think I am catching a cold. What should I do?",
-          ],
-          [
-            "🧘",
-            "Stress & Anxiety",
-            "I feel stressed. Any simple ways to calm down?",
-          ],
-          ["🥗", "Healthy Eating", "How do I eat healthier in a simple way?"],
-          [
-            "🏃",
-            "Safe Physical Activity",
-            "How can I start exercising safely?",
-          ],
-          [
-            "🩹",
-            "First Aid Essentials",
-            "What are basic first aid steps for a minor cut or burn?",
-          ],
+          [iconSvg('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'), "Better Sleep", "How can I sleep better naturally?"],
+          [iconSvg('<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>'), "Hydration Rules", "How much water should I drink each day?"],
+          [iconSvg('<circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/>'), "Managing Headaches", "I have a headache. What can I do?"],
+          [iconSvg('<path d="M12 3v18"/><path d="M5 12h14"/><path d="M8.5 8.5 15.5 15.5"/><path d="M15.5 8.5 8.5 15.5"/>'), "Cold & Flu Care", "I think I am catching a cold. What should I do?"],
+          [iconSvg('<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>'), "Stress & Anxiety", "I feel stressed. Any simple ways to calm down?"],
+          [iconSvg('<path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.5"/>'), "Healthy Eating", "How do I eat healthier in a simple way?"],
+          [iconSvg('<path d="M3 12h4l2.5-6 4 12 2.8-6H21"/>'), "Safe Physical Activity", "How can I start exercising safely?"],
+          [iconSvg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 9v6"/><path d="M9 12h6"/>'), "First Aid Essentials", "What are basic first aid steps for a minor cut or burn?"],
         ];
 
         el.innerHTML = `
     <h1 class="page-title">Health guidance</h1>
-    <div class="page-desc">Common everyday self-care questions. Tap any topic to start a conversation with Mr.Doc.</div>
+    <div class="page-desc">General self-care tips, not a diagnosis. Tap any topic to ask Mr.Doc.</div>
 
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:12px">
+    <div class="sample-grid">
       ${topics
         .map(
-          ([e, t, q]) => `
-        <button class="sample-btn" onclick="newChat();switchPage('chat');send('${q}');" style="padding:16px">
-          <div style="font-size:24px;margin-bottom:6px">${e}</div>
-          <b>${t}</b>
-          <small style="color:var(--mut);display:block;margin-top:2px">${q}</small>
+          ([icon, t, q]) => `
+        <button type="button" class="sample-btn" data-guide-topic="${esc(q)}">
+          <div class="guide-topic-head"><span>${icon}</span>${chevronSvg}</div>
+          <b>${esc(t)}</b>
+          <small>${esc(q)}</small>
         </button>
       `,
         )
         .join("")}
     </div>
   `;
+        el.querySelectorAll("[data-guide-topic]").forEach((btn) => {
+          btn.onclick = () => {
+            newChat();
+            switchPage("chat");
+            send(btn.dataset.guideTopic);
+          };
+        });
       }
 
       // ---------------------------------------------------------------------------

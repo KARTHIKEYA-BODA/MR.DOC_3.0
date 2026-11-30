@@ -281,9 +281,6 @@
 
         <!-- Chat Conversation Section -->
         <section class="chat">
-          <!-- Suggestions stay stacked for quick scanning. -->
-          <div class="chips-top" id="chips"></div>
-
           <!-- Message Stream -->
           <div
             id="msgs"
@@ -291,6 +288,8 @@
             aria-label="Conversation"
             aria-live="polite"
           ></div>
+          <!-- 2x2 suggestion chips appear beneath the empty-state heading and above the input. -->
+          <div class="chips-top" id="chips"></div>
           <p id="chat-status" class="chat-status sr-only" role="status"></p>
 
           <!-- Chat Input Bar -->
@@ -358,8 +357,7 @@
           </div>
 
           <div class="foot">
-            Mr.Doc provides guidance, not a diagnosis. In emergencies, call your
-            local hospital.
+            Mr.Doc provides guidance, not a diagnosis. In an emergency, call 112 (or your local emergency number).
           </div>
         </section>
       </div>
@@ -626,6 +624,7 @@
                 <span class="settings-value-pill" id="settings-voice-pace-val">1.08×</span>
               </div>
               <input class="settings-range" id="settings-voice-pace" data-guide-id="settings-voice-pace" type="range" min="0.85" max="1.30" step="0.05" value="1.08">
+              <div class="settings-range-labels" aria-hidden="true"><span>Slow</span><span>Fast</span></div>
             </div>
 
             <div class="settings-preview-bar">
@@ -684,7 +683,7 @@
                 <span class="settings-label">Welcome intro &amp; overview</span>
                 <small class="settings-sub">Revisit the Mr.Doc welcome screen</small>
               </div>
-              <a class="btn-sm btn-sec" href="/entry/index.html">Get Started</a>
+              <a class="btn-sm btn-sec" href="/entry/index.html">Replay intro</a>
             </div>
           </section>
         </div>

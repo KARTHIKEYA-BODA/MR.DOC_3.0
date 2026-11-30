@@ -131,16 +131,24 @@
       render();
     }
 
+    function visibleModelBounds() {
+      const box = new three.Box3();
+      model.traverse((node) => {
+        if (node.isMesh && node.visible) box.expandByObject(node);
+      });
+      return box.isEmpty() ? new three.Box3().setFromObject(model) : box;
+    }
+
     function updateFitDistance() {
       if (!camera || !pivot || !three) return;
-      const bounds = new three.Box3().setFromObject(model);
+      const bounds = visibleModelBounds();
       const size = bounds.getSize(new three.Vector3());
       const halfFov = three.MathUtils.degToRad(camera.fov * 0.5);
       const verticalFit = size.y * 0.5 / Math.tan(halfFov);
       const horizontalFov = 2 * Math.atan(Math.tan(three.MathUtils.degToRad(camera.fov * 0.5)) * Math.max(camera.aspect, 0.01));
       const rotationEnvelopeWidth = Math.hypot(size.x, size.z);
       const horizontalFit = rotationEnvelopeWidth * 0.5 / Math.tan(horizontalFov * 0.5);
-      fitDistance = Math.max(verticalFit, horizontalFit) * 1.1;
+      fitDistance = Math.max(verticalFit, horizontalFit) * 1.25;
     }
 
     function reset() {
@@ -279,7 +287,7 @@
       });
       if (!visibleMeshes) throw new Error("The selected anatomy model part is unavailable.");
       model.updateMatrixWorld(true);
-      const box = new three.Box3().setFromObject(model);
+      const box = visibleModelBounds();
       modelBounds = box.clone();
       const size = box.getSize(new three.Vector3());
       const center = box.getCenter(new three.Vector3());

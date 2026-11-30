@@ -1267,11 +1267,11 @@
 
           <!-- Main Auth Form (Sign In / Register) -->
           <form id="auth-form" class="auth-form-fields" novalidate>
-            <!-- Username (ONLY shown for Create account) -->
+            <!-- Full name (ONLY shown for Create account) -->
             <div class="auth-input-group" id="auth-name-row" style="display: none !important;">
-              <label for="auth-name" class="auth-input-label">Username</label>
+              <label for="auth-name" class="auth-input-label">Full name</label>
               <div class="auth-input-wrap">
-                <input id="auth-name" type="text" autocomplete="username" placeholder="e.g. Shiva Kumar" minlength="3" maxlength="24" pattern="[A-Za-z0-9._ -]{3,24}" />
+                <input id="auth-name" type="text" autocomplete="name" placeholder="e.g. Shiva Kumar" minlength="3" maxlength="24" pattern="[A-Za-z0-9._ -]{3,24}" />
               </div>
             </div>
 
@@ -1504,7 +1504,7 @@
 
           // 2. Scrollspy Active Navbar Pill: STRICT SINGLE ACTIVE SECTION
           if (!window.isNavClickScrolling) {
-            var sections = ['Hero', 'Features', 'Capabilities', 'Security', 'FAQ'];
+            var sections = ['Hero', 'Features', 'Capabilities', 'Interactive-Capabilities', 'Security', 'FAQ'];
             var activeSectionId = 'Hero';
 
             // Check if user is scrolled to the bottom / footer region
@@ -1528,6 +1528,7 @@
                 }
               }
             }
+            if (activeSectionId === 'Interactive-Capabilities') activeSectionId = 'Capabilities';
 
             var currentActiveLink = null;
             document.querySelectorAll('.navbar .nav-link').forEach(function(link) {

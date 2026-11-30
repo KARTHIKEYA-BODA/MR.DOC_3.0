@@ -202,6 +202,7 @@
       root.querySelector('.mda-title').innerHTML = 'Mr.Doc<small>Guiding you</small>';
 
       const selfRect = root.getBoundingClientRect();
+      if (selfRect.left < 120) root.classList.add('mda-on-left');
       const targetInsideSelf = Boolean(
         targetRect &&
         targetRect.left >= selfRect.left - 8 &&

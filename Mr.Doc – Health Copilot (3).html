@@ -492,6 +492,7 @@
 
     <div id="app-status" class="app-status" hidden>
       <span id="status-text" role="status" aria-live="polite"></span
+      ><button id="status-action" class="btn-sm btn-sec status-action-btn" type="button" hidden></button
       ><button id="dismiss-status" aria-label="Dismiss message">×</button>
     </div>
 
@@ -518,9 +519,14 @@
     <div class="reminders-overlay" id="reminders-overlay" hidden>
       <section class="reminders-dialog" role="dialog" aria-modal="true" aria-labelledby="reminders-title">
         <button class="reminders-close" id="reminders-close" type="button" aria-label="Close reminders">×</button>
-        <span class="health-source-tag">Saved on this device</span>
-        <h2 id="reminders-title">Your reminders</h2>
-        <p class="reminders-intro">Medicine and appointment reminders stay saved when you refresh. Alerts run while Mr.Doc is open.</p>
+        <div class="reminders-dialog-head">
+          <div>
+            <span class="health-source-tag">Saved on this device</span>
+            <h2 id="reminders-title">Your reminders</h2>
+            <p class="reminders-intro">Medicine and appointment reminders stay saved when you refresh. Alerts run while Mr.Doc is open.</p>
+          </div>
+          <button class="btn-sm btn-pri" id="reminders-add-btn" type="button">＋ Add reminder</button>
+        </div>
         <div id="reminders-list" class="reminders-list" role="list" aria-live="polite"></div>
       </section>
     </div>

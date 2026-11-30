@@ -263,6 +263,7 @@
   $("auth-reset-request-back")?.addEventListener("click", () => setMode(false));
   $("auth-reset-complete-back")?.addEventListener("click", () => setMode(false));
   $("auth-password").addEventListener("input", updateStrength);
+  $("auth-password").addEventListener("change", updateStrength);
 
   const toggle = $("auth-password-toggle"), password = $("auth-password");
   if (toggle) {
@@ -282,7 +283,7 @@
     const remember = $("auth-remember")?.checked !== false;
     if (signup) {
       if (username.length < 3) {
-        setStatus("Username must be at least 3 characters.");
+        setStatus("Full name must be at least 3 characters.");
         $("auth-name").focus();
         return;
       }

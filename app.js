@@ -470,13 +470,30 @@
         if (!box) return;
         clearTimeout(statusTimer);
         $("#status-text").textContent = message;
+        const actionBtn = $("#status-action");
+        if (actionBtn) {
+          if (options.actionLabel && typeof options.onAction === "function") {
+            actionBtn.textContent = options.actionLabel;
+            actionBtn.hidden = false;
+            actionBtn.onclick = () => {
+              clearTimeout(statusTimer);
+              box.hidden = true;
+              actionBtn.hidden = true;
+              options.onAction();
+            };
+          } else {
+            actionBtn.hidden = true;
+            actionBtn.onclick = null;
+          }
+        }
         box.classList.toggle("error", error);
         box.classList.toggle("chat-error", Boolean(options.prominent));
         box.hidden = false;
         if (!error)
           statusTimer = setTimeout(() => {
             box.hidden = true;
-          }, 5500);
+            if (actionBtn) actionBtn.hidden = true;
+          }, options.duration || (options.actionLabel ? 8000 : 5500));
       }
       const recordPreviews = new Map();
       let S;
@@ -491,6 +508,137 @@
       const isStoredPhotoUrl = (value) =>
         typeof value === "string" &&
         (value.startsWith("data:image/") || value.startsWith("/api/files/download"));
+
+      const DISPLAY_DATE_FMT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
+      const DISPLAY_WEEKDAY_DATE_FMT = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
+      function formatDisplayDate(value, { includeWeekday = false } = {}) {
+        const text = stringValue(value).trim();
+        if (!text) return "";
+        const isoMatch = /^(\d{4})-(\d{2})-(\d{2})/.exec(text);
+        const parsed = isoMatch ? new Date(Number(isoMatch[1]), Number(isoMatch[2]) - 1, Number(isoMatch[3]), 12) : new Date(text);
+        if (Number.isNaN(parsed.getTime())) return text;
+        return (includeWeekday ? DISPLAY_WEEKDAY_DATE_FMT : DISPLAY_DATE_FMT).format(parsed);
+      }
+      function formatDisplayTime(value) {
+        const text = stringValue(value).trim();
+        const m = /^(\d{1,2}):(\d{2})$/.exec(text);
+        if (!m) return text;
+        const h = Number(m[1]), min = Number(m[2]);
+        if (h < 0 || h > 23 || min < 0 || min > 59) return text;
+        return new Date(2000, 0, 1, h, min).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).toUpperCase();
+      }
+      function formatScheduleFreq(value) {
+        const raw = stringValue(value).trim();
+        if (!raw) return "";
+        const normalized = raw.replace(/[–—]/g, "-").replace(/\s+/g, "");
+        const map = {
+          "1-0-0": "Once daily · Morning",
+          "0-1-0": "Once daily · Afternoon",
+          "0-0-1": "Once daily · Night",
+          "1-0-1": "Twice daily · Morning & Night",
+          "1-1-0": "Twice daily · Morning & Afternoon",
+          "0-1-1": "Twice daily · Afternoon & Night",
+          "1-1-1": "Three times daily",
+          "od": "Once daily",
+          "bd": "Twice daily",
+          "bid": "Twice daily",
+          "tds": "Three times daily",
+          "tid": "Three times daily",
+          "qid": "Four times daily",
+          "hs": "Once daily · Bedtime",
+          "sos": "As needed (SOS)",
+        };
+        return map[normalized.toLowerCase()] || raw;
+      }
+      const CONDITION_INFO = {
+        htn: { label: "Hypertension", full: "Hypertension (high blood pressure)" },
+        hypertension: { label: "Hypertension", full: "Hypertension (high blood pressure)" },
+        t2dm: { label: "Type 2 Diabetes", full: "Type 2 Diabetes Mellitus" },
+        "type 2 diabetes": { label: "Type 2 Diabetes", full: "Type 2 Diabetes Mellitus" },
+        "type ii diabetes": { label: "Type 2 Diabetes", full: "Type 2 Diabetes Mellitus" },
+        dm: { label: "Diabetes", full: "Diabetes Mellitus" },
+        af: { label: "AF", full: "Atrial Fibrillation (irregular heart rhythm)" },
+        afib: { label: "AF", full: "Atrial Fibrillation (irregular heart rhythm)" },
+        "ckd-4": { label: "CKD-4", full: "Chronic Kidney Disease · Stage 4" },
+        "ckd 4": { label: "CKD-4", full: "Chronic Kidney Disease · Stage 4" },
+        "ckd stage 4": { label: "CKD-4", full: "Chronic Kidney Disease · Stage 4" },
+        gerd: { label: "GERD", full: "Gastroesophageal Reflux Disease (acid reflux)" },
+        cad: { label: "CAD", full: "Coronary Artery Disease" },
+        copd: { label: "COPD", full: "Chronic Obstructive Pulmonary Disease" },
+        uti: { label: "UTI", full: "Urinary Tract Infection" },
+        hypothyroidism: { label: "Hypothyroidism", full: "Underactive thyroid gland" },
+      };
+      function canonicalConditionName(raw) {
+        const clean = stringValue(raw).trim();
+        if (!clean) return "";
+        return CONDITION_INFO[clean.toLowerCase()]?.label || clean;
+      }
+      function conditionFullName(raw) {
+        const clean = stringValue(raw).trim();
+        if (!clean) return "";
+        return CONDITION_INFO[clean.toLowerCase()]?.full || "";
+      }
+      function dedupeConditions(list) {
+        const seen = new Set();
+        const out = [];
+        for (const item of Array.isArray(list) ? list : []) {
+          const canon = canonicalConditionName(item);
+          const key = canon.toLowerCase();
+          if (canon && !seen.has(key)) { seen.add(key); out.push(canon); }
+        }
+        return out;
+      }
+      function isMedicineLowConfidence(med) {
+        if (!med || typeof med !== "object") return false;
+        if (med.needsReview) return true;
+        if (Number.isFinite(med.ocrConfidence) && med.ocrConfidence < 80) return true;
+        return med.userVerified === false && Boolean(stringValue(med.name).trim());
+      }
+      function recordDuplicateSignature(record) {
+        if (!record || typeof record !== "object") return "";
+        const facility = stringValue(record.facility).trim().toLowerCase();
+        const date = stringValue(record.date).trim().toLowerCase();
+        const diags = dedupeConditions(record.diagnoses).map((d) => d.toLowerCase()).sort().join("|");
+        const meds = [...new Set((Array.isArray(record.medicines) ? record.medicines : []).map((m) => stringValue(m?.name).trim().toLowerCase()).filter(Boolean))].sort().join("|");
+        const title = stringValue(record.title || record.recordType).trim().toLowerCase();
+        if (!date && !facility && !diags && !meds) return "";
+        return `${facility}::${date}::${diags || title}::${meds}`;
+      }
+      function findDuplicateRecord(candidate, list = []) {
+        if (!candidate || isDemo(candidate)) return null;
+        const sig = recordDuplicateSignature(candidate);
+        const fileName = stringValue(candidate.fileName).trim().toLowerCase();
+        const date = stringValue(candidate.date).trim().toLowerCase();
+        for (const existing of Array.isArray(list) ? list : []) {
+          if (!existing || isDemo(existing) || existing.id === candidate.id) continue;
+          if (sig && recordDuplicateSignature(existing) === sig) return existing;
+          if (fileName && date && stringValue(existing.fileName).trim().toLowerCase() === fileName && stringValue(existing.date).trim().toLowerCase() === date) return existing;
+        }
+        return null;
+      }
+      function confirmAction({ title = "Confirm action", message = "", confirmLabel = "Remove", cancelLabel = "Cancel" } = {}) {
+        return new Promise((resolve) => {
+          document.getElementById("action-confirm-overlay")?.remove();
+          const overlay = document.createElement("div");
+          overlay.id = "action-confirm-overlay";
+          overlay.className = "signout-confirm-overlay action-confirm-overlay";
+          overlay.innerHTML = `<div class="signout-confirm-card" role="dialog" aria-modal="true" aria-labelledby="action-confirm-title"><h3 id="action-confirm-title">${esc(title)}</h3>${message ? `<p>${esc(message)}</p>` : ""}<div class="signout-confirm-actions"><button type="button" class="signout-cancel-btn">${esc(cancelLabel)}</button><button type="button" class="signout-proceed-btn">${esc(confirmLabel)}</button></div></div>`;
+          const cleanup = (accepted) => {
+            document.removeEventListener("keydown", onKey);
+            overlay.remove();
+            resolve(accepted);
+          };
+          const onKey = (event) => {
+            if (event.key === "Escape") { event.preventDefault(); cleanup(false); }
+          };
+          overlay.querySelector(".signout-cancel-btn").onclick = () => cleanup(false);
+          overlay.querySelector(".signout-proceed-btn").onclick = () => cleanup(true);
+          overlay.addEventListener("click", (event) => { if (event.target === overlay) cleanup(false); });
+          document.addEventListener("keydown", onKey);
+          document.body.appendChild(overlay);
+          overlay.querySelector(".signout-cancel-btn").focus();
+        });
+      }
 
       function hydrateWorkspaceState(raw) {
         const next = objectValue(raw);
@@ -930,7 +1078,7 @@
           (record.title || record.recordType);
         box.append(title);
 
-        const metaText = [record.facility, record.doctorName, record.date]
+        const metaText = [record.facility, record.doctorName, formatDisplayDate(record.date)]
           .filter(Boolean)
           .join(" • ");
         if (metaText) {
@@ -976,7 +1124,7 @@
         if (record.diagnoses?.length) {
           const diagnoses = document.createElement("p");
           diagnoses.className = "chat-rec-diagnoses";
-          diagnoses.textContent = "Document mentions: " + record.diagnoses.slice(0, 2).join(" · ");
+          diagnoses.textContent = "Document mentions: " + dedupeConditions(record.diagnoses).slice(0, 3).join(" · ");
           box.append(diagnoses);
         } else if (record.injuryDescription) {
           const injury = document.createElement("p");
@@ -1884,8 +2032,9 @@
           s.className = "chat-select";
           s.type = "button";
           s.setAttribute("aria-current", c.id === S.active ? "true" : "false");
-          // Keep an untouched history entry distinct from the New Chat action.
-          s.textContent = c.title === "New chat" ? "Untitled chat" : c.title;
+          const firstUserText = (c.msgs || []).find((m) => m.role === "user" && m.text)?.text?.trim();
+          const autoTitle = firstUserText ? `${firstUserText.slice(0, 40)}${firstUserText.length > 40 ? "…" : ""}` : "New chat";
+          s.textContent = !c.title || c.title === "New chat" ? autoTitle : c.title;
           s.style.cursor = "pointer";
           s.onclick = () => {
             if (S.active !== c.id) {
@@ -1903,19 +2052,36 @@
           x.className = "x";
           x.type = "button";
           x.textContent = "✕";
-          x.setAttribute("aria-label", "Delete chat: " + c.title);
+          x.setAttribute("aria-label", "Delete chat: " + s.textContent);
           x.onclick = (e) => {
             e.stopPropagation();
-            if (S.active === c.id) {
+            const deletedChat = c;
+            const deletedIndex = S.chats.findIndex((z) => z.id === c.id);
+            const wasActive = S.active === c.id;
+            if (wasActive) {
               cancelPendingChat();
               stopSpeech();
               resetAssistantTransientUi();
             }
             S.chats = S.chats.filter((z) => z.id !== c.id);
-            if (S.active === c.id) S.active = S.chats[0] ? S.chats[0].id : null;
+            if (wasActive) S.active = S.chats[0] ? S.chats[0].id : null;
             save();
             renderDrawerChats();
             renderChat();
+            notify("Chat deleted.", false, {
+              actionLabel: "Undo",
+              duration: 7000,
+              onAction: () => {
+                if (S.chats.some((z) => z.id === deletedChat.id)) return;
+                const insertAt = deletedIndex >= 0 && deletedIndex <= S.chats.length ? deletedIndex : 0;
+                S.chats.splice(insertAt, 0, deletedChat);
+                if (wasActive || !S.active) S.active = deletedChat.id;
+                save();
+                renderDrawerChats();
+                renderChat();
+                notify("Chat restored.");
+              },
+            });
           };
           b.append(s, x);
           el.appendChild(b);
@@ -1982,10 +2148,10 @@
           questions.push("When should I schedule my next follow-up?");
         }
 
-        if (facility) prep.push(`Arrive 10–15 minutes early at ${facility}${dateStr ? ` on ${dateStr}` : ""} for check-in.`);
+        if (facility) prep.push(`Arrive 10–15 minutes early at ${facility}${dateStr ? ` on ${formatDisplayDate(dateStr, { includeWeekday: true })}` : ""} for check-in.`);
         prep.push("Carry your latest prescriptions, previous lab reports, and a list of all medicines you currently take.");
 
-        const contextParts = [dateStr, timeStr, facility, specialty !== "your doctor" ? specialty : ""].filter(Boolean);
+        const contextParts = [dateStr ? formatDisplayDate(dateStr, { includeWeekday: true }) : "", timeStr ? formatDisplayTime(timeStr) : "", facility, specialty !== "your doctor" ? specialty : ""].filter(Boolean);
         return { context: contextParts.join(" · ") || "Saved appointment", questions, prep };
       }
 
@@ -2006,7 +2172,7 @@
               <label>Appointment reminder<select name="reminderMinutes"><option value="0">No reminder</option><option value="60">1 hour before</option><option value="120">2 hours before</option></select><small>Alerts run while Mr.Doc is open.</small></label>
               <button class="btn-sm btn-pri" id="btn-save-appointment" data-guide-id="btn-save-appointment" type="submit">Save appointment</button>
             </form>
-            <section class="feature-card"><h2>Next visits</h2><div class="appointment-list">${upcoming.length ? upcoming.map((item, idx) => `<article class="appointment-item${item.id === lastSavedAppointmentId ? " appointment-item-saved" : ""}" data-appointment-id="${esc(item.id)}" tabindex="-1">${item.id === lastSavedAppointmentId ? '<strong class="appointment-saved-label">Saved to your planner</strong>' : ""}${item.emailStatus === "confirmed" ? `<strong class="appointment-saved-label">Confirmed by clinic</strong>` : item.emailStatus === "sent" ? `<strong class="appointment-saved-label">Request emailed (${esc(item.clinicEmail || "")})</strong>` : ""}<time>${esc(item.date || "Date not added")}${item.time ? ` · ${esc(item.time)}` : ""}</time><h3>${esc(item.clinician || "Appointment")}</h3><p>${esc(item.facility || "Location not added")}</p><div><b>Visit reason:</b> ${esc(item.tests || "Not provided")}</div>${item.confirmationNote ? `<div><b>Clinic reply:</b> ${esc(item.confirmationNote)}</div>` : ""}<div><b>Reminder:</b> ${item.reminderMinutes ? `${item.reminderMinutes / 60} hour${item.reminderMinutes === 120 ? "s" : ""} before · while Mr.Doc is open` : "None"}</div><div class="appointment-item-actions"><button class="btn-sm btn-pri" type="button" data-visit-guide="${esc(item.id)}"${idx === 0 ? ' data-guide-id="btn-visit-questions"' : ""}>Generate guide</button><button class="btn-sm btn-sec" type="button" data-delete-appointment="${esc(item.id)}">Remove</button></div></article>`).join("") : `<p class="feature-empty">No upcoming appointments saved yet. Add one on the left to generate a tailored visit guide.</p>`}</div></section>
+            <section class="feature-card"><h2>Next visits</h2><div class="appointment-list">${upcoming.length ? upcoming.map((item, idx) => `<article class="appointment-item${item.id === lastSavedAppointmentId ? " appointment-item-saved" : ""}" data-appointment-id="${esc(item.id)}" tabindex="-1">${item.id === lastSavedAppointmentId ? '<strong class="appointment-saved-label">Saved to your planner</strong>' : ""}${item.emailStatus === "confirmed" ? `<strong class="appointment-saved-label">Confirmed by clinic</strong>` : item.emailStatus === "sent" ? `<strong class="appointment-saved-label">Request emailed (${esc(item.clinicEmail || "")})</strong>` : ""}<time>${esc(item.date ? formatDisplayDate(item.date, { includeWeekday: true }) : "Date not added")}${item.time ? ` · ${esc(formatDisplayTime(item.time))}` : ""}</time><h3>${esc(item.clinician || "Appointment")}</h3><p>${esc(item.facility || "Location not added")}</p><div><b>Visit reason:</b> ${esc(item.tests || "Not provided")}</div>${item.confirmationNote ? `<div><b>Clinic reply:</b> ${esc(item.confirmationNote)}</div>` : ""}<div><b>Reminder:</b> ${item.reminderMinutes ? `${item.reminderMinutes / 60} hour${item.reminderMinutes === 120 ? "s" : ""} before · while Mr.Doc is open` : "None"}</div><div class="appointment-item-actions"><button class="btn-sm btn-pri" type="button" data-visit-guide="${esc(item.id)}"${idx === 0 ? ' data-guide-id="btn-visit-questions"' : ""}>Generate guide</button><button class="btn-sm btn-sec" type="button" data-delete-appointment="${esc(item.id)}">Remove</button></div></article>`).join("") : `<p class="feature-empty">No upcoming appointments saved yet. Add one on the left to generate a tailored visit guide.</p>`}</div></section>
           </section>`;
         el.querySelector("#btn-check-clinic-replies")?.addEventListener("click", async () => {
           const count = await checkAppointmentEmailReplies(true);
@@ -2236,8 +2402,8 @@
         const customMembers = supportedMembers.filter((item) => item.relation === "custom").map((item) => ({ ...item }));
         const selfLabel = S.familyRole === "custom" ? S.familyCustomName || "Your profile" : familyRelations.find(([value]) => value === S.familyRole)?.[1] || "Your profile";
         el.innerHTML = `<header class="feature-page-head"><div><span class="body-check-eyebrow">FAMILY HEALTH · STEP 2 OF 2</span><h1>Your family</h1><p>Choose who to add, then edit each profile below. Changes are saved on this device.</p></div></header>
-          <section class="family-section family-self-profile"><div class="family-section-heading"><h2>Who are you?</h2><button class="btn-sm btn-sec" id="change-family-self" type="button">Change profile</button></div><div class="family-self-row"><span class="family-avatar">${S.familySelfPhoto ? `<img src="${esc(S.familySelfPhoto)}" alt="">` : (familyRelations.find(([value]) => value === S.familyRole)?.[2] || "👤")}</span><div class="family-self-fields"><b>${esc(selfLabel)}</b><div class="family-member-edit-grid"><label>Your name<input id="family-self-name" value="${esc(S.familySelfName || (S.familyRole === "custom" ? S.familyCustomName : ""))}" maxlength="60" placeholder="Enter your name"></label><label>Age<input id="family-self-age" type="number" min="0" max="120" value="${esc(S.familySelfAge || "")}" placeholder="Age"></label><label class="family-photo-upload">Upload or change photo<input id="family-self-photo" type="file" accept="image/*"></label></div></div></div></section>
-          <section class="family-section family-setup-step" id="family-selection-step"><h2>Choose your family members</h2><div class="family-profile-grid">${familyRelations.filter(([value]) => value !== S.familyRole).map(([value,label,icon]) => `<button class="family-role-card family-pick-card ${selectedRelations.has(value) ? "selected" : ""}" type="button" data-family-pick="${value}" aria-pressed="${selectedRelations.has(value)}"><span>${icon}</span><b>${selectedRelations.has(value) ? "Added " : "Add "}${label}</b>${selectedRelations.has(value) ? "<small>Selected</small>" : ""}</button>`).join("")}${S.familyRole !== "custom" ? `<button class="family-role-card family-pick-card family-custom-card ${customMembers.length ? "selected" : ""}" type="button" id="toggle-custom-family" aria-expanded="false"><span>＋</span><b>${customMembers.length ? "Edit your own member" : "Add your own member"}</b></button>` : ""}</div>
+          <section class="family-section family-self-profile"><div class="family-section-heading"><h2>Who are you?</h2><button class="btn-sm btn-sec" id="change-family-self" type="button">Change profile</button></div><div class="family-self-row"><span class="family-avatar">${S.familySelfPhoto ? `<img src="${esc(S.familySelfPhoto)}" alt="">` : (familyRelations.find(([value]) => value === S.familyRole)?.[2] || "👤")}</span><div class="family-self-fields"><b>${esc(selfLabel)}</b><div class="family-member-edit-grid"><label>Your name<input id="family-self-name" value="${esc(S.familySelfName || (S.familyRole === "custom" ? S.familyCustomName : ""))}" maxlength="60" placeholder="Enter your name"></label><label>Age<input id="family-self-age" type="number" min="0" max="120" value="${esc(S.familySelfAge || "")}" placeholder="Age"></label><div class="family-photo-upload"><span class="family-photo-label">Photo (optional)</span><label class="btn-sm btn-sec family-photo-btn">Upload photo<input id="family-self-photo" type="file" accept="image/*" hidden></label></div></div></div></div></section>
+          <section class="family-section family-setup-step" id="family-selection-step"><h2>Choose your family members</h2><div class="family-profile-grid">${familyRelations.filter(([value]) => value !== S.familyRole).map(([value,label,icon]) => `<button class="family-role-card family-pick-card ${selectedRelations.has(value) ? "selected" : ""}" type="button" data-family-pick="${value}" aria-pressed="${selectedRelations.has(value)}"><span>${icon}</span><b>${selectedRelations.has(value) ? `${label} added` : `Add ${label.toLowerCase()}`}</b>${selectedRelations.has(value) ? "<small>Selected</small>" : ""}</button>`).join("")}${S.familyRole !== "custom" ? `<button class="family-role-card family-pick-card family-custom-card ${customMembers.length ? "selected" : ""}" type="button" id="toggle-custom-family" aria-expanded="false"><span>＋</span><b>${customMembers.length ? "Edit your own member" : "Add your own member"}</b></button>` : ""}</div>
           <form class="family-custom-form" id="family-custom-form" hidden><label>Member name<input name="name" required maxlength="60" placeholder="Enter their name"></label><label>Age<input name="age" type="number" min="0" max="120" placeholder="Age"></label><button class="btn-sm btn-sec" type="submit">Add member</button></form>
           <div class="family-added-list" id="family-added-list" aria-live="polite"></div>
           <button class="btn-sm btn-pri family-confirm" id="confirm-family-selection" type="button">Save family</button></section>`;
@@ -2246,7 +2412,7 @@
         const allDrafts = () => [...selectedRelations].map((relation) => {
           let member = memberDrafts.get(relation);
           if (!member) {
-            member = { id: crypto.randomUUID(), relation, name: familyRelations.find(([value]) => value === relation)?.[1] || relation, age: "", photo: "", records: [] };
+            member = { id: crypto.randomUUID(), relation, name: "", age: "", photo: "", records: [] };
             memberDrafts.set(relation, member);
           }
           return member;
@@ -2254,8 +2420,9 @@
         const renderDrafts = () => {
           details.innerHTML = allDrafts().map((member) => {
             const relation = familyRelations.find(([value]) => value === member.relation);
+            const relationWord = (relation?.[1] || "family member").toLowerCase();
             const avatar = member.photo ? `<img src="${esc(member.photo)}" alt="">` : (relation?.[2] || "👤");
-            return `<article class="family-added-item family-edit-item" data-family-draft="${esc(member.relation)}"><span class="family-avatar">${avatar}</span><div class="family-member-edit"><b data-family-live-name>${esc(member.name || relation?.[1] || "Family member")}</b><small>${esc(relation?.[1] || "Your own member")}</small><div class="family-member-edit-grid"><label>Full name<input data-family-name value="${esc(member.name || "")}" maxlength="60" placeholder="Enter their name"></label><label>Age<input data-family-age type="number" min="0" max="120" value="${esc(member.age || "")}" placeholder="Age"></label><label class="family-photo-upload">Upload or change photo<input data-family-photo type="file" accept="image/*"></label></div></div><div class="family-member-actions"><button class="btn-sm btn-sec" type="button" data-rename-family>Rename</button><button class="btn-sm btn-sec" type="button" data-remove-family="${esc(member.relation)}">Remove</button></div></article>`;
+            return `<article class="family-added-item family-edit-item" data-family-draft="${esc(member.relation)}"><span class="family-avatar">${avatar}</span><div class="family-member-edit"><b data-family-live-name>${esc(member.name || relation?.[1] || "Family member")}</b><small>${esc(relation?.[1] || "Your own member")}</small><div class="family-member-edit-grid"><label>Full name<input data-family-name value="${esc(member.name || "")}" maxlength="60" placeholder="Enter ${esc(relationWord)}'s name"></label><label>Age<input data-family-age type="number" min="0" max="120" value="${esc(member.age || "")}" placeholder="Age"></label><div class="family-photo-upload"><span class="family-photo-label">Photo (optional)</span><label class="btn-sm btn-sec family-photo-btn">Upload photo<input data-family-photo type="file" accept="image/*" hidden></label></div></div></div><div class="family-member-actions"><button class="btn-sm btn-sec" type="button" data-rename-family>Rename</button><button class="btn-sm btn-sec" type="button" data-remove-family="${esc(member.relation)}">Remove</button></div></article>`;
           }).join("") || `<p class="family-empty">Select a family member above to add their profile details here.</p>`;
           details.querySelectorAll(".family-edit-item").forEach((row) => {
             const relation = row.dataset.familyDraft;
@@ -2286,7 +2453,7 @@
             });
             row.querySelector("[data-remove-family]").addEventListener("click", () => {
               if (relation === "custom") customMembers.splice(0, customMembers.length);
-              else { selectedRelations.delete(relation); memberDrafts.set(relation, member); const card = el.querySelector(`[data-family-pick="${relation}"]`); if (card) { card.classList.remove("selected"); card.setAttribute("aria-pressed", "false"); card.querySelector("b").textContent = `Add ${familyRelations.find(([value]) => value === relation)?.[1]}`; card.querySelector("small")?.remove(); } }
+              else { selectedRelations.delete(relation); memberDrafts.set(relation, member); const card = el.querySelector(`[data-family-pick="${relation}"]`); if (card) { card.classList.remove("selected"); card.setAttribute("aria-pressed", "false"); const relLabel = familyRelations.find(([value]) => value === relation)?.[1] || "member"; card.querySelector("b").textContent = `Add ${relLabel.toLowerCase()}`; card.querySelector("small")?.remove(); } }
               if (relation === "custom") { const customCard = el.querySelector("#toggle-custom-family"); customCard?.classList.remove("selected"); if (customCard) customCard.querySelector("b").textContent = "Add your own member"; }
               renderDrafts();
             });
@@ -2298,7 +2465,7 @@
           if (selectedRelations.has(relation)) selectedRelations.delete(relation); else selectedRelations.add(relation);
           button.classList.toggle("selected", selectedRelations.has(relation)); button.setAttribute("aria-pressed", String(selectedRelations.has(relation)));
           const relationLabel = familyRelations.find(([value]) => value === relation)?.[1] || "member";
-          button.querySelector("b").textContent = `${selectedRelations.has(relation) ? "Added " : "Add "}${relationLabel}`;
+          button.querySelector("b").textContent = selectedRelations.has(relation) ? `${relationLabel} added` : `Add ${relationLabel.toLowerCase()}`;
           button.querySelector("small")?.remove();
           if (selectedRelations.has(relation)) button.insertAdjacentHTML("beforeend", "<small>Selected</small>");
           renderDrafts();
@@ -2371,7 +2538,7 @@
         el.innerHTML = `<header class="feature-page-head family-records-head"><div><span class="body-check-eyebrow">SEPARATE FAMILY PROFILES</span><h1>Family health records</h1><p>Each person’s reports stay with their profile and remain separate from your medical records.</p></div><button class="btn-sm btn-sec" type="button" id="edit-family-profiles">Edit family</button></header>
           <section class="family-section family-records-members"><h2>Choose a family member</h2><div class="family-record-member-list">${members.map((item) => { const itemRelation = familyRelations.find(([value]) => value === item.relation); const itemAvatar = item.photo ? `<img src="${esc(item.photo)}" alt="">` : (itemRelation?.[2] || "👤"); return `<button type="button" class="family-record-member${item.id === member.id ? " selected" : ""}" data-family-record-member="${esc(item.id)}" aria-pressed="${item.id === member.id}"><span class="family-avatar">${itemAvatar}</span><span><b>${esc(item.name || itemRelation?.[1] || "Family member")}</b><small>${esc(itemRelation?.[1] || "Family member")} · ${(item.records || []).length} ${(item.records || []).length === 1 ? "report" : "reports"}</small></span></button>`; }).join("")}</div></section>
           <section class="family-section family-records-panel"><div class="family-records-panel-head"><div class="family-records-person"><span class="family-avatar">${avatar}</span><div><h2>${esc(member.name || relationLabel)}</h2><p>${esc(relationLabel)}${member.age ? ` · Age ${esc(member.age)}` : ""}</p></div></div><label class="btn-sm btn-pri family-report-upload" for="family-report-file">＋ Add health report</label><input id="family-report-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden></div>
-          <div class="family-health-record-list">${records.length ? records.map((record) => `<article class="family-health-record"><div class="family-health-record-meta"><span>${esc(record.recordType || "Medical report")}</span><time>${esc(record.date || "Date not shown")}</time></div><h3>${esc(record.title || record.recordType || "Health report")}</h3>${record.facility ? `<p class="family-record-source">${esc(record.facility)}${record.doctorName ? ` · ${esc(record.doctorName)}` : ""}</p>` : ""}${record.summary ? `<p>${esc(record.summary)}</p>` : ""}${record.diagnoses?.length ? `<p><b>Conditions written in report:</b> ${esc(record.diagnoses.join(" · "))}</p>` : ""}${record.bodySite ? `<p><b>Body area:</b> ${esc(record.bodySite)}</p>` : ""}${record.injuryDescription ? `<p><b>Injury:</b> ${esc(record.injuryDescription)}</p>` : ""}${record.labTests?.length ? `<details><summary>Recorded lab results (${record.labTests.length})</summary><ul>${record.labTests.map((test) => `<li><b>${esc(test.test || "Test")}:</b> ${esc([test.value, test.unit].filter(Boolean).join(" "))}${test.status ? ` · ${esc(test.status)}` : ""}</li>`).join("")}</ul></details>` : ""}${record.medicines?.length ? `<details><summary>Medicines listed (${record.medicines.length})</summary><ul>${record.medicines.map((medicine) => `<li><b>${esc(medicine.name || "Medicine")}</b>${medicine.dosage ? ` · ${esc(medicine.dosage)}` : ""}${medicine.frequency ? ` · ${esc(medicine.frequency)}` : ""}</li>`).join("")}</ul></details>` : ""}${record.verbatimTranscription ? `<details><summary>View extracted report text</summary><pre>${esc(record.verbatimTranscription)}</pre></details>` : ""}${record.selfCareTips?.length ? `<details><summary>Care suggestions from this report</summary><ul>${record.selfCareTips.map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul></details>` : ""}${record.fileUrl ? `<p><a class="btn-sm btn-sec" href="${esc(record.fileUrl)}&download=1" download="${esc(record.fileName || "family-record")}">Download original file</a></p>` : ""}<small>Report details are extracted from the uploaded document. Confirm medical instructions with the member’s clinician.</small></article>`).join("") : `<div class="family-health-record-empty"><b>No reports for ${esc(member.name || relationLabel)} yet</b><p>Add a prescription, lab report, or other health document to keep it with this member.</p></div>`}</div></section>`;
+          <div class="family-health-record-list">${records.length ? records.map((record) => `<article class="family-health-record"><div class="family-health-record-meta"><span>${esc(record.recordType || "Medical report")}</span><time>${esc(record.date ? formatDisplayDate(record.date) : "Date not shown")}</time></div><h3>${esc(record.title || record.recordType || "Health report")}</h3>${record.facility ? `<p class="family-record-source">${esc(record.facility)}${record.doctorName ? ` · ${esc(record.doctorName)}` : ""}</p>` : ""}${record.summary ? `<p>${esc(record.summary)}</p>` : ""}${record.diagnoses?.length ? `<p><b>Conditions written in report:</b> ${esc(dedupeConditions(record.diagnoses).join(" · "))}</p>` : ""}${record.bodySite ? `<p><b>Body area:</b> ${esc(record.bodySite)}</p>` : ""}${record.injuryDescription ? `<p><b>Injury:</b> ${esc(record.injuryDescription)}</p>` : ""}${record.labTests?.length ? `<details><summary>Recorded lab results (${record.labTests.length})</summary><ul>${record.labTests.map((test) => `<li><b>${esc(test.test || "Test")}:</b> ${esc([test.value, test.unit].filter(Boolean).join(" "))}${test.status ? ` · ${esc(test.status)}` : ""}</li>`).join("")}</ul></details>` : ""}${record.medicines?.length ? `<details><summary>Medicines listed (${record.medicines.length})</summary><ul>${record.medicines.map((medicine) => `<li><b>${esc(medicine.name || "Medicine")}</b>${medicine.dosage ? ` · ${esc(medicine.dosage)}` : ""}${medicine.frequency ? ` · ${esc(formatScheduleFreq(medicine.frequency))}` : ""}</li>`).join("")}</ul></details>` : ""}${record.verbatimTranscription ? `<details><summary>View extracted report text</summary><pre>${esc(record.verbatimTranscription)}</pre></details>` : ""}${record.selfCareTips?.length ? `<details><summary>Care suggestions from this report</summary><ul>${[...new Set(record.selfCareTips)].map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul></details>` : ""}${record.fileUrl ? `<p><a class="btn-sm btn-sec" href="${esc(record.fileUrl)}&download=1" download="${esc(record.fileName || "family-record")}">Download original file</a></p>` : ""}<small>Report details are extracted from the uploaded document. Confirm medical instructions with the member’s clinician.</small></article>`).join("") : `<div class="family-health-record-empty"><b>No reports for ${esc(member.name || relationLabel)} yet</b><p>Add a prescription, lab report, or other health document to keep it with this member.</p></div>`}</div></section>`;
         el.querySelector("#edit-family-profiles").onclick = () => switchPage("family");
         el.querySelectorAll("[data-family-record-member]").forEach((button) => button.addEventListener("click", () => {
           S.familySelectedMemberId = button.dataset.familyRecordMember;
@@ -2401,31 +2568,31 @@
         const trackingRecords = personalRecords().filter((r) => r.injuryDescription || r.diagnoses.length || r.bodySite);
         const itemCards = trackingRecords.map((recordItem) => {
           const progress = S.healthItems.find((item) => item.recordId === recordItem.id);
-          const label = recordItem.injuryDescription || recordItem.diagnoses.join(" · ");
-          const map = anatomyImage(recordItem);
+          const label = recordItem.injuryDescription || dedupeConditions(recordItem.diagnoses).join(" · ");
+          const map = hasDocumentedBodySite(recordItem) ? anatomyImage(recordItem) : "";
           const severity = recordItem.documentedSeverity;
           const started = recordItem.injuryStartDate;
           const days = started ? daysSince(started) : null;
           const isInjury = Boolean(recordItem.injuryDescription);
           return `<article class="health-item-card ${progress?.healed ? "is-healed" : ""}">
             ${map ? `<div class="health-item-visual">${map}${severity ? `<span class="severity-pill severity-${severity}">${severity === "serious" ? "Serious" : severity === "medium" ? "Medium" : "Low"} · stated in record</span>` : ""}</div>` : ""}
-            <div class="health-item-copy"><span class="health-source-tag">From uploaded record · ${esc(recordItem.date || "date not shown")}</span><h3>${esc(label || "Health concern")}</h3>${recordItem.bodySite ? `<p><b>Area:</b> ${esc(recordItem.bodySite)}</p>` : ""}${recordItem.cause ? `<p><b>Cause stated:</b> ${esc(recordItem.cause)}</p>` : ""}${severity ? `<p><b>Severity stated:</b> ${esc(severity)}</p>` : ""}<p><b>Started:</b> ${started ? `${esc(started)}${days === null ? "" : ` · ${days} day${days === 1 ? "" : "s"} tracked`}` : "Not stated in this upload"}</p>${isInjury ? `<div class="healing-status">${progress?.healed ? "Marked healed by you" : "In progress · based on your update"}</div><button class="btn-sm ${progress?.healed ? "btn-sec" : "btn-pri"}" type="button" data-healed="${esc(recordItem.id)}">${progress?.healed ? "Mark in progress" : "Mark as healed"}</button>` : ""}<button class="btn-sm btn-sec" type="button" data-record-open="${esc(recordItem.id)}">View full result</button></div>
+            <div class="health-item-copy"><span class="health-source-tag">From uploaded record · ${esc(recordItem.date ? formatDisplayDate(recordItem.date) : "date not shown")}</span><h3>${esc(label || "Health concern")}</h3>${recordItem.bodySite ? `<p><b>Area:</b> ${esc(recordItem.bodySite)}</p>` : ""}${recordItem.cause ? `<p><b>Cause stated:</b> ${esc(recordItem.cause)}</p>` : ""}${severity ? `<p><b>Severity stated:</b> ${esc(severity)}</p>` : ""}<p><b>Started:</b> ${started ? `${esc(formatDisplayDate(started))}${days === null ? "" : ` · ${days} day${days === 1 ? "" : "s"} tracked`}` : "Not stated in this upload"}</p>${isInjury ? `<div class="healing-status">${progress?.healed ? "Marked healed by you" : "In progress · based on your update"}</div><button class="btn-sm ${progress?.healed ? "btn-sec" : "btn-pri"}" type="button" data-healed="${esc(recordItem.id)}">${progress?.healed ? "Mark in progress" : "Mark as healed"}</button>` : ""}<button class="btn-sm btn-sec" type="button" data-record-open="${esc(recordItem.id)}">View full result</button></div>
           </article>`;
         }).join("");
         const visitRecords = personalRecords()
           .slice()
           .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
         const visitRecordRows = visitRecords.slice(0, 8).map((r) =>
-          `<li><b>${esc(r.date || "Date not shown")}</b> · ${esc(r.recordType || "Medical record")}: ${esc(r.title || "Untitled record")}${r.facility ? ` · ${esc(r.facility)}` : ""}${r.diagnoses?.length ? `<br><span>Conditions written in record: ${esc(r.diagnoses.join(", "))}</span>` : ""}</li>`,
+          `<li><b>${esc(r.date ? formatDisplayDate(r.date) : "Date not shown")}</b> · ${esc(r.recordType || "Medical record")}: ${esc(r.title || "Untitled record")}${r.facility ? ` · ${esc(r.facility)}` : ""}${r.diagnoses?.length ? `<br><span>Conditions written in record: ${esc(dedupeConditions(r.diagnoses).join(", "))}</span>` : ""}</li>`,
         ).join("");
         const visitLabs = visitRecords.flatMap((r) =>
           (r.labTests || []).filter((t) => !t.needsReview).map((t) => ({ record: r, test: t })),
         ).slice(0, 16).map(({ record: r, test: t }) =>
-          `<li><b>${esc(t.test || "Test")}</b>: ${esc([t.value, t.unit].filter(Boolean).join(" ") || "Value not available")}${t.status && t.status !== "UNKNOWN" ? ` · ${esc(t.status)} as recorded` : ""}<br><span>${esc(r.date || "Date not shown")} · ${esc(r.title || r.recordType || "Uploaded record")}${t.referenceRange ? ` · Reference range as printed: ${esc(t.referenceRange)}` : ""}</span></li>`,
+          `<li><b>${esc(t.test || "Test")}</b>: ${esc([t.value, t.unit].filter(Boolean).join(" ") || "Value not available")}${t.status && t.status !== "UNKNOWN" ? ` · ${esc(t.status)} as recorded` : ""}<br><span>${esc(r.date ? formatDisplayDate(r.date) : "Date not shown")} · ${esc(r.title || r.recordType || "Uploaded record")}${t.referenceRange ? ` · Reference range as printed: ${esc(t.referenceRange)}` : ""}</span></li>`,
         ).join("");
         const visitSummaryHtml = `<section class="doctor-visit-summary" id="doctor-visit-summary" aria-labelledby="doctor-visit-summary-title">
           <div class="doctor-visit-summary-toolbar"><div><h2 id="doctor-visit-summary-title">Doctor visit summary</h2><p>Prepared from your uploaded records. Check it before sharing.</p></div><button class="btn-sm btn-pri" type="button" id="print-visit-summary" ${visitRecords.length ? "" : "disabled"}>Print summary</button></div>
-          <div class="doctor-visit-summary-sheet"><header><h2>Health record summary</h2><p>Generated ${new Date().toLocaleDateString()}</p></header>
+          <div class="doctor-visit-summary-sheet"><header><h2>Health record summary</h2><p>Generated ${esc(formatDisplayDate(localToday))}</p></header>
             ${S.profile?.name ? `<p><b>Profile name:</b> ${esc(S.profile.name)}</p>` : ""}
             ${S.profile?.abhaNumber ? `<p><b>ABHA number (saved locally, unverified):</b> ${esc(S.profile.abhaNumber)}</p>` : ""}
             <h3>Recent uploaded records</h3>${visitRecordRows ? `<ul>${visitRecordRows}</ul>` : `<p>No uploaded records yet.</p>`}
@@ -2434,7 +2601,7 @@
           </div>
         </section>`;
         el.innerHTML = `<header class="health-details-header"><h1 class="page-title">Health details &amp; progress</h1><p class="page-desc">A place to understand what your records say and keep your own progress notes. Document findings are shown separately from details you add.</p></header>
-          ${record ? `<section class="health-record-summary"><div><span class="health-source-tag">From your selected record · ${esc(record.date || "date not shown")}</span><h2>${esc(record.title || record.recordType)}</h2><p>${esc(record.summary || "No plain-language summary was extracted.")}</p>${record.diagnoses?.length ? `<p><b>Condition or diagnosis written in record:</b> ${esc(record.diagnoses.join(" · "))}</p>` : `<p><b>No diagnosis was clearly extracted.</b> This app will not guess the condition from an unclear document.</p>`}${record.bodySite ? `<p><b>Body area stated in the document:</b> ${esc(record.bodySite)}</p>` : ""}${record.injuryDescription ? `<p><b>Symptom or area described in the document:</b> ${esc(record.injuryDescription)}</p>` : ""}${record.cause ? `<p><b>Cause stated in the document:</b> ${esc(record.cause)}</p>` : ""}${record.abnormalExplanation ? `<details><summary>What the report says about results</summary><p>${esc(record.abnormalExplanation)}</p><small>Lab reference ranges can vary and results need your clinician’s context.</small></details>` : ""}<button class="btn-sm btn-pri" type="button" id="ask-record-guidance">Help me understand this</button></div><button class="btn-sm btn-sec" type="button" id="details-view-record">View original record</button></section>` : `<section class="health-record-summary"><div><h2>Choose a report for its details</h2><p>Upload or open a medical record to see the extracted information here.</p></div><button class="btn-sm btn-pri" type="button" id="details-go-records">Open records</button></section>`}
+          ${record ? `<section class="health-record-summary"><div><span class="health-source-tag">From your selected record · ${esc(record.date ? formatDisplayDate(record.date) : "date not shown")}</span><h2>${esc(record.title || record.recordType)}</h2><p>${esc(record.summary || "No plain-language summary was extracted.")}</p>${record.diagnoses?.length ? `<p><b>Condition or diagnosis written in record:</b> ${esc(dedupeConditions(record.diagnoses).join(" · "))}</p>` : `<p><b>No diagnosis was clearly extracted.</b> This app will not guess the condition from an unclear document.</p>`}${record.bodySite ? `<p><b>Body area stated in the document:</b> ${esc(record.bodySite)}</p>` : ""}${record.injuryDescription ? `<p><b>Symptom or area described in the document:</b> ${esc(record.injuryDescription)}</p>` : ""}${record.cause ? `<p><b>Cause stated in the document:</b> ${esc(record.cause)}</p>` : ""}${record.abnormalExplanation ? `<details><summary>What the report says about results</summary><p>${esc(record.abnormalExplanation)}</p><small>Lab reference ranges can vary and results need your clinician’s context.</small></details>` : ""}<button class="btn-sm btn-pri" type="button" id="ask-record-guidance">Help me understand this</button></div><button class="btn-sm btn-sec" type="button" id="details-view-record">View original record</button></section>` : `<section class="health-record-summary"><div><h2>Choose a report for its details</h2><p>Upload or open a medical record to see the extracted information here.</p></div><button class="btn-sm btn-pri" type="button" id="details-go-records">Open records</button></section>`}
           <section class="health-tracker-section"><div class="health-section-head"><div><h2>Conditions &amp; findings from your uploads</h2><p>This tracker uses details explicitly stated in your records. Missing dates, areas, and severity stay blank rather than being guessed or requested again.</p></div></div>
             <div class="health-items-list">${itemCards || `<p class="empty-health-tracker">No conditions or body-area details found in your uploaded records yet.</p>`}</div>
           </section>
@@ -2533,19 +2700,41 @@
           site: `${record.bodySite || ""} ${record.injuryDescription || ""}`.trim(),
           y: bodyLocation(record).y,
         }));
-        const cards = records.map((record) => `<article class="body-finding-card">
-          ${anatomyImage(record)}
-          <div><span class="health-source-tag">${esc(tr("recordSource"))} · ${esc(record.date || "—")}</span><h3>${esc(record.injuryDescription || record.diagnoses?.join(" · ") || record.title || "Health record")}</h3><p>${esc(record.bodySite || tr("locationUnknown"))}</p><button class="btn-sm btn-sec" data-body-record="${esc(record.id)}" type="button">${esc(tr("openRecord"))}</button></div>
-        </article>`).join("");
+        const labelMatcher = [
+          ["head", "Head", "label-left part-head", /head|face|neck/i],
+          ["shoulder", "Shoulder", "label-left part-shoulder", /shoulder/i],
+          ["chest", "Chest", "label-right part-chest", /chest|heart|lung|thorax/i],
+          ["arm", "Arm", "label-left part-arm", /\barm|elbow|forearm/i],
+          ["hand", "Hand", "label-left part-hand", /hand|finger|wrist/i],
+          ["abdomen", "Abdomen", "label-right part-abdomen", /abdomen|stomach|belly|liver|kidney|waist/i],
+          ["hip", "Hip", "label-left part-hip", /hip|groin|pelvis/i],
+          ["thigh", "Thigh", "label-right part-thigh", /thigh/i],
+          ["knee", "Knee", "label-left part-knee", /knee/i],
+          ["leg", "Lower leg", "label-right part-leg", /\bleg|calf|shin|ankle/i],
+          ["foot", "Foot", "label-left part-foot", /foot|feet|heel|toe|sole|plantar/i],
+        ];
+        const recordedBodyLabels = labelMatcher.filter(([, , , rx]) =>
+          locatedRecords.some((r) => rx.test(`${r.bodySite || ""} ${r.injuryDescription || ""}`)),
+        );
+        const neutralConditionVisual = `<div class="body-neutral-visual" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg><span>${esc(tr("wholeBody"))}</span></div>`;
+        const cards = records.map((record) => {
+          const located = hasDocumentedBodySite(record);
+          const heading = record.injuryDescription || dedupeConditions(record.diagnoses).join(" · ") || record.title || "Health record";
+          return `<article class="body-finding-card">
+          ${located ? anatomyImage(record) : neutralConditionVisual}
+          <div><span class="health-source-tag">${esc(tr("recordSource"))} · ${esc(record.date ? formatDisplayDate(record.date) : "—")}</span><h3>${esc(heading)}</h3><p>${esc(record.bodySite || tr("locationUnknown"))}</p><button class="btn-sm btn-sec" data-body-record="${esc(record.id)}" type="button">${esc(tr("openRecord"))}</button></div>
+        </article>`;
+        }).join("");
+        const systemicList = dedupeConditions(records.filter((record) => !hasDocumentedBodySite(record)).flatMap((record) => record.diagnoses || []));
         el.innerHTML = `<header class="body-check-header"><div><span class="body-check-eyebrow">${esc(tr("myHealth"))}</span><h1>${esc(tr("bodyTitle"))}</h1><p>${esc(tr("bodyIntro"))}</p></div><button class="btn-sm btn-sec" type="button" data-go-health="me">← ${esc(tr("myHealth"))}</button></header>
           <section class="full-body-overview" aria-labelledby="full-body-overview-title">
             <div class="body-viewer-toolbar"><div><h2 id="full-body-overview-title">3D body</h2><p id="anatomy-view-hint">Drag to rotate · scroll or pinch to zoom</p></div><div class="anatomy-controls"><div class="anatomy-view-switch" role="group" aria-label="Choose anatomy view"><button type="button" class="on" data-anatomy-view="body" aria-pressed="true">3D</button><button type="button" data-anatomy-view="bones" aria-pressed="false">Bones</button></div><button type="button" class="anatomy-reset" data-body-reset aria-label="${esc(tr("resetView"))}" title="${esc(tr("resetView"))}">↺</button></div></div>
             <div class="full-body-viewport" id="full-body-viewport"><div class="body3d-stage" id="body3d-stage">
-              <div class="body3d-layer" id="body3d-layer"><canvas id="body3d-canvas" tabindex="0" aria-label="Interactive 3D body. Drag to rotate; scroll or pinch to zoom."></canvas><div class="body-part-labels"><svg class="body-label-connectors"><g fill="none" stroke="currentColor" stroke-width="1.5">${["head","shoulder","chest","arm","hand","abdomen","hip","thigh","knee","leg","foot"].map((name) => `<line data-anatomy-line="${name}" />`).join("")}</g></svg><span data-anatomy-label="head" class="label-left part-head">Head</span><span data-anatomy-label="shoulder" class="label-left part-shoulder">Shoulder</span><span data-anatomy-label="chest" class="label-right part-chest">Chest</span><span data-anatomy-label="arm" class="label-left part-arm">Arm</span><span data-anatomy-label="hand" class="label-left part-hand">Hand</span><span data-anatomy-label="abdomen" class="label-right part-abdomen">Abdomen</span><span data-anatomy-label="hip" class="label-left part-hip">Hip</span><span data-anatomy-label="thigh" class="label-right part-thigh">Thigh</span><span data-anatomy-label="knee" class="label-left part-knee">Knee</span><span data-anatomy-label="leg" class="label-right part-leg">Lower leg</span><span data-anatomy-label="foot" class="label-left part-foot">Foot</span></div><p class="body3d-status" id="body3d-status" role="status" aria-live="polite">Loading 3D anatomy…</p></div>
+              <div class="body3d-layer" id="body3d-layer"><canvas id="body3d-canvas" tabindex="0" aria-label="Interactive 3D body. Drag to rotate; scroll or pinch to zoom."></canvas>${recordedBodyLabels.length ? `<div class="body-part-labels"><svg class="body-label-connectors"><g fill="none" stroke="currentColor" stroke-width="1.5">${recordedBodyLabels.map(([name]) => `<line data-anatomy-line="${name}" />`).join("")}</g></svg>${recordedBodyLabels.map(([name, text, cls]) => `<span data-anatomy-label="${name}" class="${cls}">${text}</span>`).join("")}</div>` : ""}<p class="body3d-status" id="body3d-status" role="status" aria-live="polite">Loading 3D anatomy…</p></div>
               <div class="body3d-layer" id="bones3d-layer" hidden><canvas id="bones3d-canvas" tabindex="0" aria-label="Interactive labeled bones model. Drag to rotate; scroll or pinch to zoom."></canvas><div class="body-part-labels"><svg class="body-label-connectors"><g fill="none" stroke="currentColor" stroke-width="1.5">${["skull","clavicle","chest-bones","spine","humerus","forearm","hand-bones","pelvis","femur","patella","tibia","foot-bones"].map((name) => `<line data-anatomy-line="${name}" />`).join("")}</g></svg><span data-anatomy-label="skull" class="label-left bone-skull">Skull</span><span data-anatomy-label="clavicle" class="label-left bone-clavicle">Clavicle &amp; scapula</span><span data-anatomy-label="chest-bones" class="label-right bone-chest">Sternum &amp; ribs</span><span data-anatomy-label="spine" class="label-right bone-spine">Vertebrae</span><span data-anatomy-label="humerus" class="label-left bone-humerus">Humerus</span><span data-anatomy-label="forearm" class="label-left bone-forearm">Radius &amp; ulna</span><span data-anatomy-label="hand-bones" class="label-left bone-hand">Carpals · metacarpals · phalanges</span><span data-anatomy-label="pelvis" class="label-left bone-pelvis">Pelvis</span><span data-anatomy-label="femur" class="label-right bone-femur">Femur</span><span data-anatomy-label="patella" class="label-left bone-patella">Patella</span><span data-anatomy-label="tibia" class="label-right bone-tibia">Tibia &amp; fibula</span><span data-anatomy-label="foot-bones" class="label-left bone-foot">Tarsals · metatarsals · phalanges</span></div><p class="body3d-status" id="bones3d-status" role="status" aria-live="polite">Loading bones…</p></div>
             </div>${hasMarkers ? `<div class="body-marker-key">${locatedRecords.map((record, index) => `<button type="button" data-body-record="${esc(record.id)}"><span>${index + 1}</span>${esc(record.bodySite || record.injuryDescription)}</button>`).join("")}</div>` : ""}<p class="bone-model-note">Anatomy and bone names are illustrative. They do not identify an injury or diagnosis.</p></div>
           </section>
-            ${records.some((record) => !hasDocumentedBodySite(record)) ? `<p class="systemic-condition-note"><span></span>${esc(tr("wholeBody"))}: ${esc(records.filter((record) => !hasDocumentedBodySite(record)).flatMap((record) => record.diagnoses || []).join(" · ") || tr("locationUnknown"))}</p>` : ""}
+            ${records.some((record) => !hasDocumentedBodySite(record)) ? `<p class="systemic-condition-note"><span></span>${esc(tr("wholeBody"))}: ${esc(systemicList.join(" · ") || tr("locationUnknown"))}</p>` : ""}
           </section>
           <section class="body-findings"><h2>Conditions &amp; findings</h2>${cards || `<p class="body-empty">${esc(tr("noBody"))}</p>`}</section>`;
         window.MrDocAnatomy?.mount({
@@ -2763,37 +2952,68 @@
         const list = $("#reminders-list");
         const appointments = S.appointments.filter(item => item.reminderMinutes && item.date && item.time);
         if (!S.reminders.length && !appointments.length) {
-          list.innerHTML = '<div class="reminder-center-empty">No reminders yet. Add one from a reviewed prescription or a report suggestion.</div>';
+          list.innerHTML = '<div class="reminder-center-empty">No reminders yet. Add one from a reviewed prescription or tap "+ Add reminder" above.</div>';
           return;
         }
-        list.innerHTML = S.reminders.map((reminder, index) => {
+        const trashSvg = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>`;
+        const groupedMap = new Map();
+        S.reminders.forEach((reminder, index) => {
           const record = workspaceRecord(reminder.recordId);
           const medicine = record?.medicines?.[reminder.medicineIndex];
           const isCare = reminder.type === "care";
           const name = isCare ? "Care suggestion" : medicine?.name || "Medicine from saved prescription";
-          const schedule = reminder.scheduledAt
-            ? `One time · ${new Date(reminder.scheduledAt).toLocaleString([], { dateStyle: "medium", timeStyle: "short" })}`
-            : `${Array.isArray(reminder.days) && reminder.days.length ? `Weekly · ${reminder.days.map((day) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][day]).join(", ")}` : "Daily"} · ${new Date(`2000-01-01T${reminder.time || "00:00"}:00`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit", hour12: true })}${reminder.startDate ? ` · from ${reminder.startDate}` : ""}${reminder.endDate ? ` to ${reminder.endDate}` : ""}`;
-          const status = reminderStatus(reminder);
-          return `<article class="reminder-center-item" role="listitem"><div><b>${esc(name)}</b>${isCare ? `<small>${esc(reminder.message)}</small>` : ""}<small>${esc(schedule)}</small><small class="reminder-center-status status-${status.toLowerCase().replace(/\s+/g, "-")}">${esc(status)}</small></div><div class="reminder-center-actions">${status === "Not taken" && !isCare ? `<button class="btn-sm btn-pri" type="button" data-mark-reminder-taken="${esc(reminder.id)}">Mark taken</button>` : ""}<button class="btn-sm btn-sec" type="button" data-remove-saved-reminder="${index}" aria-label="Remove reminder for ${esc(name)}">Remove</button></div></article>`;
+          const groupKey = isCare
+            ? `care::${reminder.recordId}::${reminder.message || index}`
+            : `med::${reminder.recordId}::${String(reminder.medicineIndex)}::${name.toLowerCase()}`;
+          if (!groupedMap.has(groupKey)) groupedMap.set(groupKey, { isCare, name, items: [] });
+          groupedMap.get(groupKey).items.push({ reminder, index });
+        });
+        list.innerHTML = [...groupedMap.values()].map((group) => {
+          const times = group.items.map(({ reminder }) =>
+            reminder.scheduledAt
+              ? `${formatDisplayDate(reminder.scheduledAt)} ${new Date(reminder.scheduledAt).toLocaleTimeString("en-IN", { hour: "numeric", minute: "2-digit", hour12: true }).toUpperCase()}`
+              : formatDisplayTime(reminder.time || "00:00"),
+          );
+          const first = group.items[0].reminder;
+          const repeatText = first.scheduledAt
+            ? "One time"
+            : Array.isArray(first.days) && first.days.length
+              ? `Weekly · ${first.days.map((day) => ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"][day]).join(", ")}`
+              : "Daily";
+          const dateSpan = `${first.startDate ? `from ${formatDisplayDate(first.startDate)}` : ""}${first.endDate ? ` to ${formatDisplayDate(first.endDate)}` : ""}`.trim();
+          const statuses = group.items.map(({ reminder }) => reminderStatus(reminder));
+          const notTakenItem = group.items.find(({ reminder }) => reminderStatus(reminder) === "Not taken" && !group.isCare);
+          const groupStatus = notTakenItem ? "Not taken" : statuses.includes("Upcoming") ? "Upcoming" : statuses[0] || "Upcoming";
+          const indicesAttr = group.items.map(({ index }) => index).join(",");
+          const headingLine = group.isCare ? group.name : `${group.name} · ${[...new Set(times)].join(", ")}`;
+          return `<article class="reminder-center-item" role="listitem"><div><b>${esc(headingLine)}</b>${group.isCare ? `<small>${esc(first.message)}</small>` : ""}<small>${esc([repeatText, dateSpan].filter(Boolean).join(" · "))}</small><small class="reminder-center-status status-${groupStatus.toLowerCase().replace(/\s+/g, "-")}">${esc(groupStatus)}</small></div><div class="reminder-center-actions">${notTakenItem ? `<button class="btn-sm btn-pri" type="button" data-mark-reminder-taken="${esc(notTakenItem.reminder.id)}">Mark taken</button>` : ""}<button class="btn-sm btn-sec reminder-trash-btn" type="button" data-remove-reminder-group="${esc(indicesAttr)}" data-reminder-name="${esc(group.name)}" aria-label="Remove reminder for ${esc(group.name)}" title="Remove reminder">${trashSvg}</button></div></article>`;
         }).join("");
         list.insertAdjacentHTML("beforeend", appointments.map(item => {
           const at = new Date(`${item.date}T${item.time}:00`), alertAt = new Date(at.getTime() - item.reminderMinutes * 60000);
           const status = item.reminderFiredAt ? "Alert shown" : at.getTime() <= Date.now() ? "Appointment time passed" : "Upcoming";
-          return `<article class="reminder-center-item" role="listitem"><div><b>Appointment${item.facility ? ` · ${esc(item.facility)}` : ""}</b><small>Alert: ${esc(alertAt.toLocaleString([], {dateStyle:"medium", timeStyle:"short"}))}</small><small>${esc(status)} · while Mr.Doc is open</small></div><button class="btn-sm btn-sec" type="button" data-remove-appointment-reminder="${esc(item.id)}">Remove reminder</button></article>`;
+          const alertTimeStr = `${String(alertAt.getHours()).padStart(2, "0")}:${String(alertAt.getMinutes()).padStart(2, "0")}`;
+          const alertLabel = `${formatDisplayDate(alertAt.toISOString().slice(0, 10))} · ${formatDisplayTime(alertTimeStr)}`;
+          const apptLabel = `Appointment${item.facility ? ` · ${item.facility}` : ""}`;
+          return `<article class="reminder-center-item" role="listitem"><div><b>${esc(apptLabel)}</b><small>Alert: ${esc(alertLabel)}</small><small>${esc(status)} · while Mr.Doc is open</small></div><button class="btn-sm btn-sec reminder-trash-btn" type="button" data-remove-appointment-reminder="${esc(item.id)}" data-reminder-name="${esc(apptLabel)}" aria-label="Remove reminder for ${esc(apptLabel)}" title="Remove reminder">${trashSvg}</button></article>`;
         }).join(""));
-        list.querySelectorAll("[data-remove-appointment-reminder]").forEach(button => button.addEventListener("click", () => {
+        list.querySelectorAll("[data-remove-appointment-reminder]").forEach(button => button.addEventListener("click", async () => {
           const item = S.appointments.find(a => a.id === button.dataset.removeAppointmentReminder);
-          if (!item) return; item.reminderMinutes = 0; save(); renderReminderCenter();
+          if (!item) return;
+          if (!await confirmAction({ title: "Remove appointment reminder?", message: `Remove the alert for ${button.dataset.reminderName || "this appointment"}?`, confirmLabel: "Remove" })) return;
+          item.reminderMinutes = 0; save(); renderReminderCenter();
           if (activePage === "appointments") renderAppointmentsPage();
+          notify("Appointment reminder removed.");
         }));
-        list.querySelectorAll("[data-remove-saved-reminder]").forEach((button) => button.addEventListener("click", () => {
-          const index = Number(button.dataset.removeSavedReminder);
-          if (!Number.isInteger(index) || index < 0 || index >= S.reminders.length) return;
-          S.reminders.splice(index, 1);
+        list.querySelectorAll("[data-remove-reminder-group]").forEach((button) => button.addEventListener("click", async () => {
+          const name = button.dataset.reminderName || "this reminder";
+          if (!await confirmAction({ title: "Remove reminder?", message: `Remove all saved reminder times for ${name}?`, confirmLabel: "Remove" })) return;
+          const indices = String(button.dataset.removeReminderGroup || "").split(",").map(Number).filter(Number.isInteger).sort((a, b) => b - a);
+          indices.forEach((index) => { if (index >= 0 && index < S.reminders.length) S.reminders.splice(index, 1); });
           save();
           renderReminderCenter();
           renderHealthDetailsPage();
+          if (activePage === "me") renderProfilePage();
+          notify(`Reminder removed for ${name}.`);
         }));
         list.querySelectorAll("[data-mark-reminder-taken]").forEach((button) => button.addEventListener("click", () => markReminderTaken(button.dataset.markReminderTaken)));
       }
@@ -2802,7 +3022,7 @@
         for (const item of S.appointments) {
           if (!window.MrDocVoiceTasks?.reminderDue(item, now)) continue;
           item.reminderFiredAt = new Date().toISOString(); save();
-          const message = `Your appointment${item.facility ? ` at ${item.facility}` : ""} is at ${item.time} on ${item.date}.`;
+          const message = `Your appointment${item.facility ? ` at ${item.facility}` : ""} is at ${formatDisplayTime(item.time)} on ${formatDisplayDate(item.date, { includeWeekday: true })}.`;
           notify(message);
           queueReminderPopup({type:"appointment", id:item.id, recordId:""}, message, null);
           if ("Notification" in window && Notification.permission === "granted") new Notification("Mr.Doc · Appointment reminder", {body:message, tag:`appointment-${item.id}`});
@@ -2830,7 +3050,7 @@
             if (match.time) appt.time = match.time;
             if (match.note) appt.confirmationNote = match.note;
             appt.reminderMinutes = appt.reminderMinutes || 60;
-            const summary = `Appointment confirmed${appt.facility ? ` at ${appt.facility}` : ""}${appt.date ? ` on ${appt.date}` : ""}${appt.time ? ` at ${appt.time}` : ""}!`;
+            const summary = `Appointment confirmed${appt.facility ? ` at ${appt.facility}` : ""}${appt.date ? ` on ${formatDisplayDate(appt.date, { includeWeekday: true })}` : ""}${appt.time ? ` at ${formatDisplayTime(appt.time)}` : ""}!`;
             notify(summary);
             if ("Notification" in window && Notification.permission === "granted") {
               new Notification("Mr.Doc · Appointment Confirmed!", { body: summary + (match.note ? `\n${match.note}` : ""), tag: `appt-confirmed-${appt.id}` });
@@ -2917,11 +3137,11 @@
         const translatedTips = Array.isArray(t.selfCareTips) ? t.selfCareTips : [];
         const recordTips = Array.isArray(curR?.selfCareTips) ? curR.selfCareTips : [];
         const savedTips = translatedTips.length ? translatedTips : recordTips;
-        const tips = selected && !isDemo(selected) ? (savedTips.length && !isUnavailable(selected) ? savedTips : fallbackReportSuggestions(curR || selected)) : [];
-        const questions =
-          (curR && (t.doctorQuestions || curR.doctorQuestions)) || [];
+        const tips = selected && !isDemo(selected) ? [...new Set(savedTips.length && !isUnavailable(selected) ? savedTips : fallbackReportSuggestions(curR || selected))] : [];
+        const questions = [...new Set((curR && (t.doctorQuestions || curR.doctorQuestions)) || [])];
         const isOcrRecord =
           !!selected && String(selected.id).startsWith("REC-OCR-");
+        const hasDuplicatePeer = selected ? Boolean(findDuplicateRecord(selected, personalRecords())) : false;
         const sourceLanguageNames = { en: "English", hi: "Hindi", te: "Telugu", ta: "Tamil", other: "Other" };
         const detectedSourceLanguages = (curR?.sourceLanguages || [])
           .map((language) => sourceLanguageNames[language])
@@ -2938,12 +3158,12 @@
         const recordInjuryOverview = selected && (curR.injuryDescription || curR.diagnoses?.length || curR.bodySite) ? `
           <section class="record-injury-overview" aria-label="Injury or condition details from this record">
             ${hasDocumentedBodySite(curR) ? `<div class="record-injury-visual">${anatomyImage(curR)}</div>` : ""}
-            <div class="record-injury-copy"><span class="health-source-tag">From uploaded record · ${esc(curR.date || "date not shown")}</span>
-              <h3>${esc(curR.injuryDescription || curR.diagnoses?.join(" · ") || curR.bodySite || "Health concern")}</h3>
+            <div class="record-injury-copy"><span class="health-source-tag">From uploaded record · ${esc(curR.date ? formatDisplayDate(curR.date) : "date not shown")}</span>
+              <h3>${esc(curR.injuryDescription || dedupeConditions(curR.diagnoses).join(" · ") || curR.bodySite || "Health concern")}</h3>
               ${curR.bodySite ? `<p><b>Area:</b> ${esc(curR.bodySite)}</p>` : ""}
               ${curR.cause ? `<p><b>Cause stated:</b> ${esc(curR.cause)}</p>` : ""}
               ${curR.documentedSeverity ? `<p><b>Severity stated:</b> ${esc(curR.documentedSeverity)}</p>` : ""}
-              <p><b>Started:</b> ${injuryStarted ? `${esc(injuryStarted)}${injuryDaysTracked === null ? "" : ` · ${injuryDaysTracked} day${injuryDaysTracked === 1 ? "" : "s"} tracked`}` : "Not stated in this upload"}</p>
+              <p><b>Started:</b> ${injuryStarted ? `${esc(formatDisplayDate(injuryStarted))}${injuryDaysTracked === null ? "" : ` · ${injuryDaysTracked} day${injuryDaysTracked === 1 ? "" : "s"} tracked`}` : "Not stated in this upload"}</p>
               ${curR.injuryDescription ? `<div class="healing-status">${recordProgress?.healed ? "Marked healed by you" : "In progress · based on your update"}</div><button class="btn-sm ${recordProgress?.healed ? "btn-sec" : "btn-pri"}" type="button" data-record-healed="${esc(selected.id)}">${recordProgress?.healed ? "Mark in progress" : "Mark as healed"}</button>` : ""}
             </div>
           </section>` : "";
@@ -2954,20 +3174,23 @@
         // Simplified abnormal watch items per user instruction
         let abnormalItems = [];
         if (curR && curR.labTests && curR.labTests.length) {
-          abnormalItems = curR.labTests
-            .filter(
-              (ts) =>
-                !ts.needsReview && (
-                ts.status === "HIGH" ||
-                ts.status === "LOW" ||
-                ts.status === "CRITICAL"),
-            )
-            .map((ts) =>
-              ts.test
-                .replace(/\s*\([^)]*\)/g, "")
-                .replace(/['"]/g, "")
-                .trim(),
-            );
+          abnormalItems = [...new Set(
+            curR.labTests
+              .filter(
+                (ts) =>
+                  !ts.needsReview && (
+                  ts.status === "HIGH" ||
+                  ts.status === "LOW" ||
+                  ts.status === "CRITICAL"),
+              )
+              .map((ts) =>
+                ts.test
+                  .replace(/\s*\([^)]*\)/g, "")
+                  .replace(/['"]/g, "")
+                  .trim(),
+              )
+              .filter(Boolean),
+          )];
         }
 
         el.innerHTML = `
@@ -3051,7 +3274,7 @@
                       : `Model estimate ${confidence}%`;
                   return `
                   <article class="medicine-review-row" data-med-review="${index}">
-                    <div class="medicine-review-row-head"><b>${esc(m.name && m.name.toLowerCase() !== "illegible" ? m.name : `Medicine ${index + 1}`)}</b><span class="confidence-badge ${confidenceClass}">${confidenceLabel}</span></div>
+                    <div class="medicine-review-row-head"><b>${esc(m.name && m.name.toLowerCase() !== "illegible" ? m.name : `Medicine ${index + 1}`)}</b>${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}<span class="confidence-badge ${confidenceClass}">${confidenceLabel}</span></div>
                     <div class="medicine-review-fields">
                       <label>Medicine name<input data-med-field="name" value="${m.name || ""}" autocomplete="off"></label>
                       <label>Strength / dose<input data-med-field="strength" value="${m.strength || m.dosage || ""}" autocomplete="off"></label>
@@ -3081,9 +3304,9 @@
         ${needsDocumentReview ? `<button class="btn-sm btn-sec" type="button" id="review-flagged-record">Review flagged details</button>` : ""}
         <div class="rec-head">
           <div>
-            <span class="rec-tag">${curR.recordType}</span>
+            <span class="rec-tag">${curR.recordType}</span>${hasDuplicatePeer ? ` <span class="dup-pill">Possible duplicate</span>` : ""}
             <div class="rec-title">${curR.title || curR.recordType}</div>
-            <div class="rec-meta">${curR.facility || ""} • ${curR.doctorName || ""} • ${curR.date || ""}</div>
+            <div class="rec-meta">${[curR.facility, curR.doctorName, curR.date ? formatDisplayDate(curR.date) : ""].filter(Boolean).join(" • ")}</div>
           </div>
           <div class="record-actions">${selected && !isDemo(selected) && (/prescription/i.test(curR.recordType || "") || curR.medicines?.length) ? `<button class="btn-sm btn-pri" id="open-uploaded-prescription-view" type="button">Guided view</button>` : ""}<button class="btn-listen-summary" id="btn-listen-summary" type="button" title="Listen to summary" aria-label="Listen to summary"><span class="mic-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="listen-label">Listen Summary</span></button>${storedFileUrl ? `<a class="btn-sm btn-sec" href="${esc(storedFileUrl)}&download=1" download="${esc(selected.fileName || "medical-record")}">Download original</a>` : ""}<button class="btn-sm btn-sec" id="print-record" data-guide-id="btn-download-record">Print / PDF</button></div>
         </div>
@@ -3125,8 +3348,8 @@
                     const existingReminders = reviewedForReminder ? S.reminders.filter((reminder) => reminder.recordId === selected.id && reminder.medicineIndex === medicineIndex) : [];
                     return `
                 <div class="med-pill">
-                  <b>${m.name || "Medicine text unclear"}</b>${m.strength || m.dosage ? ` (${m.strength || m.dosage})` : ""}<br>
-                  <small style="color:var(--mut)"><b>Schedule:</b> ${m.frequency || "Not clear in image"}${m.timing ? ` • ${m.timing}` : ""} ${m.duration ? `• ${m.duration}` : ""}<br>${m.instructions ? `<b>Advice:</b> ${m.instructions}` : ""}</small>
+                  <div class="mh-med-title"><b>${m.name || "Medicine text unclear"}</b>${m.strength || m.dosage ? `<span>(${m.strength || m.dosage})</span>` : ""}${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}</div>
+                  <small style="color:var(--mut)"><b>Schedule:</b> ${[formatScheduleFreq(m.frequency) || "Not clear in image", m.timing, m.duration].filter(Boolean).join(" · ")}${m.instructions ? `<br><b>Advice:</b> ${m.instructions}` : ""}</small>
                   ${m.sourceText ? `<div class="ocr-source-line"><b>As written:</b> ${m.sourceText}</div>` : ""}
                   ${m.needsReview ? '<small class="ocr-field-review">Please verify this entry from the original.</small>' : ""}
                   ${reviewedForReminder ? `<div class="medicine-reminder-actions"><button class="btn-sm btn-sec" type="button" data-open-med-reminder="${esc(selected.id)}:${medicineIndex}">${existingReminders.length ? "Add or change reminder" : "＋ Add reminder"}</button>${existingReminders.length ? `<span>${existingReminders.length} reminder${existingReminders.length === 1 ? "" : "s"} saved</span>` : ""}</div>` : `<small class="reminder-caveat">Review and confirm medicine details before adding a reminder.</small>`}
@@ -3377,7 +3600,7 @@
           );
           button.textContent =
             (record.title || record.recordType) +
-            (record.date ? " · " + record.date : "");
+            (record.date ? " · " + formatDisplayDate(record.date) : "");
           button.onclick = () => {
             stopSpeech();
             S.curRecord = record.id;
@@ -3392,31 +3615,10 @@
       // 2. FULL PAGE: HEALTH TIMELINE (Ultra-clean clinical dashboard interface)
       function formatTimelineDate(dateStr) {
         if (!dateStr) return { dayMonth: "Recent", year: "" };
-        try {
-          const parts = dateStr.split("-");
-          if (parts.length === 3) {
-            const year = parts[0];
-            const monthNames = [
-              "Jan",
-              "Feb",
-              "Mar",
-              "Apr",
-              "May",
-              "Jun",
-              "Jul",
-              "Aug",
-              "Sep",
-              "Oct",
-              "Nov",
-              "Dec",
-            ];
-            const monthIdx = parseInt(parts[1], 10) - 1;
-            const day = parts[2];
-            const month = monthNames[monthIdx] || parts[1];
-            return { dayMonth: `${day} ${month}`, year };
-          }
-        } catch (e) {}
-        return { dayMonth: dateStr, year: "" };
+        const formatted = formatDisplayDate(dateStr);
+        const match = /^(.+?)\s+(\d{4})$/.exec(formatted);
+        if (match) return { dayMonth: match[1], year: match[2] };
+        return { dayMonth: formatted || dateStr, year: "" };
       }
 
       function comparableLabNumber(value) {
@@ -3497,7 +3699,7 @@
             <header><div><h3>${esc(group.label)}</h3><span>Recorded unit: ${esc(group.unit)}</span></div><svg class="lab-trend-sparkline" viewBox="0 0 100 34" role="img" aria-label="Trend for ${esc(group.label)}; exact results are listed below"><path class="lab-sparkline-fill" d="${areaPath}"></path><polyline class="lab-sparkline-line" points="${linePoints}"></polyline>${dots}</svg></header>
             <div class="lab-trend-table-wrap"><table class="lab-trend-table">
               <thead><tr><th>Date</th><th>Recorded result</th><th>Report</th><th>Recorded flag</th></tr></thead>
-              <tbody>${group.points.map((point) => `<tr><td>${esc(point.date)}</td><td><b>${esc(point.value)} ${esc(group.unit)}</b></td><td>${esc(point.title)}</td><td>${point.status === "UNKNOWN" ? "Not stated" : esc(point.status)}</td></tr>`).join("")}</tbody>
+              <tbody>${group.points.map((point) => `<tr><td>${esc(formatDisplayDate(point.date))}</td><td><b>${esc(point.value)} ${esc(group.unit)}</b></td><td>${esc(point.title)}</td><td>${point.status === "UNKNOWN" ? "Not stated" : esc(point.status)}</td></tr>`).join("")}</tbody>
             </table></div>
           </article>
         `;
@@ -3608,7 +3810,7 @@
                     ? `
                   <div class="clinical-card-body">
                     <span class="clinical-label">Diagnoses:</span>
-                    <span class="clinical-value">${r.diagnoses.join(", ")}</span>
+                    <span class="clinical-value">${dedupeConditions(r.diagnoses).join(", ")}</span>
                   </div>
                 `
                     : ""
@@ -3694,42 +3896,83 @@
           ["notes", "Personal Health Notes"],
         ];
 
-        // Aggregated Meds & Diagnoses from Records
-        const allMeds = [];
-        const allDiags = [];
-        htmlData(personalRecords()).forEach((r) => {
-          if (r.medicinesConfirmed || isDemo(r))
-            (r.medicines || [])
-              .filter(
-                (m) =>
-                  isDemo(r) ||
-                  (m.userVerified &&
-                    m.name &&
-                    m.name.toLowerCase() !== "illegible"),
-              )
-              .forEach((m) => {
-                if (!allMeds.some((x) => x.name === m.name)) allMeds.push(m);
+        // Pre-escaped personal records sorted newest first
+        const recs = [...htmlData(personalRecords())].sort((x, y) =>
+          String(y.date || "").localeCompare(String(x.date || "")),
+        );
+        const medRecords = recs.filter((r) => (r.medicinesConfirmed || isDemo(r)) && (r.medicines || []).length);
+        const latestRxDate = medRecords[0]?.date || "";
+        const medEntries = [];
+        const distinctMedNames = new Set();
+        const rawDiags = [];
+        const todayIso = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
+        recs.forEach((r) => {
+          const seenInRecord = new Set();
+          if (r.medicinesConfirmed || isDemo(r)) {
+            (r.medicines || []).forEach((m, medicineIndex) => {
+              if (!isDemo(r) && (!m.userVerified || !m.name || m.name.toLowerCase() === "illegible")) return;
+              const medKey = `${stringValue(m.name).trim().toLowerCase()}::${stringValue(m.strength || m.dosage).trim().toLowerCase()}`;
+              if (!m.name || seenInRecord.has(medKey)) return;
+              seenInRecord.add(medKey);
+              distinctMedNames.add(stringValue(m.name).trim().toLowerCase());
+              const hasReminder = S.reminders.some((rem) => rem.recordId === r.id && rem.medicineIndex === medicineIndex);
+              let activeWithinDuration = false;
+              const durMatch = /\b(\d+)\s*(day|week|month)/i.exec(stringValue(m.duration));
+              if (durMatch && r.date && /^\d{4}-\d{2}-\d{2}/.test(r.date)) {
+                const mult = /^week/i.test(durMatch[2]) ? 7 : /^month/i.test(durMatch[2]) ? 30 : 1;
+                const endMs = new Date(`${r.date.slice(0, 10)}T12:00:00`).getTime() + Number(durMatch[1]) * mult * 86400000;
+                activeWithinDuration = Number.isFinite(endMs) && endMs >= new Date(`${todayIso}T12:00:00`).getTime();
+              }
+              const isCurrent = hasReminder || activeWithinDuration || (r.date && latestRxDate && r.date === latestRxDate) || (!r.date && medRecords[0]?.id === r.id);
+              medEntries.push({
+                ...m,
+                _recordId: r.id,
+                _sourceTitle: r.title || r.recordType || "Prescription",
+                _sourceDate: r.date || "",
+                _isCurrent: Boolean(isCurrent),
               });
-          (r.diagnoses || []).forEach((d) => {
-            if (!allDiags.includes(d)) allDiags.push(d);
-          });
+            });
+          }
+          (r.diagnoses || []).forEach((d) => rawDiags.push(d));
         });
+        const allDiags = dedupeConditions(rawDiags);
+        const visibleMedLimit = 6;
+        const hiddenMedCount = Math.max(0, medEntries.length - visibleMedLimit);
+        const renderMedGroups = (entries, extraHidden = false) => {
+          const groups = new Map();
+          entries.forEach((m) => {
+            const key = `${m._sourceDate}::${m._recordId}`;
+            if (!groups.has(key)) groups.set(key, { date: m._sourceDate, title: m._sourceTitle, items: [] });
+            groups.get(key).items.push(m);
+          });
+          return [...groups.values()].map((g) => {
+            const groupHead = `<div class="mh-med-group-head">${esc(g.date ? formatDisplayDate(g.date) : "Date not shown")} · ${esc(g.title)}</div>`;
+            const itemsHtml = g.items.map((m) => {
+              const medDetails = [formatScheduleFreq(m.frequency), m.timing, m.duration].filter(Boolean).join(" · ");
+              const dose = m.strength || m.dosage || "";
+              return `<div class="mh-med">
+                <div class="mh-med-title"><b>${m.name}</b>${dose ? `<span>${dose}</span>` : ""}<span class="${m._isCurrent ? "mh-tag-current" : "mh-tag-past"}">${m._isCurrent ? "Current" : "Past"}</span>${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}</div>
+                ${medDetails ? `<small>${medDetails}</small>` : ""}
+              </div>`;
+            }).join("");
+            return `<div class="mh-med-group${extraHidden ? " mh-med-extra" : ""}"${extraHidden ? " hidden" : ""}>${groupHead}${itemsHtml}</div>`;
+          }).join("");
+        };
 
-        // Pre-escaped personal records (demo records are excluded, as before)
-        const recs = htmlData(personalRecords());
         const isFlag = (t) =>
           t.status === "HIGH" || t.status === "LOW" || t.status === "CRITICAL";
         const flags = [];
+        const seenFlags = new Set();
         recs.forEach((r) =>
           (r.labTests || []).forEach((t) => {
-            if (!t.needsReview && isFlag(t)) flags.push({ ...t, rid: r.id });
+            const fKey = `${stringValue(t.test).toLowerCase()}::${t.value}::${r.date}`;
+            if (!t.needsReview && isFlag(t) && !seenFlags.has(fKey)) {
+              seenFlags.add(fKey);
+              flags.push({ ...t, rid: r.id });
+            }
           }),
         );
-        const recent = [...recs]
-          .sort((x, y) =>
-            String(y.date || "").localeCompare(String(x.date || "")),
-          )
-          .slice(0, 4);
+        const recent = recs.slice(0, 3);
         const plain = (v) => String(v == null ? "" : v);
         const wellness = [];
         if (flags.length) wellness.push("Plan a clinician review for the out-of-range values shown in your reports; keep the original values and reference ranges with you.");
@@ -3778,7 +4021,7 @@
       </div>
       <div class="mh-stats">
         <div class="mh-stat"><b>${recs.length}</b><span>Records</span></div>
-        <div class="mh-stat"><b>${allMeds.length}</b><span>Medicines</span></div>
+        <div class="mh-stat"><b>${distinctMedNames.size}</b><span>Medicines</span></div>
         <div class="mh-stat ${flags.length ? "warn" : ""}"><b>${flags.length}</b><span>Out of range</span></div>
       </div>
     </section>
@@ -3835,7 +4078,12 @@
           <h3 class="mh-h">Recorded conditions</h3>
           ${
             allDiags.length
-              ? `<div class="mh-chips">${allDiags.map((d) => `<span class="mh-chip">${d}</span>`).join("")}</div>`
+              ? `<div class="mh-chips">${allDiags.map((d) => {
+                  const full = conditionFullName(d);
+                  return full
+                    ? `<button type="button" class="mh-chip mh-chip-btn" data-condition-name="${esc(d)}" data-condition-full="${esc(full)}" title="${esc(full)}" aria-expanded="false">${esc(d)}</button>`
+                    : `<span class="mh-chip">${esc(d)}</span>`;
+                }).join("")}</div><div class="mh-condition-detail" id="mh-condition-detail" hidden></div>`
               : `<p class="mh-empty">No conditions recorded yet. ${uploadCta}</p>`
           }
         </section>
@@ -3862,24 +4110,16 @@
         </section>
 
         <section class="mh-card">
-          <h3 class="mh-h">Recorded medicines <small>${allMeds.length}</small></h3>
+          <h3 class="mh-h">Recorded medicines <small>${distinctMedNames.size}</small></h3>
           ${
-            allMeds.length
-              ? `<div class="mh-meds">${allMeds
-                  .map(
-                    (m) => `
-            <div class="mh-med">
-              <b>${m.name}</b> <span>${m.dosage}</span>
-              <small>${m.frequency} • ${m.timing}</small>
-            </div>`,
-                  )
-                  .join("")}</div>`
+            medEntries.length
+              ? `<div class="mh-meds">${renderMedGroups(medEntries.slice(0, visibleMedLimit), false)}${hiddenMedCount > 0 ? `${renderMedGroups(medEntries.slice(visibleMedLimit), true)}<button type="button" class="btn-sm btn-sec mh-show-all-btn" id="toggle-all-meds" aria-expanded="false">Show all (${medEntries.length})</button>` : ""}</div>`
               : `<p class="mh-empty">No confirmed medicines yet. ${uploadCta}</p>`
           }
         </section>
 
         <section class="mh-card">
-          <h3 class="mh-h">Recent records</h3>
+          <div class="mh-card-heading"><h3 class="mh-h">Recent records</h3>${recs.length > 3 ? `<button type="button" class="btn-sm btn-sec" data-go="records">View all</button>` : ""}</div>
           ${
             recent.length
               ? `<div class="mh-recent">${recent
@@ -3888,7 +4128,7 @@
             <button type="button" class="mh-rec" data-record-id="${r.id}">
               <span class="rec-tag">${r.recordType}</span>
               <b>${r.title || r.recordType}</b>
-              <small>${r.date || ""}${r.facility ? " • " + r.facility : ""}</small>
+              <small>${[r.date ? formatDisplayDate(r.date) : "", r.facility].filter(Boolean).join(" · ")}</small>
             </button>`,
                   )
                   .join("")}</div>`
@@ -3932,6 +4172,31 @@
           btn.onclick = () => switchPage(btn.dataset.go);
         });
         el.querySelector("[data-open-health-qr]")?.addEventListener("click", openHealthQr);
+        const conditionDetail = el.querySelector("#mh-condition-detail");
+        el.querySelectorAll(".mh-chip-btn").forEach((chip) => {
+          chip.addEventListener("click", () => {
+            const wasExpanded = chip.getAttribute("aria-expanded") === "true";
+            el.querySelectorAll(".mh-chip-btn").forEach((c) => c.setAttribute("aria-expanded", "false"));
+            if (!conditionDetail) return;
+            if (wasExpanded) {
+              conditionDetail.hidden = true;
+              conditionDetail.textContent = "";
+              return;
+            }
+            chip.setAttribute("aria-expanded", "true");
+            conditionDetail.textContent = `${chip.dataset.conditionName}: ${chip.dataset.conditionFull}`;
+            conditionDetail.hidden = false;
+          });
+        });
+        const toggleMedsBtn = el.querySelector("#toggle-all-meds");
+        if (toggleMedsBtn) {
+          toggleMedsBtn.addEventListener("click", () => {
+            const expanded = toggleMedsBtn.getAttribute("aria-expanded") === "true";
+            el.querySelectorAll(".mh-med-extra").forEach((node) => { node.hidden = expanded; });
+            toggleMedsBtn.setAttribute("aria-expanded", String(!expanded));
+            toggleMedsBtn.textContent = expanded ? `Show all (${medEntries.length})` : "Show less";
+          });
+        }
 
         const sBtn = el.querySelector("#btn-save-prof");
         if (sBtn)
@@ -4757,7 +5022,9 @@
         const sizeLabel = file.size >= 1024 * 1024
           ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
-        meta.textContent = `${file.name} · ${sizeLabel}`;
+        const duplicatePool = familyMemberId ? (S.familyMembers.find((m) => m.id === familyMemberId)?.records || []) : personalRecords();
+        const duplicateFile = duplicatePool.some((r) => r.fileName && file.name && r.fileName.trim().toLowerCase() === file.name.trim().toLowerCase());
+        meta.textContent = `${file.name} · ${sizeLabel}${duplicateFile ? " · Possible duplicate" : ""}`;
         const cleanup = () => {
           modal.hidden = true;
           if (objectUrl) { URL.revokeObjectURL?.(objectUrl); objectUrl = ""; }
@@ -5207,6 +5474,7 @@
         if (resolvedPreview) recordPreviews.set(record.id, resolvedPreview);
           const previousRecords = familyMember.records || [];
           const existingIndex = previousRecords.findIndex((item) => item.id === record.id);
+          const possibleDupFamily = existingIndex < 0 ? findDuplicateRecord(record, previousRecords) : null;
           familyMember.records = [...previousRecords];
           if (existingIndex < 0) familyMember.records.unshift(record);
           else familyMember.records[existingIndex] = record;
@@ -5216,10 +5484,12 @@
             throw new Error("The family report could not be saved. Free some browser storage and try again.");
           }
           switchPage("family-records");
+          if (possibleDupFamily) notify("Saved. Possible duplicate: a matching report from this clinic and date already exists.");
           setExp("supportive", 1600);
           return;
         }
         const index = S.records.findIndex((r) => r.id === record.id);
+        const possibleDup = index < 0 ? findDuplicateRecord(record, S.records) : null;
         if (index < 0) S.records.unshift(record);
         else S.records[index] = record;
         syncAutoReminders(record);
@@ -5252,6 +5522,7 @@
           if (voice && audio) playBase64Audio(audio);
           else setExp("supportive", 1600);
         }
+        if (possibleDup) notify("Saved. Possible duplicate: a matching clinic and date record already exists.");
       }
 
       let curAudio = null,
@@ -6599,7 +6870,7 @@
         assistantChoices = []; assistantControls = [];
         if (!options.retry) {
           chat.msgs.push({ role: "user", text });
-          if (chat.title === "New chat") chat.title = text.slice(0, 32);
+          if (chat.title === "New chat") chat.title = `${text.slice(0, 40)}${text.length > 40 ? "…" : ""}`;
           $("#inp").value = "";
           if (activePage === "chat") {
             removeEmptyAndChipsForLiveChat();
@@ -6933,6 +7204,21 @@
         remindersOverlay.hidden = false;
         $("#reminders-close").focus();
       };
+      $("#reminders-add-btn")?.addEventListener("click", () => {
+        const latestRec = personalRecords().find((r) =>
+          r.medicinesConfirmed && (r.medicines || []).some((m) => m.userVerified && !m.needsReview && m.name && m.name.toLowerCase() !== "illegible"),
+        );
+        if (!latestRec) {
+          closeReminders();
+          switchPage("records");
+          notify("Open or confirm a prescription record first to add a reminder.");
+          return;
+        }
+        const medIdx = (latestRec.medicines || []).findIndex((m) => m.userVerified && !m.needsReview && m.name && m.name.toLowerCase() !== "illegible");
+        if (medIdx < 0) return;
+        closeReminders();
+        openMedicineReminderSetup(latestRec.id, medIdx);
+      });
       $("#reminders-close").onclick = closeReminders;
       remindersOverlay.addEventListener("click", (event) => { if (event.target === remindersOverlay) closeReminders(); });
       document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !remindersOverlay.hidden) closeReminders(); });

@@ -54,10 +54,12 @@
     )).catch(() => {});
     transition.finished.finally(() => { if(active===transition){active=null;root.classList.remove('navigation-revealing');} }).catch(() => {});
   }
-  const destinations = '[data-page], [data-go], [data-go-health], [data-profile-qr], #top-qr-btn, #health-qr-reports, #top-appointments-btn, #btn-back-chat, #reminders-button, .open-auth-btn, [data-trigger="start-intro"], #start-intro, #intro-tutorial-btn, #auth-back, #auth-guest-btn';
+  const destinations = '[data-page], [data-go], [data-go-health], [data-profile-qr], #top-qr-btn, #health-qr-reports, #top-appointments-btn, #btn-back-chat, #reminders-button, #settings-button, #top-tutorial-btn, #new-chat, #sidebar-toggle, #finish-prescription-demo, #open-records-prescription-demo, #demo-choice-summary, #demo-choice-full, .mrdoc-instant-start-btn, .ob-primary, .ob-back, .open-auth-btn, [data-trigger="start-intro"], #start-intro, #intro-tutorial-btn, #auth-back, #auth-guest-btn, .a2ui-btn, .a2ui-quick-chip, .btn-primary, .btn-sec, .btn-pri, .settings-seg-btn, [data-anatomy-view], [data-lang], [data-record-healed]';
   document.addEventListener('click', event => {
     if(replaying || event.defaultPrevented || event.button!==0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey || reduced())return;
+    if(event.target.closest?.('label[for], input, select, textarea, [data-no-motion], .ob-pill, .ob-option-card, .ob-lang-card, #file-inp, #file-take, #rec-up, #rec-take, #ob-import, #browse-record, #take-record, [aria-label*="Close"], .settings-close'))return;
     const button = event.target.closest?.(destinations);
+    if(button && button.type==='submit')return;
     const link = event.target.closest?.('a[href]');
     if(link && link.origin===location.origin && link.pathname!==location.pathname && !link.target && !link.hasAttribute('download')) {
       // Native same-origin document transitions also cover the app's Get Started link.

@@ -32,8 +32,10 @@
   .mda.sleeping .mda-character { transform:translateY(110%); opacity:0; }
   .mda.sleeping .mda-title { padding-right:0; }
 
-  /* The home/chat screen uses the main character and chat controls. */
-  body:not(.onboarding-active):not(.auth-active):has(#view-chat.active) .mda { display:none; }
+  /* Hide the bottom-right launcher on onboarding, auth, and main chat (where main stage is shown). */
+  body.onboarding-active .mda,
+  body.auth-active .mda,
+  body:not(.onboarding-active):not(.auth-active):has(#view-chat.active) .mda { display:none !important; }
   .mda-tip, .mda-panel { max-width:calc(100vw - 32px); }
   body.mda-home-wake #sb { visibility:hidden; }
   .mda-tip { position:absolute; bottom:125px; left:auto; right:0; width:230px; padding:13px 31px 13px 15px; border:1px solid #d6eaf2; border-radius:15px; background:#fff; box-shadow:0 10px 30px rgba(22,68,90,.15); font-size:12px; }

@@ -580,6 +580,29 @@ class AssistantHttpIntegrationTests(unittest.TestCase):
         self.assertEqual(parsed["date"], "2026-12-01")
         self.assertEqual(parsed["time"], "17:00")
 
+    def test_voice_lang_propagates_while_ui_stays_english(self):
+        workspace = {"lang": "en", "voiceLang": "te", "profile": {"name": "Ananya"}, "records": [], "familyMembers": [], "appointments": [], "reminders": []}
+        context = {"page": "chat", "voiceLang": "te", "timezone": "Asia/Kolkata", "timezoneOffset": -330}
+        prompt = assistant_service.build_prompt("hello", workspace, context, {}, [])
+        self.assertIn('"uiLanguage": "en"', prompt)
+        self.assertIn('"voiceLanguage": "te"', prompt)
+        res = assistant_service.process_plan({"reply": "నమస్కారం!", "replyLanguage": "", "actions": []}, workspace, context, {}, "hello", lambda p: p)
+        self.assertEqual(res["replyLanguage"], "te")
+
+    def test_normalize_record_preserves_weight_metrics_and_followup(self):
+        rec = server.normalize_record({
+            "recordType": "Prescription",
+            "title": "District Hospital OP Prescription",
+            "patientName": "Ramulu Boda",
+            "patientWeight": "58 kg",
+            "vitalsOrMetrics": "eGFR: 28",
+            "followUp": "Review after 2 weeks",
+            "summary": "Prescription summary.",
+        })
+        self.assertEqual(rec["patientWeight"], "58 kg")
+        self.assertEqual(rec["vitalsOrMetrics"], "eGFR: 28")
+        self.assertEqual(rec["followUp"], "Review after 2 weeks")
+
 
 if __name__ == "__main__":
     unittest.main()

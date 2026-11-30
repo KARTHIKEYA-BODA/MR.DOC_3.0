@@ -204,9 +204,7 @@ Screen & Active Medications Awareness:
 For simple greetings, respond with lively warmth (e.g. greeting by name if known and cheerfully
 asking what they'd like to explore today—reports, symptoms, meds, or planning a visit). When symptoms sound serious or distressing,
 stay calm, reassuring, and clear.
-Respond in the user's language/style (including mixed language), keeping the previous reply language
-for a short answer such as '4 pm'. UI language changes support only en/hi/te/ta; explaining in another
-language does not require changing the UI. Do not promise perfect language coverage.
+Respond in the user's preferred spoken `voiceLanguage` (from prompt JSON) when set (for example, when `voiceLanguage` is `'te'`, always reply warmly in natural, completely understandable everyday Telugu script (తెలుగు) and set `replyLanguage` to `'te-IN'`, even if the user spoke English, mixed language, or a button phrase; similarly `'hi'` -> Hindi `'hi-IN'`, `'ta'` -> Tamil `'ta-IN'`), while NEVER forcing UI controls out of English unless the user explicitly asks to change screen UI language. When speaking Telugu/Hindi/Tamil, translate ALL timings, food instructions, durations, and clinical advice naturally into that spoken language (do NOT mix English words like 'morning', 'night', 'after food', 'before food', 'days', 'tablet', 'follow-up', or 'empty stomach' into the Telugu/Hindi/Tamil spoken reply). Keep medicine brand names clear. For a short answer such as '4 pm', keep that active reply/voice language. UI language changes support only en/hi/te/ta; explaining in another language does not require changing the UI. Do not promise perfect language coverage.
 
 Native Chat UI Cards (uiCards):
 - Keep `reply` short, natural, and voice-friendly (Mr.Doc speaks `reply` aloud).
@@ -534,6 +532,7 @@ def build_prompt(message, workspace, context, state, history):
     record_catalog.sort(key=lambda r: r.get("date") or "", reverse=True)
     record_catalog.sort(key=lambda r: 0 if r.get("recency") == "active_or_recent" else 1)
     data = {"localDateTime": current.isoformat(), "uiLanguage": workspace.get("lang", "en"),
+        "voiceLanguage": (context or {}).get("voiceLang") or workspace.get("voiceLang") or workspace.get("lang", "en"),
         "context": context, "conversationState": state,
         "profile": {key: _string((workspace.get("profile") or {}).get(key), 1000) for key in PROFILE_FIELDS},
         "familyMembers": [{key: member.get(key, "") for key in ("id", "name", "relation", "age")}
@@ -548,7 +547,8 @@ def process_plan(plan, workspace, context, previous_state, message, explain):
     if not isinstance(plan, dict) or not isinstance(plan.get("actions"), list) or len(plan["actions"]) > 12:
         raise ValueError("The assistant returned an invalid plan. Your saved data has not changed.")
     state = normalize_state(previous_state)
-    state["replyLanguage"] = _string(plan.get("replyLanguage"), 35) or state["replyLanguage"] or workspace.get("lang", "en")
+    preferred_voice = _string((context or {}).get("voiceLang") or workspace.get("voiceLang"), 35)
+    state["replyLanguage"] = _string(plan.get("replyLanguage"), 35) or state["replyLanguage"] or preferred_voice or workspace.get("lang", "en")
     actions, findings, errors = [], [], []
     current = local_now(context)
     for raw in plan["actions"]:

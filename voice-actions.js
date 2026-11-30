@@ -28,8 +28,43 @@ function create(options={}){
  function finish(action){const values={...flow.values};reset();const parts=Object.entries(values).filter(([,val])=>val!==''&&val!=null&&typeof val!=='object').map(([k,val])=>`${k}: ${val}`).slice(0,4).join(', ');return result(action,values,{handoff:true,reply:(parts?`I drafted ${parts}. `:'')+'Your details are ready to review. Please use the highlighted control to finish.'});}
  function selectFlow(kind,list,action,prompt){if(!list.length)return result('message',{}, {reply:'There are no matching saved items yet. Please add or review the relevant details first.'});flow={kind:'select',values:{},list,action};return ask(prompt+' '+list.map((x,i)=>`${i+1}: ${x.label}`).join('; '));}
  function fieldName(text){const s=clean(text).toLowerCase();return Object.keys(profileFields).find(k=>s===k||s===profileFields[k]||({gender:['sex','gender'],blood:['blood type'],meds:['medications','medicines'],notes:['notes']}[k]||[]).includes(s));}
+ const teluguMap=[
+  {re:/(?:తెలుగులో\s*మాట్లాడు|తెలుగు\s*మార్చు|తెలుగు\s*పెట్టు|telugu\s*lo\s*matladu|telugu\s*pettu)/i,out:'speak telugu'},
+  {re:/(?:ఇంగ్లీష్\s*మాట్లాడు|english\s*lo\s*matladu)/i,out:'speak english'},
+  {re:/(?:హిందీలో\s*మాట్లాడు|hindi\s*lo\s*matladu)/i,out:'speak hindi'},
+  {re:/(?:తమిళంలో\s*మాట్లాడు|tamil\s*lo\s*matladu)/i,out:'speak tamil'},
+  {re:/(?:డార్క్\s*మోడ్|చీకటి\s*మోడ్|నలుపు\s*రంగు|dark\s*mode\s*(?:on|pettu|cheyyi|chey))/i,out:'use dark mode'},
+  {re:/(?:లైట్\s*మోడ్|వెలుగు\s*మోడ్|తెలుపు\s*రంగు|light\s*mode\s*(?:on|pettu|cheyyi|chey))/i,out:'use light mode'},
+  {re:/(?:పెద్ద\s*అక్షరాలు|రీడర్\s*మోడ్|pedda\s*aksharalu)/i,out:'use larger text'},
+  {re:/(?:సాధారణ\s*అక్షరాలు|చిన్న\s*అక్షరాలు)/i,out:'use standard text'},
+  {re:/(?:ఫోటో\s*తీయి|ఫోటో\s*తీయు|కెమెరా|photo\s*teeyandi|camera\s*teravandi)/i,out:'how do i take a report photo'},
+  {re:/(?:కుటుంబ\s*రికార్డులు|ఫ్యామిలీ\s*రికార్డులు|family\s*rekard)/i,out:'open family records'},
+  {re:/(?:అప[\u0C4D\u200C\u200D]*లోడ[\u0C4D\u200C\u200D\u0C41]?|అప్[\u200C\u200D]?లోడ్|రిపోర్ట్\s*(?:అప్|పెట్టు|చేర్చు)|రికార్డు\s*(?:అప్|పెట్టు|చేర్చు)|డాక్యుమెంట్\s*(?:అప్|పెట్టు)|ఎక్కడ\s*(?:అప్|పెట్టాలి)|report\s*ekkada\s*upload|rekard\s*upload)/i,out:'where do i upload my reports'},
+  {re:/(?:రికార్డులు|రిపోర్టులు|వైద్య\s*రికార్డులు|మెడికల్\s*రికార్డ్స్|రిపోర్ట్|rekardulu|reportlu)/i,out:'open medical records'},
+  {re:/(?:అపాయింట్[\u200C\u200D]?మెంట్|డాక్టర్\s*కలవడం|సందర్శనలు|apayintment)/i,out:'open appointments'},
+  {re:/(?:టైమ్[\u200C\u200D]?లైన్|ఆరోగ్య\s*చరిత్ర)/i,out:'open timeline'},
+  {re:/(?:బాడీ\s*చెక్|శరీర\s*తనిఖీ|3డీ\s*శరీరం|శరీర\s*భాగాలు)/i,out:'open body check'},
+  {re:/(?:ఆరోగ్య\s*వివరాలు|హెల్త్\s*డీటెయిల్స్)/i,out:'open health details'},
+  {re:/(?:నా\s*కుటుంబం|కుటుంబం|ఫ్యామిలీ)/i,out:'open my family'},
+  {re:/(?:నా\s*ప్రొఫైల్|ప్రొఫైల్|నా\s*ఆరోగ్యం|మై\s*హెల్త్)/i,out:'open my profile'},
+  {re:/(?:ఆరోగ్య\s*మార్గదర్శకం|మార్గదర్శకం|హెల్త్\s*గైడెన్స్)/i,out:'open health guidance'},
+  {re:/(?:రిమైండర్|మందుల\s*సమయం|గుర్తు\s*చేయి)/i,out:'open reminders'},
+  {re:/(?:క్యూఆర్|హెల్త్\s*కార్డు\s*క్యూఆర్|క్యూఆర్\s*కోడ్)/i,out:'show my qr'},
+  {re:/(?:ట్యుటోరియల్|యాప్\s*వివరణ|ఎలా\s*వాడాలి)/i,out:'open tutorial'},
+  {re:/(?:సెట్టింగ్స్|సెట్టింగులు|వాయిస్\s*మార్చు|వాయిస్\s*సెట్టింగ్స్|వాయిస్\s*వేగం)/i,out:'open settings'},
+  {re:/(?:కొత్త\s*చాట్|హోమ్|చాట్\s*పేజీ|కొత్త\s*సంభాషణ)/i,out:'open home'},
+  {re:/(?:వాయిస్\s*ఆపు|ఆపు|ఆపండి|వద్దు|మూసివేయి|వెనక్కి\s*వెళ్ళు)/i,out:'stop listening'},
+  {re:/(?:సహాయం|ఏం\s*చేయగలవు|వాయిస్\s*సహాయం)/i,out:'voice help'}
+ ];
+ function normalizeRegionalCommand(raw){
+  const t=String(raw||'').trim();if(!t)return t;
+  const hasRegional=/[\u0C00-\u0C7F]/.test(t)||/\b(?:teeyandi|teravandi|chupinchandi|ekkada|rekard|apayintment|pettu|cheyyi|matladu)\b/i.test(t);
+  if(!hasRegional)return t;
+  for(const rule of teluguMap){if(rule.re.test(t))return rule.out;}
+  return t;
+ }
  function handle(input){
- let text=clean(input); for(let i=0;i<2;i++)text=text.replace(/^(?:(?:hey|hi)[, ]+)?(?:i (?:want|would like)(?: you)? to |can you |could you |please )/i,'');const s=text.toLowerCase(),ctx=context();if(!s)return null;
+  let text=clean(normalizeRegionalCommand(input)); for(let i=0;i<2;i++)text=text.replace(/^(?:(?:hey|hi)[, ]+)?(?:i (?:want|would like)(?: you)? to |can you |could you |please )/i,'');const s=text.toLowerCase(),ctx=context();if(!s)return null;
  if(/^(?:please )?(?:cancel|never mind|nevermind|stop listening|close voice chat|close it|go back)$/.test(s)){reset();return result('close',{}, {close:true,reply:'Voice control is closed. Any unsaved form stays on screen for you to review.'});}
  // Navigation requests always use the existing visual guide, including indirect questions.
  const wantsGuide=/^(?:where\b|how\b|show\b|open\b|go to\b|take me\b|navigate\b|find\b)/.test(s);

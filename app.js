@@ -286,6 +286,10 @@
           "patientName",
           "patientAge",
           "patientGender",
+          "patientWeight",
+          "vitalsOrMetrics",
+          "followUp",
+          "followUpSpeech",
           "date",
           "summary",
           "abnormalExplanation",
@@ -314,6 +318,7 @@
               "timing",
               "duration",
               "instructions",
+              "spokenSchedule",
               "sourceText",
               "rawText",
               "reviewReason",
@@ -531,6 +536,7 @@
         if (!next.chats.some((c) => c.id === next.active))
           next.active = next.chats[0]?.id || null;
         if (!["en", "hi", "te", "ta"].includes(next.lang)) next.lang = "en";
+        if (!["en", "hi", "te", "ta"].includes(next.voiceLang)) next.voiceLang = ["en", "hi", "te", "ta"].includes(next.lang) ? next.lang : "en";
         delete next.abha;
         next.voice = next.voice !== false;
         next.voiceStyle = ["spark", "clone", "calm"].includes(next.voiceStyle) ? next.voiceStyle : "spark";
@@ -3079,7 +3085,7 @@
             <div class="rec-title">${curR.title || curR.recordType}</div>
             <div class="rec-meta">${curR.facility || ""} • ${curR.doctorName || ""} • ${curR.date || ""}</div>
           </div>
-          <div class="record-actions"><button class="btn-listen-summary" id="btn-listen-summary" type="button" title="Listen to summary" aria-label="Listen to summary"><span class="mic-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="listen-label">Listen Summary</span></button>${storedFileUrl ? `<a class="btn-sm btn-sec" href="${esc(storedFileUrl)}&download=1" download="${esc(selected.fileName || "medical-record")}">Download original</a>` : ""}<button class="btn-sm btn-sec" id="print-record" data-guide-id="btn-download-record">Print / PDF</button></div>
+          <div class="record-actions">${selected && !isDemo(selected) && (/prescription/i.test(curR.recordType || "") || curR.medicines?.length) ? `<button class="btn-sm btn-pri" id="open-uploaded-prescription-view" type="button">Guided view</button>` : ""}<button class="btn-listen-summary" id="btn-listen-summary" type="button" title="Listen to summary" aria-label="Listen to summary"><span class="mic-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="listen-label">Listen Summary</span></button>${storedFileUrl ? `<a class="btn-sm btn-sec" href="${esc(storedFileUrl)}&download=1" download="${esc(selected.fileName || "medical-record")}">Download original</a>` : ""}<button class="btn-sm btn-sec" id="print-record" data-guide-id="btn-download-record">Print / PDF</button></div>
         </div>
 
         <div class="rec-summary">
@@ -3261,8 +3267,11 @@
         });
         renderRecordResults();
         $("#open-records-prescription-demo")?.addEventListener("click", () => {
-          prescriptionDemo = prescriptionDemo || window.MrDocPrescriptionDemo?.build(accountDisplayName());
+          prescriptionDemo = window.MrDocPrescriptionDemo?.build(accountDisplayName());
           if (prescriptionDemo) openPrescriptionDemo();
+        });
+        $("#open-uploaded-prescription-view")?.addEventListener("click", () => {
+          if (selected) openUploadedPrescriptionView(selected);
         });
         updateUploadUI();
         $("#review-flagged-record")?.addEventListener("click", () => openOcrReview(selected));
@@ -4372,13 +4381,184 @@
         }
       }
 
-      function openPrescriptionDemo() {
-        if (!prescriptionDemo) return;
+      function clinicalToTeluguSpeech(raw) {
+        let out = String(raw || "").trim();
+        if (!out) return "";
+        const replacements = [
+          [/\bVisit again after\s+(\d+)\s*days?\s*(?:for review)?\.?/gi, "$1 రోజుల తర్వాత తిరిగి డాక్టర్‌ను కలవండి."],
+          [/\bReview after\s+(\d+)\s*days?\.?/gi, "$1 రోజుల తర్వాత తిరిగి చూపించుకోండి."],
+          [/\bReview after\s+(\d+)\s*weeks?\.?/gi, "$1 వారాల తర్వాత తిరిగి చూపించుకోండి."],
+          [/\bFollow[-\s]?up:?\s*/gi, "తదుపరి సందర్శన: "],
+          [/\bMorning and Night\b/gi, "ఉదయం మరియు రాత్రి"],
+          [/\bAfternoon and Night\b/gi, "మధ్యాహ్నం మరియు రాత్రి"],
+          [/\bMorning,\s*Afternoon\s*(?:and|,)\s*Night\b/gi, "ఉదయం, మధ్యాహ్నం, రాత్రి"],
+          [/\b1-0-1\b/g, "ఉదయం మరియు రాత్రి ఒక్కొక్కటి"],
+          [/\b1-0-0\b/g, "ఉదయం ఒక్కటి"],
+          [/\b0-1-0\b/g, "మధ్యాహ్నం ఒక్కటి"],
+          [/\b0-0-1\b/g, "రాత్రి ఒక్కటి"],
+          [/\b1-1-1\b/g, "ఉదయం, మధ్యాహ్నం, రాత్రి ఒక్కొక్కటి"],
+          [/\bOD\b/g, "రోజుకు ఒకసారి"],
+          [/\bBD\b/g, "రోజుకు రెండుసార్లు"],
+          [/\bTDS\b/g, "రోజుకు మూడుసార్లు"],
+          [/\bSOS\b/gi, "అవసరమైనప్పుడు మాత్రమే"],
+          [/\bEmpty stomach\b/gi, "పరగడుపున"],
+          [/\(\s*(\d+)\s*min(?:utes?)?\s*before breakfast\s*\)/gi, "(టిఫిన్ తినడానికి $1 నిమిషాల ముందు)"],
+          [/\bbefore breakfast\b/gi, "టిఫిన్ తినడానికి ముందు"],
+          [/\bBefore food\b/gi, "భోజనానికి ముందు"],
+          [/\bAfter food\b/gi, "భోజనం తర్వాత"],
+          [/\bafter meals\b/gi, "భోజనం తర్వాత"],
+          [/\bEvery\s+(\d+)\s*hours?\b/gi, "ప్రతి $1 గంటలకు ఒకసారి"],
+          [/\(\s*max\s+(\d+)\s*per day\s*\)/gi, "(రోజుకు గరిష్టంగా $1 సార్లు మాత్రమే)"],
+          [/\bonly if fever or pain\b/gi, "జ్వరం లేదా నొప్పి ఉన్నప్పుడు మాత్రమే"],
+          [/\bDo not skip\b/gi, "మందు ఆపకుండా క్రమం తప్పకుండా వేసుకోండి"],
+          [/take it only after meals/gi, "భోజనం తర్వాత మాత్రమే వేసుకోండి"],
+          [/\bDo not take\s+([^.]+?)\s+with alcohol\b/gi, "$1 ను మద్యంతో కలిపి తీసుకోకండి"],
+          [/\bwith alcohol\b/gi, "మద్యంతో కలిపి"],
+          [/\bMorning\b/gi, "ఉదయం"],
+          [/\bAfternoon\b/gi, "మధ్యాహ్నం"],
+          [/\bEvening\b/gi, "సాయంత్రం"],
+          [/\bNight\b/gi, "రాత్రి"],
+          [/(\d+)\s*tablets?\b/gi, "$1 మాత్రలు"],
+          [/\b1 tablet\b/gi, "ఒక మాత్ర"],
+          [/(\d+)\s*tsp\b/gi, "$1 చెంచాలు"],
+          [/(\d+)\s*days?\b/gi, "$1 రోజుల పాటు"],
+          [/(\d+)\s*weeks?\b/gi, "$1 వారాల పాటు"],
+          [/\bmg\b/gi, "ఎంజీ"],
+          [/\bml\b/gi, "ఎంఎల్"],
+          [/As written on prescription/gi, "చీటీలో రాసిన ప్రకారం వేసుకోండి"],
+          [/[·•]/g, ","],
+        ];
+        for (const [re, target] of replacements) out = out.replace(re, target);
+        return out.replace(/\s+/g, " ").trim();
+      }
+
+      function buildRealPrescriptionData(record) {
+        if (!record) return null;
+        const lang = activeVoiceLang();
+        const t = record.translations?.[lang] || record.translations?.[S.lang] || {};
+        const patientParts = [
+          record.patientName || accountDisplayName() || "Patient",
+          [record.patientAge, record.patientGender].filter(Boolean).join(" / "),
+        ].filter(Boolean);
+        const sourceDetails = [];
+        if (record.facility) sourceDetails.push(["Hospital / Clinic", record.facility]);
+        if (record.doctorName) sourceDetails.push(["Doctor", record.doctorName]);
+        sourceDetails.push(["Patient", patientParts.join(" · ")]);
+        if (record.patientWeight) sourceDetails.push(["Weight", record.patientWeight]);
+        if (record.vitalsOrMetrics) sourceDetails.push(["Clinical markers", record.vitalsOrMetrics]);
+        if (record.date) sourceDetails.push(["Date", record.date]);
+        if (record.diagnoses?.length) sourceDetails.push(["Diagnosis", record.diagnoses.join(", ")]);
+        if (record.followUp) sourceDetails.push(["Follow-up", record.followUp]);
+
+        const meds = Array.isArray(record.medicines) ? record.medicines : [];
+        const medItems = meds.map((m) => {
+          const head = [m.name || "Medicine", m.strength || (m.dosage !== m.strength ? m.dosage : "")].filter(Boolean).join(" ");
+          const sched = [
+            m.frequency || "",
+            m.timing || "",
+            m.duration || "",
+            m.instructions || "",
+          ].filter(Boolean).join(" · ") || m.rawText || m.sourceText || "As written on prescription";
+          const teSched = m.spokenSchedule && /[\u0C00-\u0C7F]/.test(m.spokenSchedule)
+            ? m.spokenSchedule
+            : clinicalToTeluguSpeech(sched);
+          const teHead = clinicalToTeluguSpeech(head);
+          return { label: head, text: sched, teSpeech: `${teHead} — ${teSched}.` };
+        });
+
+        const summaryText = t.summary || record.summary || "Your prescription has been organized cleanly.";
+        const teFollowUp = record.followUpSpeech && /[\u0C00-\u0C7F]/.test(record.followUpSpeech)
+          ? record.followUpSpeech
+          : (record.followUp ? clinicalToTeluguSpeech(`Follow-up: ${record.followUp}`) : "");
+        const beats = [];
+        const overviewLines = [];
+        if (record.facility) overviewLines.push(`Clinic: ${record.facility}${record.doctorName ? ` · ${record.doctorName}` : ""}`);
+        if (record.diagnoses?.length) overviewLines.push(`Diagnosis noted: ${record.diagnoses.join(", ")}`);
+        if (record.patientWeight || record.vitalsOrMetrics) {
+          overviewLines.push([record.patientWeight ? `Weight: ${record.patientWeight}` : "", record.vitalsOrMetrics || ""].filter(Boolean).join(" · "));
+        }
+        if (record.followUp) overviewLines.push(`Follow-up: ${record.followUp}`);
+        if (!overviewLines.length) overviewLines.push(summaryText);
+        const overviewSpeech = lang === "te"
+          ? [summaryText, teFollowUp].filter(Boolean).join(" ")
+          : summaryText;
+        beats.push({
+          id: "overview",
+          title: "Overview",
+          lines: overviewLines,
+          speech: overviewSpeech,
+        });
+
+        if (medItems.length) {
+          const medSpeech = lang === "te"
+            ? `ఈ మందుల చీటీలో మొత్తం ${medItems.length} మందులు ఉన్నాయి. ` + medItems.map((it) => it.teSpeech).join(" ")
+            : `Here are the ${medItems.length} medicines listed: ` + medItems.map((it) => `${it.label}, ${it.text}`).join(". ");
+          beats.push({
+            id: "medicines",
+            title: `Medicines (${medItems.length})`,
+            lines: medItems.map((it) => `${it.label} · ${it.text}`),
+            items: medItems,
+            speech: medSpeech,
+          });
+        }
+
+        const tips = Array.isArray(t.selfCareTips) && t.selfCareTips.length ? t.selfCareTips : (record.selfCareTips || []);
+        const careLines = [
+          ...(record.followUp ? [`Follow-up: ${record.followUp}`] : []),
+          ...tips,
+          "Verify every medicine name and dose against the paper prescription with your doctor or pharmacist.",
+        ];
+        const careSpeech = lang === "te"
+          ? [
+              teFollowUp,
+              ...tips.map((tip) => (/[\u0C00-\u0C7F]/.test(tip) ? tip : clinicalToTeluguSpeech(tip))),
+              "ఈ మందులు వాడే ముందు చీటీలోని పేరు మరియు మోతాదును మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌తో మరోసారి నిర్ధారించుకోండి.",
+            ].filter(Boolean).join(" ")
+          : careLines.join(" ");
+        beats.push({
+          id: "care",
+          title: "Care notes & follow-up",
+          lines: careLines,
+          speech: careSpeech,
+        });
+
+        const questions = Array.isArray(t.doctorQuestions) && t.doctorQuestions.length ? t.doctorQuestions : (record.doctorQuestions || []);
+        if (questions.length) {
+          beats.push({
+            id: "questions",
+            title: "Questions for your doctor",
+            lines: questions,
+            speech: (lang === "te" ? "డాక్టర్‌ను అడగవలసిన ముఖ్యమైన ప్రశ్నలు: " : "") + questions.join(" "),
+          });
+        }
+
+        return {
+          recordId: record.id,
+          isSample: false,
+          title: record.title || record.recordType || "Uploaded Prescription",
+          summary: summaryText,
+          sourceDetails,
+          sections: beats.map((b) => [b.title, b.lines.join(" ")]),
+          beats,
+        };
+      }
+
+      function renderPrescriptionCardView(viewData, preloadedAudio = "") {
+        if (!viewData) return;
+        prescriptionDemo = viewData;
         guideEngine?.cancel();
         stopPrescriptionNarration();
+        const tagEl = $(".prescription-demo-tag");
+        const subEl = $(".prescription-demo-record .demo-subtitle");
+        const choiceLabelEl = $("#prescription-demo-choice > span");
+        if (tagEl) tagEl.textContent = viewData.isSample === false ? "Medical Records · Uploaded prescription" : "Medical Records · Practice sample";
+        if (subEl) subEl.textContent = viewData.isSample === false
+          ? "Organized view of your uploaded prescription. Always follow instructions from your own doctor."
+          : "Sample layout showing how Mr.Doc organizes a prescription. Follow instructions from your own doctor.";
+        if (choiceLabelEl) choiceLabelEl.textContent = "Would you like a quick summary, the full explanation, or to ask a question?";
         const title = $("#prescription-demo-title");
-        title.textContent = prescriptionDemo.title;
-        $("#prescription-demo-source").replaceChildren(...prescriptionDemo.sourceDetails.map(([label, value]) => {
+        title.textContent = viewData.title;
+        $("#prescription-demo-source").replaceChildren(...(viewData.sourceDetails || []).map(([label, value]) => {
           const group = document.createElement("div");
           const term = document.createElement("dt");
           const detail = document.createElement("dd");
@@ -4387,9 +4567,9 @@
           group.append(term, detail);
           return group;
         }));
-        const beats = Array.isArray(prescriptionDemo.beats) && prescriptionDemo.beats.length
-          ? prescriptionDemo.beats
-          : prescriptionDemo.sections.map(([heading, body], idx) => ({
+        const beats = Array.isArray(viewData.beats) && viewData.beats.length
+          ? viewData.beats
+          : (viewData.sections || []).map(([heading, body], idx) => ({
               id: `sec-${idx}`,
               title: heading,
               lines: [body],
@@ -4451,13 +4631,28 @@
         switchPage("prescription-demo");
         title.focus();
         if (voice) {
-          setPrescriptionSpeakerUi(true, "Choose Summary or Full walkthrough");
-          void speakText("Would you like a quick summary, the full details, or to ask a question?").finally(() => {
+          setPrescriptionSpeakerUi(true, activeVoiceLang() === "te" ? "సారాంశం లేదా పూర్తి వివరణ ఎంచుకోండి" : "Choose Summary or Full walkthrough");
+          const promptPromise = preloadedAudio && viewData.isSample === false
+            ? speakText(viewData.summary, preloadedAudio, true)
+            : speakText("Would you like a quick summary, the full details, or to ask a question?");
+          void promptPromise.finally(() => {
             if (!prescriptionNarration && activePage === "prescription-demo") {
               setPrescriptionSpeakerUi(false);
             }
           });
         }
+      }
+
+      function openUploadedPrescriptionView(record, audio = "") {
+        const viewData = buildRealPrescriptionData(record);
+        if (!viewData) return;
+        renderPrescriptionCardView(viewData, audio);
+      }
+
+      function openPrescriptionDemo() {
+        if (!prescriptionDemo) return;
+        prescriptionDemo.isSample = true;
+        renderPrescriptionCardView(prescriptionDemo);
       }
 
       function interruptAndListen() {
@@ -4512,7 +4707,7 @@
         try {
           const data = await requestJson(CONFIG.ocrEndpoint, {
             sampleId,
-            language: S.lang,
+            language: (typeof activeVoiceLang === "function" ? activeVoiceLang() : (S.voiceLang || S.lang)),
             voice,
           });
           handleAnalyzedRecord(data.record, data.audio);
@@ -4651,7 +4846,7 @@
           }
           lastUploadFile = file; canRetry = true;
           const data = await requestJson(CONFIG.ocrEndpoint, {
-            image: encoded, processedImage, mimeType: mime, language: S.lang, voice,
+            image: encoded, processedImage, mimeType: mime, language: (typeof activeVoiceLang === "function" ? activeVoiceLang() : (S.voiceLang || S.lang)), voice,
             fileName: file.name,
             familyMemberId,
             age: familyMember ? familyMember.age || "" : S.profile.age || "",
@@ -5046,11 +5241,17 @@
           ta: `${record.title || "உங்கள் அறிக்கை"} Mr.Doc இல் தயாராக உள்ளது.`,
         };
         if (window.Notification?.permission === "granted") {
-          new Notification("Mr.Doc", { body: reportReadyMessages[S.lang] || reportReadyMessages.en, tag: `report-${record.id}` });
+          const notifLang = activeVoiceLang();
+          new Notification("Mr.Doc", { body: reportReadyMessages[notifLang] || reportReadyMessages.en, tag: `report-${record.id}` });
         }
-        switchPage("chat");
-        if (voice && audio) playBase64Audio(audio);
-        else setExp("supportive", 1600);
+        const isPrescriptionUpload = !isDemo(record) && (/prescription/i.test(record.recordType || "") || (record.medicines && record.medicines.length > 0));
+        if (isPrescriptionUpload) {
+          openUploadedPrescriptionView(record, voice ? audio : "");
+        } else {
+          switchPage("chat");
+          if (voice && audio) playBase64Audio(audio);
+          else setExp("supportive", 1600);
+        }
       }
 
       let curAudio = null,
@@ -5068,8 +5269,137 @@
       let assistantSpeechLanguage = "";
       let voiceFxCtx = null;
       let voiceFxChain = null;
+      const activeVoiceLang = () => (["en", "hi", "te", "ta"].includes(S.voiceLang) ? S.voiceLang : S.lang) || "en";
       const speechLanguage = () =>
-        assistantSpeechLanguage || ({ en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" })[S.lang];
+        assistantSpeechLanguage || ({ en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" })[activeVoiceLang()] || "en-IN";
+
+      const TE_EXACT_SPEECH = {
+        // Gate, prescription view, interruption & general prompts
+        "Would you like a quick summary, the full details, or to ask a question?": "ఈ మందుల చీటీ గురించి సంక్షిప్త వివరణ వింటారా, పూర్తిగా వింటారా, లేదా ఏదైనా సందేహం అడుగుతారా?",
+        "I see you have interrupted. What can I do for you?": "చెప్పండి, నేను వింటున్నాను. మీకు ఇప్పుడు ఏమి సహాయం కావాలి?",
+        "Hi! Welcome to Mr.Doc. Let's check the tutorial so you can see all sections, or you can skip it anytime.": "నమస్కారం! మిస్టర్ డాక్‌కు స్వాగతం. యాప్‌లోని అన్ని విభాగాలు ఎలా పనిచేస్తాయో చూడటానికి పరిచయాన్ని చూడండి, లేదా దాటవేసి నేరుగా ప్రారంభించండి.",
+        "Tap Tutorial here to see all sections, or skip to try a sample prescription.": "అన్ని విభాగాలను చూడటానికి ఇక్కడ ఉన్న పరిచయ బటన్‌ను నొక్కండి.",
+        "I will show you the way. Follow the highlighted control.": "నేను దారి చూపిస్తాను. తెరపై వెలిగిన బటన్‌ను నొక్కండి.",
+        "Changing the colour theme.": "తెర రంగును మారుస్తున్నాను.",
+        "Changing text size.": "అక్షరాల పరిమాణాన్ని మారుస్తున్నాను.",
+        "Here are your saved reminders.": "మీ మందుల జ్ఞాపికలు ఇక్కడ ఉన్నాయి.",
+        "Here is your health QR screen.": "మీ ఆరోగ్య గుర్తింపు కార్డు ఇక్కడ ఉంది.",
+        "The tutorial is open.": "యాప్ పరిచయం మొదలైంది.",
+        "Voice control is closed. Any unsaved form stays on screen for you to review.": "మాటల నియంత్రణ ఆపివేశాను.",
+        "Whenever you're ready, just tap that highlighted button — or ask me again anytime.": "మీరు సిద్ధమైనప్పుడు వెలిగిన బటన్‌ను నొక్కండి, లేదా మళ్ళీ నన్ను అడగండి.",
+        "Tell me what you want to change using your voice — tap the mic here whenever you're ready.": "మీరు ఏమి మార్చాలనుకుంటున్నారో చెప్పడానికి ఇక్కడ ఉన్న మైక్‌ను నొక్కండి.",
+        "Have any doubts about this prescription? Tap the mic here to speak your question aloud.": "ఈ మందుల చీటీ గురించి ఏమైనా సందేహాలు ఉంటే ఇక్కడ మైక్ నొక్కి అడగండి.",
+
+        // 7-step Interactive Tour steps
+        "Your AI health companion. He listens, explains your reports simply, and speaks back clearly.": "నేను మీ ఆరోగ్య సహాయకుడిని. మీ మాటలు విని, మీ వైద్య నివేదికలను సులభంగా వివరిస్తాను.",
+        "Ask about symptoms, medicines, or reports here, or pick a quick starter question to begin.": "ఇక్కడ మీ అనారోగ్య లక్షణాలు, మందులు, లేదా పరీక్షల నివేదికల గురించి అడగవచ్చు.",
+        "Tap + to preview and upload a prescription or lab report, or use the mic to ask by voice.": "మీ మందుల చీటీ లేదా నివేదికను జత చేయడానికి ప్లస్ బటన్ నొక్కండి, లేదా మైక్ నొక్కి మాట్లాడండి.",
+        "Switch between New chat, Medical records, Health timeline, Body check, Family records, and Settings.": "ఇక్కడి నుండి కొత్త సంభాషణ, వైద్య నివేదికలు, ఆరోగ్య చరిత్ర, శరీర తనిఖీ, కుటుంబ వివరాలు, మరియు అమరికలకు వెళ్ళవచ్చు.",
+        "Search saved reports, add new records, or revisit the practice sample prescription anytime.": "ఇక్కడ మీ పాత నివేదికలను వెతకవచ్చు, లేదా కొత్త మందుల చీటీని జత చేయవచ్చు.",
+        "Use the top bar to switch language, open My QR, manage Appointments, or switch family profiles.": "పై భాగంలోని బటన్లతో భాషను మార్చుకోవచ్చు, క్యూఆర్ కార్డు మరియు వైద్యుల అపాయింట్‌మెంట్లను చూడవచ్చు.",
+        "Try a sample prescription to see a realistic upload, concise summary cards, and read-along voice explanation.": "ఇప్పుడు మీరు సంభాషణకు వెళ్లి మీ సందేహాలు అడగవచ్చు, లేదా నమూనా చీటీని చూడవచ్చు.",
+
+        // Guided navigation steps (guides-registry.js)
+        "Tap Medical Records to continue.": "ముందుగా వైద్య నివేదికల విభాగాన్ని నొక్కండి.",
+        "Here it is. Tap Print / PDF to save or download your record.": "మీ నివేదికను భద్రపరచడానికి లేదా ప్రింట్ చేయడానికి ఇక్కడ నొక్కండి.",
+        "Tap Medical Records first.": "ముందుగా వైద్య నివేదికల విభాగాన్ని నొక్కండి.",
+        "Tap Choose file to upload your medical report or prescription.": "మీ నివేదిక లేదా మందుల చీటీని ఎంచుకోవడానికి ఇక్కడ నొక్కండి.",
+        "Tap Take photo to capture your report with the camera.": "కెమెరాతో మీ నివేదిక ఫోటో తీయడానికి ఇక్కడ నొక్కండి.",
+        "Tap Medical Records to see your reports.": "మీ నివేదికలను చూడటానికి వైద్య నివేదికలపై నొక్కండి.",
+        "Tap Appointments to view or plan your doctor visits.": "మీ వైద్యుల సందర్శనలను చూడటానికి అపాయింట్‌మెంట్ల విభాగాన్ని నొక్కండి.",
+        "Here is Appointments. Tap Generate guide anytime to prepare questions for your next doctor visit.": "ఇది మీ అపాయింట్‌మెంట్ల విభాగం. వైద్యుడిని అడగవలసిన ప్రశ్నలను ఇక్కడ సిద్ధం చేసుకోవచ్చు.",
+        "Your appointment details are ready to review. Tap Save appointment to finish. It is not saved yet.": "మీ అపాయింట్‌మెంట్ వివరాలు సిద్ధంగా ఉన్నాయి. పూర్తి చేయడానికి సేవ్ బటన్ నొక్కండి.",
+        "Tap Appointments to continue.": "కొనసాగడానికి అపాయింట్‌మెంట్ల విభాగాన్ని నొక్కండి.",
+        "Tap Generate questions to prepare questions for your doctor visit.": "వైద్యుడిని అడగవలసిన ప్రశ్నల కోసం ఇక్కడ నొక్కండి.",
+        "Here are your doctor visit questions, ready to review or take with you.": "వైద్యుడిని అడగవలసిన ప్రశ్నలు ఇక్కడ సిద్ధంగా ఉన్నాయి.",
+        "Tell me if you want to adjust your appointment or questions using your voice.": "అపాయింట్‌మెంట్ లేదా ప్రశ్నలలో ఏమైనా మార్చాలంటే మీ గొంతుతో చెప్పండి.",
+        "Tap Health timeline to see your dated records and trends.": "తేదీ వారీగా మీ ఆరోగ్య చరిత్రను చూడటానికి ఇక్కడ నొక్కండి.",
+        "This is your Health Timeline. It shows all your medical visits, prescriptions, and lab trends in date order.": "ఇది మీ ఆరోగ్య చరిత్ర. మీ అన్ని నివేదికలు మరియు మందుల చీటీలు తేదీల క్రమంలో ఇక్కడ ఉంటాయి.",
+        "Tell me which report or trend you want to check using your voice.": "ఏ నివేదికను చూడాలనుకుంటున్నారో మీ గొంతుతో చెప్పండి.",
+        "Tap Full Body Check to explore marked health areas.": "శరీర భాగాల వారీగా ఆరోగ్య వివరాలు చూడటానికి ఇక్కడ నొక్కండి.",
+        "This is Full Body Check. Here you can see which body areas are marked in your health records and tap any area for details.": "ఇక్కడ శరీర భాగాల వారీగా మీ ఆరోగ్య సమస్యలను చూసి, వివరాలను తెలుసుకోవచ్చు.",
+        "Tell me which body area you want to inspect using your voice.": "ఏ శరీర భాగాన్ని చూడాలో మీ గొంతుతో చెప్పండి.",
+        "Tap Health details to review your summary and findings.": "మీ పూర్తి ఆరోగ్య వివరాలను చూడటానికి ఇక్కడ నొక్కండి.",
+        "This is Health Details. Here you can see your conditions, active medicines, and key health findings in one place.": "ఇక్కడ మీ అనారోగ్య సమస్యలు, ప్రస్తుత మందులు, మరియు ముఖ్య పరీక్షల వివరాలు ఒకే చోట ఉంటాయి.",
+        "Tell me what you want to check or update here using your voice.": "ఇక్కడ ఏమి చూడాలన్నా లేదా మార్చాలన్నా మీ గొంతుతో చెప్పండి.",
+        "Tap Family health records to view family profiles and reports.": "కుటుంబ సభ్యుల నివేదికలను చూడటానికి ఇక్కడ నొక్కండి.",
+        "This is Family Health Records. Here you can switch between family members and check or upload their reports separately.": "ఇక్కడ కుటుంబ సభ్యుల నివేదికలను విడివిడిగా చూసుకోవచ్చు మరియు జత చేయవచ్చు.",
+        "Tell me whose records you want to open or upload using your voice.": "ఎవరి నివేదికలు తెరవాలో లేదా జత చేయాలో మీ గొంతుతో చెప్పండి.",
+        "Here is My Family. Here you can add parents or family members so each person's health history stays separate.": "ఇక్కడ మీ తల్లిదండ్రులు లేదా కుటుంబ సభ్యుల ప్రొఫైళ్లను విడివిడిగా జోడించవచ్చు.",
+        "Tell me who you want to add or update using your voice.": "కుటుంబ సభ్యులను జోడించాలన్నా మార్చాలన్నా మీ గొంతుతో చెప్పండి.",
+        "Tap My Health to view or edit your personal profile.": "మీ వ్యక్తిగత ప్రొఫైల్‌ను చూడటానికి ఇక్కడ నొక్కండి.",
+        "Here is your personal profile where you can edit your details and preferences.": "ఇక్కడ మీ పేరు, వయసు, రక్త వర్గం వంటి వ్యక్తిగత వివరాలను మార్చుకోవచ్చు.",
+        "Tell me what you want to update in your profile using your voice — just tap the mic here.": "మీ ప్రొఫైల్‌లో ఏమి మార్చాలో చెప్పడానికి ఇక్కడ మైక్ నొక్కండి.",
+        "Tap Reminders to view or manage your medicine alerts.": "మందుల జ్ఞాపికలను చూడటానికి ఇక్కడ నొక్కండి.",
+        "Here you can manage all your scheduled medicine and care reminders.": "ఇక్కడ మీ మందుల సమయం మరియు ఆరోగ్య జ్ఞాపికలను మార్చుకోవచ్చు.",
+        "Tell me which medicine reminder you want to set or change using your voice.": "ఏ మందుల సమయాన్ని గుర్తు చేయాలో మీ గొంతుతో చెప్పండి.",
+        "Tap My QR to view and share your health profile QR code.": "మీ ఆరోగ్య గుర్తింపు కార్డును చూడటానికి ఇక్కడ నొక్కండి.",
+        "Here is My QR. It displays your Mr.Doc profile share ID. Opening this screen does not send your medical records or connect an ABHA account.": "ఇది మీ ఆరోగ్య గుర్తింపు కార్డు. దీనిని తెరవడం వల్ల మీ వ్యక్తిగత నివేదికలు ఎవరికీ పంపబడవు.",
+        "Tap the mic here if you'd like to ask anything or open another section by voice.": "మరేదైనా అడగాలన్నా లేదా వేరే విభాగానికి వెళ్ళాలన్నా ఇక్కడ మైక్ నొక్కండి.",
+        "Tap Health guidance for tips on using Mr.Doc.": "సూచనలు మరియు సహాయం కోసం ఇక్కడ నొక్కండి.",
+        "This is Health Guidance. Here you can read simple step-by-step tips for every feature in Mr.Doc.": "యాప్‌లోని ప్రతి సదుపాయాన్ని ఎలా ఉపయోగించాలో ఇక్కడ సులభంగా తెలుసుకోవచ్చు.",
+        "Tell me what you want to explore or change using your voice — just tap the mic here.": "మీకు ఏమి కావాలో చెప్పడానికి ఇక్కడ మైక్ నొక్కండి.",
+        "Tap Tutorial to start the interactive walkthrough.": "యాప్ పరిచయాన్ని ప్రారంభించడానికి ఇక్కడ నొక్కండి.",
+        "Tap Settings to customize Mr.Doc's voice, theme, language, and reading options.": "గొంతు, తెర రంగు, మరియు భాష మార్చుకోవడానికి అమరికల బటన్ నొక్కండి.",
+        "Settings is open. Here you can change voice style, pace, energy, theme, and language.": "అమరికలు తెరవబడ్డాయి. ఇక్కడ మీరు గొంతు శైలి, వేగం, రంగు, మరియు భాషను మార్చవచ్చు.",
+        "Tell me what you want to change here using your voice — tap the mic below to speak.": "ఇక్కడ ఏమి మార్చాలనుకుంటున్నారో చెప్పడానికి కింద ఉన్న మైక్ నొక్కండి.",
+        "Here is Sign out at the bottom of the sidebar. Tap it whenever you want to log out.": "ఖాతా నుండి బయటకు రావడానికి ఎడమవైపు కింద ఉన్న బటన్‌ను నొక్కండి.",
+        "Tap Recent chats here to view and switch between past conversations.": "పాత సంభాషణలను చూడటానికి ఇక్కడ నొక్కండి.",
+        "Tap this button to expand or collapse the sidebar labels.": "సైడ్ మెనూను పెద్దదిగా లేదా చిన్నదిగా చేయడానికి ఇక్కడ నొక్కండి.",
+        "Tap the plus button right here in the chat bar to upload a report or take a photo.": "నివేదికను జత చేయడానికి లేదా ఫోటో తీయడానికి ఇక్కడ ఉన్న ప్లస్ బటన్ నొక్కండి.",
+        "Tap this microphone button whenever you want to speak your message aloud.": "మీరు మాట్లాడి సందేశం పంపాలనుకున్నప్పుడు ఈ మైక్ బటన్‌ను నొక్కండి.",
+        "Tap Back to chat to return to the main conversation screen.": "తిరిగి సంభాషణ తెరకు రావడానికి ఇక్కడ నొక్కండి.",
+        "Tap Tutorial to see where to upload reports, find your records, and use other health tools.": "యాప్‌లోని అన్ని విభాగాలను చూడటానికి ఇక్కడ ఉన్న పరిచయ బటన్‌ను నొక్కండి.",
+        "Tap View full record to hear the visit notes, medicine schedule, and follow-up explained in detail.": "పూర్తి మందుల వివరాలు మరియు సూచనలు వినడానికి ఇక్కడ నొక్కండి.",
+        "Use this box to ask about your reports, medicines, or other health questions.": "మీ నివేదికలు, మందులు, లేదా ఇతర ఆరోగ్య ప్రశ్నలను ఇక్కడ అడగవచ్చు.",
+        "Tap here to switch between English, Hindi, Telugu, and Tamil.": "భాషను మార్చుకోవడానికి ఇక్కడ నొక్కండి.",
+        "Tap the moon icon to switch to dark mode.": "చీకటి రంగుకు మార్చడానికి చంద్రుడి గుర్తును నొక్కండి.",
+        "Dark mode is now turned on for easier viewing.": "కళ్ళకు సౌకర్యంగా చీకటి రంగుకు మార్చాను.",
+        "Tap the sun icon to switch to light mode.": "వెలుగు రంగుకు మార్చడానికి సూర్యుడి గుర్తును నొక్కండి.",
+        "Light mode is now turned on.": "వెలుగు రంగుకు మార్చాను.",
+        "Tap New chat to return to a fresh conversation.": "కొత్త సంభాషణ మొదలుపెట్టడానికి ఇక్కడ నొక్కండి.",
+        "You are now on the main chat screen. You can type or tap the microphone to ask me anything about your health.": "ఇప్పుడు మీరు ప్రధాన సంభాషణ తెరపై ఉన్నారు. ఇక్కడ టైప్ చేసి లేదా మైక్ నొక్కి నన్ను అడగవచ్చు.",
+        "Tap Choose file to select your report. I will read it after you choose it.": "మీ నివేదిక ఫైల్‌ను ఎంచుకోవడానికి ఇక్కడ నొక్కండి.",
+        "Tap Take photo to open the camera and capture your report.": "కెమెరాతో ఫోటో తీయడానికి ఇక్కడ నొక్కండి.",
+        "Check the selected family member, then tap Add health report to choose their report.": "కుటుంబ సభ్యుడి పేరును చూసి, వారి నివేదికను జత చేయండి.",
+
+        // Sample prescription narration speeches (entry/prescription-demo.js)
+        "This sample describes a shallow cut on the bottom of the right foot. The clinic note says the cut was cleaned and dressed, and a tetanus injection was already given. The prescription lists three tablets, an ointment, dressing instructions, and a follow-up after two days.": "ఈ నమూనా మందుల చీటీలో కుడి అరికాలిపై చిన్న గాయం గురించి ఉంది. ఆసుపత్రిలో గాయాన్ని శుభ్రం చేసి కట్టు కట్టి, ధనుర్వాతం టీకా కూడా వేశారు. ఇందులో మూడు మాత్రలు, ఒక లేపనం, కట్టు జాగ్రత్తలు, మరియు రెండు రోజుల తర్వాత మళ్ళీ చూపించాలని రాసి ఉంది.",
+        "First, why this visit happened. On 14 October at 6:45 PM, the patient stepped barefoot on a sharp blade, leaving a shallow 2.5 centimeter cut on the sole of the right foot with mild bleeding and no object left inside.": "మొదటగా, ఈ ఆసుపత్రి సందర్శన ఎందుకు జరిగిందంటే, అక్టోబర్ 14 సాయంత్రం 6:45 గంటలకు చెప్పులు లేకుండా నడవడం వల్ల కుడి అరికాలిపై సుమారు రెండున్నర సెంటీమీటర్ల చిన్న గాయమైంది, లోపల ఏమీ ఇరుక్కోలేదు.",
+        "Second, what was already done at the clinic. The wound was cleaned and dressed, and a tetanus injection was already given there, so that is already completed.": "రెండవది, ఆసుపత్రిలో ఇప్పటికే చేసిన చికిత్స. గాయాన్ని శుభ్రం చేసి కొత్త కట్టు కట్టారు, మరియు ధనుర్వాతం టీకా కూడా అక్కడే వేశారు కాబట్టి మళ్ళీ ఇంట్లో వేయాల్సిన అవసరం లేదు.",
+        "Third, the four medicines. Amoxiclav 625 mg and Zerodol-P are twice daily, morning and night after food, though Zerodol-P leaves strength blank. Pantocid 40 mg is one tablet before breakfast for five days. Mupirocin ointment is applied daily with the duration left blank.": "మూడవది, సూచించిన నాలుగు మందులు. అమోక్సిక్లావ్ 625 ఎంజీ మరియు జీరోడాల్-పి రోజుకు రెండుసార్లు ఉదయం మరియు రాత్రి భోజనం తర్వాత వేసుకోవాలి. పాంటోసిడ్ 40 ఎంజీ ఉదయం టిఫిన్ ముందు ఒక మాత్ర ఐదు రోజులు వేసుకోవాలి. మ్యూపిరోసిన్ లేపనాన్ని ప్రతిరోజూ గాయంపై రాయాలి.",
+        "Fourth, home care and follow-up. Keep the foot raised, avoid putting weight on it, keep the dressing dry, and plan a review visit after two days.": "నాల్గవది, ఇంట్లో తీసుకోవాల్సిన జాగ్రత్తలు. కాలిని కాస్త ఎత్తులో ఉంచి, బరువు పెట్టకండి. కట్టు తడవకుండా పొడిగా ఉంచి, రెండు రోజుల తర్వాత తిరిగి డాక్టర్‌ను కలవండి.",
+        "Finally, before leaving the pharmacy, ask to confirm any blank strength or duration, and check who will change the dressing.": "చివరగా, మందుల దుకాణం నుండి బయలుదేరే ముందు, జీరోడాల్-పి బలం మరియు లేపనం ఎన్ని రోజులు వాడాలో స్పష్టంగా అడిగి తెలుసుకోండి.",
+      };
+      const TE_GUIDE_PHRASES = [
+        [/^Tap Plus icon/i, "నివేదికను జత చేయడానికి ప్లస్ బటన్ నొక్కండి."],
+        [/^Click Medical records/i, "వైద్య నివేదికల విభాగాన్ని నొక్కండి."],
+        [/^Tap Choose file/i, "ఫైల్ ఎంచుకోవడానికి ఇక్కడ నొక్కండి."],
+        [/^Tap Take photo/i, "ఫోటో తీయడానికి ఇక్కడ నొక్కండి."],
+        [/^Tap Appointments/i, "అపాయింట్‌మెంట్ల విభాగాన్ని నొక్కండి."],
+        [/^Tap Timeline/i, "ఆరోగ్య చరిత్ర చూడటానికి ఇక్కడ నొక్కండి."],
+        [/^Tap Full body check/i, "శరీర తనిఖీ చూడటానికి ఇక్కడ నొక్కండి."],
+        [/^Tap Health details/i, "ఆరోగ్య వివరాలు చూడటానికి ఇక్కడ నొక్కండి."],
+        [/^Tap My Family/i, "కుటుంబ విభాగాన్ని నొక్కండి."],
+        [/^Tap Family health records/i, "కుటుంబ ఆరోగ్య నివేదికల విభాగాన్ని నొక్కండి."],
+        [/^Tap My Health/i, "మీ ప్రొఫైల్ చూడటానికి ఇక్కడ నొక్కండి."],
+        [/^Tap Reminders/i, "జ్ఞాపికలు చూడటానికి ఇక్కడ నొక్కండి."],
+        [/^Tap My QR/i, "మీ ఆరోగ్య గుర్తింపు కార్డు చూడటానికి ఇక్కడ నొక్కండి."],
+        [/^Tap Tutorial/i, "యాప్ పరిచయం చూడటానికి ఇక్కడ నొక్కండి."],
+        [/^Tap Health guidance/i, "ఆరోగ్య సూచనల విభాగాన్ని నొక్కండి."],
+        [/^Tap Settings/i, "అమరికల విభాగాన్ని నొక్కండి."],
+        [/^Hi(?:,\s*([^!]+))?!\s*Welcome to Mr\.Doc\./i, (_, n) => `${n ? `నమస్కారం ${n}! ` : "నమస్కారం! "}మిస్టర్ డాక్‌కు స్వాగతం. మీరు ఇక్కడ మీ వైద్య నివేదికలను భద్రపరుచుకుని వివరాలను తెలుసుకోవచ్చు.`],
+      ];
+      function localizeSpeechText(text) {
+        const raw = String(text || "").trim();
+        if (!raw || activeVoiceLang() !== "te" || /[\u0C00-\u0C7F]/.test(raw)) return raw;
+        if (TE_EXACT_SPEECH[raw]) return TE_EXACT_SPEECH[raw];
+        for (const [re, out] of TE_GUIDE_PHRASES) {
+          const m = raw.match(re);
+          if (m) return typeof out === "function" ? out(...m) : out;
+        }
+        return raw;
+      }
 
       function cleanSpeechText(text) {
         return String(text || "")
@@ -5393,6 +5723,7 @@
 
       function speakText(text, audio = "", allowBrowserVoice = true, options = {}) {
         stopSpeech();
+        if (!audio) text = localizeSpeechText(text);
         if (!audio && !allowBrowserVoice) {
           notify(
             "Mr.Doc's fixed voice is temporarily unavailable. You can still read the reply.",
@@ -5472,7 +5803,7 @@
             utterance.rate = currentVoicePrefs().voicePace;
             const matchingVoice = speechSynthesis
               .getVoices()
-              .find((v) => v.lang.toLowerCase().startsWith(S.lang));
+              .find((v) => v.lang.toLowerCase().startsWith(speechShortLanguage()));
             if (matchingVoice) utterance.voice = matchingVoice;
             window._curUtt = utterance;
             utterance.onstart = activateSpeakPose;
@@ -5902,7 +6233,21 @@
         if (task.action === "close") { guideEngine?.cancel(); ["appointment-guide-overlay","reminders-overlay","medicine-reminder-setup-overlay","health-qr-overlay"].forEach(id => { const modal=document.getElementById(id); if(modal)modal.hidden=true; }); return task.reply; }
         if (task.action === "navigate") { pendingVoiceFamily=null; guideEngine?.cancel(); switchPage(v.page); return task.reply; }
         if (task.action === "theme") { document.querySelector(v.theme === "dark" ? "#theme-dark" : "#theme-light")?.click(); return task.reply; }
-        if (task.action === "language") { document.querySelector(`[data-lang="${v.language}"]`)?.click(); return task.reply; }
+        if (task.action === "language") {
+          const nextVoiceLang = ["en", "hi", "te", "ta"].includes(v.language) ? v.language : "en";
+          S.voiceLang = nextVoiceLang;
+          assistantSpeechLanguage = ({ en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" })[nextVoiceLang] || "";
+          save();
+          updateSpeechUI();
+          syncSettingsUI();
+          const switchedMsg = {
+            te: "ఇకపై నేను మీతో తెలుగులో మాట్లాడతాను. స్క్రీన్ ఇంగ్లీష్‌లోనే ఉంటుంది.",
+            hi: "अब मैं आपसे हिंदी में बात करूँगा। स्क्रीन अंग्रेज़ी में ही रहेगी।",
+            ta: "இனி நான் உங்களுடன் தமிழில் பேசுவேன்.",
+            en: "Got it! I will speak with you in English.",
+          }[nextVoiceLang];
+          return switchedMsg || task.reply;
+        }
         if (task.action === "reader") { switchPage("me"); if (S.readerMode !== v.enabled) document.querySelector("#reader-mode")?.click(); return task.reply; }
         if (task.action === "formDraft") {
           Object.entries(v.changes).forEach(([selector,value]) => voiceField(selector,value));
@@ -6174,9 +6519,9 @@
           }
         },
         getContext: () => ({ conversationId: cur()?.id, accountId: cloudAuth?.user.id || "", guest: !cloudAuth,
-          prewarmVoice: Boolean(voice), ...currentVoicePrefs(),
+          prewarmVoice: Boolean(voice), voiceLang: activeVoiceLang(), ...currentVoicePrefs(),
           ...(!cloudAuth ? { workspace: { ...S, chats: cur() ? [cur()] : [] } } : {}),
-          context: { page: activePage, selectedRecordId: S.curRecord || "", selectedMemberId: activePage === "family-records" ? S.familySelectedMemberId : "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, timezoneOffset: new Date().getTimezoneOffset(),
+          context: { page: activePage, selectedRecordId: (activePage === "prescription-demo" && prescriptionDemo?.recordId) || S.curRecord || "", selectedMemberId: activePage === "family-records" ? S.familySelectedMemberId : "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, timezoneOffset: new Date().getTimezoneOffset(), voiceLang: activeVoiceLang(),
             ...(activePage === "prescription-demo" && prescriptionDemo ? { activeSamplePrescription: { title: prescriptionDemo.title, summary: prescriptionDemo.summary, sections: prescriptionDemo.sections } } : {}) } }),
         isCurrent: id => cur()?.id === id,
         request: (payload, signal) => requestJson(CONFIG.assistantEndpoint, payload, signal, 90000),
@@ -6211,12 +6556,14 @@
       let pendingGuideOptions = {};
       function matchStandaloneGuideCommand(text) {
         const trimmed = String(text || "").trim();
-        // Let full conversational questions go through the AI so reply & stepPrompts match what the user asked.
+        // Let multi-part conversational questions go through the AI so reply & stepPrompts match what the user asked.
         if (!trimmed || /\b(?:and|also|then|plus|where|how|why|what|show|can you|please|log\s*out|sign\s*out)\b|[;?,]/i.test(trimmed)) return null;
+        if (/(?:మరియు|అలాగే|తర్వాత|ఎందుకు|ఏమిటి|అంటే\s*ఏమి)/.test(trimmed)) return null;
         if (/\b(?:demo|example|simulate|hypothetical|what happens|how (?:will|would) you)\b/i.test(trimmed)) return null;
         if (!window.MrDocVoiceActions?.create || voiceTasks?.isActive()) return null;
         const statelessTask = window.MrDocVoiceActions.create({ getContext: voiceActionContext }).handle(trimmed);
-        if (!statelessTask || statelessTask.type !== "action" || statelessTask.action !== "guide") return null;
+        if (!statelessTask || statelessTask.type !== "action") return null;
+        if (!["guide", "theme", "language", "reader", "reminders", "qr", "upload", "camera", "close", "tutorial"].includes(statelessTask.action)) return null;
         return statelessTask;
       }
       function setChatBusy(value) {
@@ -6261,18 +6608,23 @@
         }
         const standaloneGuide = matchStandaloneGuideCommand(text);
         if (standaloneGuide) {
-          const reply = performVoiceAction(standaloneGuide) || "I will show you the way. Follow the highlighted control.";
+          const rawReply = performVoiceAction(standaloneGuide) || "I will show you the way. Follow the highlighted control.";
+          const reply = localizeSpeechText(rawReply);
           chat.msgs.push({ role: "assistant", text: reply });
           save();
           if (pendingChat === request) pendingChat = null;
           setChatBusy(false);
+          let replyBubble = null;
           if (activePage === "chat") {
             removeEmptyAndChipsForLiveChat();
-            bubble("assistant", reply, undefined, { live: true });
+            replyBubble = bubble("assistant", reply, undefined, { live: true });
           }
           renderDrawerChats();
           renderAssistantWorkspace();
           window.dispatchEvent(new Event("mrdoc:conversation-updated"));
+          if (voice && options.speak !== false && standaloneGuide.action !== "guide" && standaloneGuide.action !== "tutorial") {
+            speakText(reply, "", true, { bubbleEl: replyBubble });
+          }
           return { reply, handoff: true, audio: "" };
         }
         if (activePage === "chat") showThinkingBubble();
@@ -7915,7 +8267,7 @@
             stopSpeech();
             return;
           }
-          const sample = voicePreviewSamples[S.lang] || voicePreviewSamples.en;
+          const sample = voicePreviewSamples[activeVoiceLang()] || voicePreviewSamples.en;
           speakText(sample, "", true);
         });
         settingsOverlay.querySelectorAll("[data-settings-theme]").forEach((btn) => {
@@ -8569,12 +8921,9 @@
             if (drawerOpen()) openDrawer(false);
             renderChat();
           }
+          window.__mrdocInstantSamplePending = false;
           if (action === "sample") {
-            window.__mrdocInstantSamplePending = false;
             void runPrescriptionDemo();
-          } else if (window.__mrdocInstantSamplePending) {
-            window.__mrdocInstantSamplePending = false;
-            setTimeout(() => guideEngine?.startGuide("uploadRecord"), 260);
           } else if (action === "chat") inviteHealthChat();
           else $("#top-tutorial-btn").focus({ preventScroll: true });
         }
@@ -8631,16 +8980,40 @@
             gate.setAttribute("role", "dialog");
             gate.setAttribute("aria-modal", "true");
             gate.setAttribute("aria-label", "Start voice experience");
+            const currentGateLang = activeVoiceLang();
             gate.innerHTML = `
               <div class="mrdoc-instant-gate-center">
                 <p class="mrdoc-instant-gate-kicker">MR.DOC · HEALTH COPILOT</p>
                 <p class="mrdoc-instant-gate-desc">Review your medical reports, organize your daily medicines, and explore every section naturally with voice guidance.</p>
+                <div class="mrdoc-gate-langs" role="radiogroup" aria-label="Choose spoken voice language">
+                  ${[
+                    ["en", "English"],
+                    ["te", "తెలుగు · Telugu"],
+                    ["hi", "हिन्दी · Hindi"],
+                    ["ta", "தமிழ் · Tamil"],
+                  ].map(([code, label]) => `<button type="button" class="mrdoc-gate-lang${currentGateLang === code ? " is-active" : ""}" data-gate-lang="${code}" aria-checked="${currentGateLang === code}">${label}</button>`).join("")}
+                </div>
               </div>
               <div class="mrdoc-instant-gate-footer">
                 <button type="button" class="mrdoc-instant-start-btn" id="mrdoc-instant-start-btn">Get Started</button>
               </div>
             `;
             document.body.appendChild(gate);
+            gate.querySelectorAll("[data-gate-lang]").forEach((btn) => {
+              btn.addEventListener("click", () => {
+                const chosen = btn.dataset.gateLang;
+                if (!["en", "hi", "te", "ta"].includes(chosen)) return;
+                S.voiceLang = chosen;
+                assistantSpeechLanguage = "";
+                save();
+                syncSettingsUI();
+                gate.querySelectorAll("[data-gate-lang]").forEach((el) => {
+                  const active = el.dataset.gateLang === chosen;
+                  el.classList.toggle("is-active", active);
+                  el.setAttribute("aria-checked", String(active));
+                });
+              });
+            });
             const startBtn = gate.querySelector("#mrdoc-instant-start-btn");
             startBtn?.focus({ preventScroll: true });
             startBtn?.addEventListener("click", async () => {

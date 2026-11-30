@@ -153,7 +153,7 @@
       profile: workspace.profile || {},
       draft: workspace.onboardingDraft,
       username: user?.username || workspace.profile?.name || "",
-      language: ({ en: "English", hi: "Hindi", te: "Telugu", ta: "Tamil" })[workspace.lang] || "English",
+      language: ({ en: "English", hi: "Hindi", te: "Telugu", ta: "Tamil" })[workspace.voiceLang || workspace.lang] || "English",
       onDraft: draft => { try { updateWorkspace(state => { state.onboardingDraft = draft; }); } catch (_) {} },
       onLater: async () => {
         try {
@@ -166,7 +166,9 @@
           state.profile = { ...(state.profile || {}), ...profile };
           state.onboardingStatus = "complete";
           delete state.onboardingDraft;
-          state.lang = ({ English: "en", Hindi: "hi", Telugu: "te", Tamil: "ta" })[profile.language] || state.lang || "en";
+          // Screen UI stays cleanly in English; spoken replies & TTS use voiceLang!
+          state.voiceLang = ({ English: "en", Hindi: "hi", Telugu: "te", Tamil: "ta" })[profile.voiceLanguage || profile.language] || state.voiceLang || state.lang || "en";
+          if (!state.lang) state.lang = "en";
         });
         if (csrfToken) await saveCloudWorkspace(readWorkspace(), csrfToken);
       },
@@ -417,13 +419,15 @@
     const workspace = readWorkspace();
     window.MrDocOnboarding.open({
       profile: workspace.profile || {}, draft: workspace.onboardingDraft,
-      language: ({ en: "English", hi: "Hindi", te: "Telugu", ta: "Tamil" })[workspace.lang] || "English",
+      language: ({ en: "English", hi: "Hindi", te: "Telugu", ta: "Tamil" })[workspace.voiceLang || workspace.lang] || "English",
       onDraft: draft => { try { updateWorkspace(state => { state.onboardingDraft = draft; }); } catch (_) {} },
       onLater: () => { try { updateWorkspace(state => { state.onboardingStatus = "deferred"; }); } catch (_) {} },
       onComplete: async profile => updateWorkspace(state => {
         state.profile = { ...(state.profile || {}), ...profile };
         state.onboardingStatus = "complete"; delete state.onboardingDraft;
-        state.lang = ({ English: "en", Hindi: "hi", Telugu: "te", Tamil: "ta" })[profile.language] || state.lang || "en";
+        // Screen UI stays cleanly in English; spoken replies & TTS use voiceLang!
+        state.voiceLang = ({ English: "en", Hindi: "hi", Telugu: "te", Tamil: "ta" })[profile.voiceLanguage || profile.language] || state.voiceLang || "en";
+        if (!state.lang) state.lang = "en";
       }),
       onExit: showVideo
     });

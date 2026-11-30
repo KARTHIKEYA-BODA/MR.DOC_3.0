@@ -22,3 +22,18 @@ test('unrecognized intent cannot trigger an app action',()=>{assert.equal(make()
 
 test('indirect navigation and QR variants use the original dotted guides',()=>{for(const [input,id] of [['where do I upload my reports','uploadRecord'],['where is the full body check','openBodyCheck'],['find full body check','openBodyCheck'],['where is the QR','openHealthQr'],['find my QR','openHealthQr'],['take me to the QR','openHealthQr'],['show me the QR','openHealthQr'],['where can I change the voice','openSettings'],['how do I add a report','uploadRecord']]){const r=make().handle(input);assert.equal(r.action,'guide',input);assert.equal(r.values.guideId,id,input);assert.equal(r.handoff,true);}});
 test('unknown short navigation requests clarify without medical chat',()=>{const r=make().handle('show me the qe');assert.equal(r.action,'message');assert.match(r.reply,/didn't understand/);assert.match(r.reply,/request again/);});
+
+test('Telugu and Tanglish voice commands trigger locally without AI calls',()=>{
+  const t=make();
+  assert.equal(t.handle('సెట్టింగ్స్ తెరువు').values.guideId,'openSettings');
+  assert.equal(t.handle('రిపోర్ట్ అప్‌లోడ్').values.guideId,'uploadRecord');
+  assert.equal(t.handle('ఫోటో తీయి').values.guideId,'takeRecordPhoto');
+  assert.equal(t.handle('క్యూఆర్ చూపించు').values.guideId,'openHealthQr');
+  assert.equal(t.handle('డార్క్ మోడ్').action,'theme');
+  assert.equal(t.handle('డార్క్ మోడ్').values.theme,'dark');
+  assert.equal(t.handle('లైట్ మోడ్').values.theme,'light');
+  assert.equal(t.handle('తెలుగులో మాట్లాడు').action,'language');
+  assert.equal(t.handle('తెలుగులో మాట్లాడు').values.language,'te');
+  assert.equal(t.handle('ఆపు').close,true);
+  assert.equal(t.handle('apayintment chupinchandi').values.guideId,'openAppointments');
+});

@@ -1342,10 +1342,10 @@ def normalize_record(value):
     if not isinstance(value, dict):
         raise ValueError("Analysis returned an invalid record.")
     record = {}
-    for key in ("recordType", "title", "facility", "doctorName", "patientName", "patientAge", "patientGender", "date", "summary", "abnormalExplanation", "bodySite", "injuryDescription", "cause", "injuryStartDate"):
+    for key in ("recordType", "title", "facility", "doctorName", "patientName", "patientAge", "patientGender", "patientWeight", "vitalsOrMetrics", "followUp", "followUpSpeech", "date", "summary", "abnormalExplanation", "bodySite", "injuryDescription", "cause", "injuryStartDate"):
         item = value.get(key, "")
         record[key] = str(item).strip() if isinstance(item, (str, int, float)) else ""
-    for key in ("bodySite", "injuryDescription", "cause", "patientAge", "patientGender"):
+    for key in ("bodySite", "injuryDescription", "cause", "patientAge", "patientGender", "patientWeight", "vitalsOrMetrics", "followUp", "followUpSpeech"):
         record[key] = record[key][:500]
     if record["date"]:
         try:
@@ -1374,7 +1374,7 @@ def normalize_record(value):
         return None
 
     for key, fields in (
-        ("medicines", ("name", "dosage", "strength", "form", "frequency", "timing", "duration", "instructions", "sourceText", "rawText")),
+        ("medicines", ("name", "dosage", "strength", "form", "frequency", "timing", "duration", "instructions", "spokenSchedule", "sourceText", "rawText")),
         ("labTests", ("test", "value", "unit", "referenceRange", "status", "interpretation", "sourceText")),
     ):
         items = value.get(key, [])
@@ -1556,6 +1556,10 @@ Return ONLY strict JSON with this schema:
   "patientName": "Visible patient name or empty string",
   "patientAge": "Age explicitly printed in this document or empty string",
   "patientGender": "Sex explicitly printed in this document or empty string",
+  "patientWeight": "Weight printed in this document (e.g. 58 kg) or empty string",
+  "vitalsOrMetrics": "Key printed clinical readings or markers (e.g. eGFR: 28, BP: 130/80) or empty string",
+  "followUp": "Follow-up or review instruction printed in the document (e.g. Review after 2 weeks) or empty string",
+  "followUpSpeech": "Natural spoken translation of followUp in {lang_name} that any patient can easily understand aloud",
   "date": "YYYY-MM-DD or empty string",
   "verbatimTranscription": "All readable text in original language and line order; [unclear] for unreadable parts",
   "imageQuality": "good|fair|poor",
@@ -1567,9 +1571,9 @@ Return ONLY strict JSON with this schema:
   "cause": "cause or mechanism only if explicitly stated in the document, otherwise empty",
   "injuryStartDate": "YYYY-MM-DD only if explicitly stated as when it started, otherwise empty",
   "documentedSeverity": "low|medium|serious only if explicitly written, otherwise empty",
-  "medicines": [{{"rawText":"complete exact line","sourceText":"same exact line","name":"exact name or illegible","strength":"visible strength or empty","form":"visible form or empty","dosage":"visible dosage or empty","frequency":"visible notation or empty","timing":"visible timing or empty","duration":"visible duration or empty","instructions":"other visible instruction or empty","confidence":0.0,"reminderTimes":[],"alternatives":[]}}],
+  "medicines": [{{"rawText":"complete exact line","sourceText":"same exact line","name":"exact name or illegible","strength":"visible strength or empty","form":"visible form or empty","dosage":"visible dosage or empty","frequency":"visible notation or empty","timing":"visible timing or empty","duration":"visible duration or empty","instructions":"other visible instruction or empty","spokenSchedule":"Plain everyday spoken explanation in {lang_name} explaining when/how to take this medicine (after/before food, morning/night, duration, warnings) with NO cryptic English words or abbreviations if {lang_name} is not English","confidence":0.0,"reminderTimes":[],"alternatives":[]}}],
   "labTests": [{{"test":"visible parameter","value":"visible value","unit":"visible unit or empty","referenceRange":"range printed in the document or empty; never invent or recalibrate","status":"NORMAL|HIGH|LOW|CRITICAL|UNKNOWN; UNKNOWN if no printed flag and no printed range","interpretation":"explicitly printed interpretation or empty","sourceText":"exact original line"}}],
-  "summary": "A concise description of the document in {lang_name}; no inferred diagnoses or advice",
+  "summary": "A warm, patient-friendly spoken summary of the document written completely in everyday {lang_name} (avoid English filler/schedule words when {lang_name} is not English); no inferred diagnoses or advice",
   "abnormalExplanation": "Only what the document explicitly states, otherwise empty",
   "selfCareTips": [],
   "doctorQuestions": []
@@ -2691,7 +2695,7 @@ class Handler(SimpleHTTPRequestHandler):
                 context_raw = data.get("context") or {}
                 if not isinstance(context_raw, dict):
                     raise ValueError("Invalid assistant context.")
-                context = {key: str(context_raw.get(key) or "")[:100] for key in ("page", "selectedRecordId", "selectedMemberId", "timezone")}
+                context = {key: str(context_raw.get(key) or "")[:100] for key in ("page", "selectedRecordId", "selectedMemberId", "timezone", "voiceLang")}
                 offset = context_raw.get("timezoneOffset", 0)
                 context["timezoneOffset"] = offset if type(offset) in (int, float) else 0
                 sample_raw = context_raw.get("activeSamplePrescription")
@@ -2721,7 +2725,7 @@ class Handler(SimpleHTTPRequestHandler):
                 if data.get("prewarmVoice") is True and not result.get("actions") and result.get("reply"):
                     prewarm_tts_stream(
                         result["reply"],
-                        result.get("replyLanguage") or workspace.get("lang", "en"),
+                        result.get("replyLanguage") or context.get("voiceLang") or workspace.get("lang", "en"),
                         voice_style=data.get("voiceStyle", "spark"),
                         voice_pace=data.get("voicePace"),
                         voice_energy=data.get("voiceEnergy"),

@@ -727,6 +727,8 @@ class SupabaseClient:
             "familyMembers": family_members,
             "operationReceipts": snapshot.get("operationReceipts", [])[-100:] if isinstance(snapshot.get("operationReceipts"), list) else [],
         }
+        if isinstance(snapshot.get("firstVisitWelcome"), bool):
+            state["firstVisitWelcome"] = snapshot["firstVisitWelcome"]
         if prof and prof.get("onboarding_draft") is not None:
             state["onboardingDraft"] = prof["onboarding_draft"]
         updated_at = (prof or {}).get("updated_at") or (ud_row or {}).get("updated_at")

@@ -8,13 +8,14 @@ from unittest.mock import patch, MagicMock
 import server
 
 class VoiceIntegrationTests(unittest.TestCase):
-    def test_browser_can_load_every_voice_script_and_secrets_stay_private(self):
+    def test_browser_can_load_voice_and_sample_scripts_and_secrets_stay_private(self):
         httpd = server.MrDocHTTPServer(('127.0.0.1', 0), server.Handler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             origin = 'http://127.0.0.1:' + str(httpd.server_port)
-            for file in ('voice-tasks.js','voice-actions.js','app.js','guides-registry.js','guide-engine.js','guide-overlay.js'):
+            for file in ('voice-tasks.js', 'voice-actions.js', 'app.js', 'guides-registry.js',
+                         'guide-engine.js', 'guide-overlay.js', 'entry/prescription-demo.js'):
                 with urllib.request.urlopen(origin + '/' + file + '?test=voice') as response:
                     self.assertEqual(response.status, 200)
                     self.assertIn('javascript', response.headers.get('Content-Type'))

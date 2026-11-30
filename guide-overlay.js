@@ -99,11 +99,6 @@
 
     const backdrop = document.createElement("div");
     backdrop.className = "guide-backdrop";
-    // Ignore clicks anywhere outside the cutout target hole
-    backdrop.addEventListener("click", (e) => {
-      e.preventDefault();
-      e.stopPropagation();
-    });
 
     const svg = document.createElementNS(NS, "svg");
     svg.setAttribute("class", "guide-svg");
@@ -137,6 +132,7 @@
     bubble.innerHTML = `
       <span class="guide-bubble-step" id="guide-step-label" hidden></span>
       <p class="guide-bubble-text" id="guide-bubble-text"></p>
+      <p class="guide-dismiss-hint">Tap outside or press Esc to close.</p>
     `;
 
     const cursor = document.createElement("div");
@@ -151,8 +147,7 @@
     const skipBtn = document.createElement("button");
     skipBtn.type = "button";
     skipBtn.className = "guide-skip";
-    skipBtn.textContent = "Skip";
-    skipBtn.setAttribute("aria-label", "Skip guide");
+    skipBtn.textContent = "Close guide";
     const pauseBtn = document.createElement("button");
     pauseBtn.type = "button";
     pauseBtn.className = "guide-skip guide-pause";
@@ -538,6 +533,10 @@
       /** @param {() => void} handler */
       onSkip(handler) {
         skipBtn.onclick = handler;
+        backdrop.onclick = (event) => {
+          event.stopPropagation();
+          handler();
+        };
       },
       onPause(handler) { pauseBtn.onclick = handler; },
       setPausable(enabled) { pauseBtn.hidden = !enabled; },

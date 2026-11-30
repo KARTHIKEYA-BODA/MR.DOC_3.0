@@ -109,7 +109,7 @@
         const line = element("p", result.message, result.status === "failed" ? "assistant-inline-error" : "assistant-outcome"); body.append(line);
         if (result.undoToken) { const button = element("button", copy[11]); button.type = "button"; button.onclick = () => deps.undo(result.undoToken); body.append(button); }
       }
-      section.hidden = !drafts.length && !(next.choices || []).length && !(next.results || []).length && !(next.controls || []).length && next.sync !== "error";
+      section.hidden = true;
       if (focusDraft && focusName) {
         const card = [...body.querySelectorAll("[data-draft-id]")].find(node => node.dataset.draftId === focusDraft);
         const input = [...(card?.querySelectorAll("input,textarea,select") || [])].find(node => node.name === focusName);

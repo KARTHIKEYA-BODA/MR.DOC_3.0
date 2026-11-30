@@ -1088,7 +1088,7 @@
         const el = document.createElement("div");
         el.id = "mrdoc-thinking-bubble";
         el.className = "m a is-thinking msg-enter";
-        el.innerHTML = '<div class="thinking-pill"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Mr.Doc is thinking…</span></div>';
+        el.innerHTML = '<div class="thinking-pill"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Mr.Doc is thinking</span></div>';
         msgsEl.appendChild(el);
         scrollMsgsToBottom(true);
         return el;
@@ -1323,7 +1323,8 @@
         finishActiveTextStream();
         window.MrDocAssistant?.render();
         window.dispatchEvent(new Event("mrdoc:conversation-updated"));
-        const c = cur();
+        const isTouring = document.body.classList.contains("touring");
+        const c = isTouring ? null : cur();
         $("#msgs").innerHTML = "";
 
         if (!c || !c.msgs.length) {
@@ -1337,6 +1338,7 @@
         if (c && c.msgs) {
           c.msgs.forEach((m) => bubble(m.role, m.text, m.recordId));
         }
+        if (!isTouring) renderPrescriptionDemoMessage();
 
         // Suggestions on TOP, stacked vertically
         const ch = $("#chips");
@@ -1546,6 +1548,9 @@
       }
       function switchPage(page, options = {}) {
         if (!$(`#view-${page}`)) return;
+        if (activePage === "prescription-demo" && page !== activePage) {
+          stopPrescriptionNarration();
+        }
         if (activePage === "body" && page !== "body") window.MrDocAnatomy?.dispose();
         if (!options.assistant) cancelPendingChat();
         stopSpeech();
@@ -1578,8 +1583,9 @@
         }
 
         // Update active state in drawer nav & More (...) menu
+        const navPage = page === "prescription-demo" ? "records" : page;
         document.querySelectorAll(".nav-item").forEach((btn) => {
-          const isCurrent = btn.dataset.page === page;
+          const isCurrent = btn.dataset.page === navPage;
           btn.classList.toggle("on", isCurrent);
           if (isCurrent) btn.setAttribute("aria-current", "page");
           else btn.removeAttribute("aria-current");
@@ -2115,7 +2121,7 @@
         el.querySelector("#family-report-file").addEventListener("change", (event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) handleFileUpload(file, member.id);
+          if (file) confirmUploadFile(file, member.id, () => el.querySelector("#family-report-file")?.click());
         });
       }
 
@@ -2669,6 +2675,10 @@
       <label for="record-search">Search your records</label>
       <input id="record-search" type="search" placeholder="Search title, clinic or date" value="${esc(recordQuery)}">
       <div id="record-results" class="record-results"></div>
+      <div class="demo-library-row">
+        <span><b>Sample prescription</b><small>Practice how Mr.Doc explains prescriptions without touching your health history</small></span>
+        <button class="btn-sm btn-sec" id="open-records-prescription-demo" type="button">View sample</button>
+      </div>
     </div>
 
     <!-- Upload Dropzone -->
@@ -2927,7 +2937,7 @@
           dz.classList.remove("drag");
           if (e.dataTransfer.files.length !== 1)
             return notify("Please upload one report at a time.", true);
-          handleFileUpload(e.dataTransfer.files[0]);
+          confirmUploadFile(e.dataTransfer.files[0]);
         });
         $("#record-search").oninput = (e) => {
           recordQuery = e.target.value;
@@ -2955,6 +2965,10 @@
           window.location.reload();
         });
         renderRecordResults();
+        $("#open-records-prescription-demo")?.addEventListener("click", () => {
+          prescriptionDemo = prescriptionDemo || window.MrDocPrescriptionDemo?.build(accountDisplayName());
+          if (prescriptionDemo) openPrescriptionDemo();
+        });
         updateUploadUI();
         $("#review-flagged-record")?.addEventListener("click", () => openOcrReview(selected));
         $("#print-record")?.addEventListener("click", () => {
@@ -3813,6 +3827,378 @@
       // ---------------------------------------------------------------------------
 
       let uploading = false;
+      let prescriptionDemo = null;
+      let prescriptionDemoChatId = null;
+      let prescriptionNarration = null;
+      let firstVisitTourStarted = false;
+
+      function accountDisplayName() {
+        return [cloudAuth?.user?.username, S.profile.name]
+          .find((name) => typeof name === "string" && name.trim() && !name.includes("@")) || "";
+      }
+
+      function inviteHealthChat() {
+        if (activePage !== "chat") return;
+        if (!guideEngine?.startGuide("firstVisitChat")) $("#inp").focus();
+      }
+
+      function renderPrescriptionDemoMessage() {
+        if (!prescriptionDemo || prescriptionDemoChatId !== S.active) return;
+        const message = document.createElement("div");
+        message.className = "m a prescription-demo-message";
+        message.id = "prescription-demo-message";
+        const title = document.createElement("strong");
+        title.textContent = prescriptionDemo.title;
+        const summary = document.createElement("p");
+        summary.id = "prescription-demo-summary";
+        summary.textContent = prescriptionDemo.summary;
+        const button = document.createElement("button");
+        button.className = "btn-sm btn-pri";
+        button.id = "open-prescription-demo";
+        button.dataset.guideId = "nav-prescription-full";
+        button.type = "button";
+        button.textContent = "View full record";
+        button.onclick = openPrescriptionDemo;
+        message.append(title, summary, button);
+        $("#prescription-demo-message")?.remove();
+        $("#msgs").append(message);
+        scrollMsgsToBottom(false);
+        return message;
+      }
+
+      function leavePrescriptionDemo() {
+        guideEngine?.cancel();
+        if (activePage === "prescription-demo") switchPage("chat");
+        inviteHealthChat();
+      }
+
+      const SAMPLE_PRESCRIPTION_PREVIEW_URI = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="320" height="200" viewBox="0 0 320 200"><rect width="320" height="200" rx="14" fill="#f7fbfd" stroke="#cde2ec" stroke-width="2"/><rect x="20" y="18" width="120" height="10" rx="5" fill="#1b7ca8"/><rect x="20" y="34" width="180" height="7" rx="3.5" fill="#7aa0b3"/><line x1="20" y1="52" x2="300" y2="52" stroke="#dce9f0" stroke-width="1.5"/><text x="20" y="76" font-family="system-ui,sans-serif" font-size="16" font-weight="700" fill="#17384b">Rx</text><rect x="50" y="66" width="190" height="8" rx="4" fill="#2c5368"/><rect x="50" y="84" width="150" height="7" rx="3.5" fill="#6f90a2"/><rect x="50" y="102" width="175" height="7" rx="3.5" fill="#6f90a2"/><rect x="50" y="120" width="140" height="7" rx="3.5" fill="#6f90a2"/><rect x="20" y="148" width="210" height="7" rx="3.5" fill="#92b0c0"/><rect x="210" y="166" width="88" height="18" rx="9" fill="#e1f2f9"/><text x="254" y="179" text-anchor="middle" font-family="system-ui,sans-serif" font-size="10" font-weight="700" fill="#156084">SAMPLE Rx</text></svg>`
+      );
+
+      async function runPrescriptionDemo() {
+        guideEngine?.cancel();
+        stopSpeech();
+        const chatId = S.active;
+        let cancelled = false;
+        let cancelResolve = null;
+        uploading = true;
+        updateUploadUI();
+        const overlay = $("#analysis-overlay");
+        const bar = $("#upload-progress-fill");
+        const progress = bar.parentElement;
+        const previewWrap = $("#analysis-preview-wrap");
+        const previewImg = $("#analysis-preview-img");
+        const previewDoc = $("#analysis-preview-doc");
+        const cancelBtn = $("#analysis-cancel-btn");
+        if (previewWrap && previewImg && previewDoc) {
+          previewImg.src = SAMPLE_PRESCRIPTION_PREVIEW_URI;
+          previewImg.hidden = false;
+          previewDoc.hidden = true;
+          previewWrap.hidden = false;
+        }
+        $("#analysis-file-name").textContent = "Sample_Prescription_Practice.png";
+        const setStage = (pct, statusText) => {
+          $("#analysis-status-text").textContent = statusText;
+          progress.setAttribute("aria-valuenow", String(pct));
+          progress.setAttribute("aria-valuetext", statusText);
+          if (bar?.style) bar.style.width = `${pct}%`;
+        };
+        bar.classList.remove("complete");
+        setStage(18, "Uploading sample prescription…");
+        overlay.hidden = false;
+        setExp("think");
+        const waitOrCancel = (ms) => new Promise((resolve) => {
+          const timer = setTimeout(() => { cancelResolve = null; resolve(); }, ms);
+          cancelResolve = () => { clearTimeout(timer); cancelResolve = null; resolve(); };
+        });
+        if (cancelBtn) {
+          cancelBtn.hidden = false;
+          cancelBtn.textContent = "Stop demo upload";
+          cancelBtn.onclick = () => {
+            cancelled = true;
+            cancelResolve?.();
+          };
+        }
+        try {
+          await waitOrCancel(580);
+          if (cancelled) { notify("Sample upload stopped."); return; }
+          setStage(54, "Reading handwritten prescription notes…");
+          await waitOrCancel(680);
+          if (cancelled) { notify("Sample upload stopped."); return; }
+          setStage(86, "Preparing concise plain-language summary…");
+          prescriptionDemo = window.MrDocPrescriptionDemo.build(accountDisplayName());
+          prescriptionDemoChatId = chatId;
+          await waitOrCancel(520);
+          if (cancelled) { notify("Sample upload stopped."); return; }
+          setStage(100, "Sample prescription ready");
+          bar.classList.add("complete");
+          await waitOrCancel(260);
+        } finally {
+          uploading = false;
+          if (bar?.style) bar.style.width = "";
+          if (previewWrap) previewWrap.hidden = true;
+          if (previewImg) { previewImg.hidden = true; previewImg.removeAttribute("src"); }
+          if (cancelBtn) cancelBtn.onclick = null;
+          overlay.hidden = true;
+          updateUploadUI();
+          setExp("happy");
+        }
+        if (cancelled || activePage !== "chat" || S.active !== chatId) return;
+        const message = renderPrescriptionDemoMessage();
+        if (voice) {
+          await speakText(prescriptionDemo.summary, "", true, { bubbleEl: message });
+        } else {
+          await sleep(900);
+        }
+        if (activePage !== "chat" || S.active !== chatId) return;
+        guideEngine?.startGuide("viewPrescriptionDemo");
+      }
+
+      let prescriptionBeatLineTimer = 0;
+
+      function clearPrescriptionHighlight() {
+        clearInterval(prescriptionBeatLineTimer);
+        prescriptionBeatLineTimer = 0;
+        const container = $("#prescription-demo-details");
+        container?.classList.remove("has-active-beat");
+        container?.querySelectorAll(".is-speaking-card, .is-speaking-line, .is-spoken-word").forEach((node) => {
+          node.classList.remove("is-speaking-card", "is-speaking-line", "is-spoken-word");
+        });
+      }
+
+      function setActiveDemoWord(words, ratio) {
+        if (!words.length) return;
+        const clamped = Math.max(0, Math.min(0.9999, Number(ratio) || 0));
+        const wordIdx = Math.min(words.length - 1, Math.floor(clamped * words.length));
+        words.forEach((span, idx) => span.classList.toggle("is-spoken-word", idx === wordIdx));
+      }
+
+      function highlightPrescriptionBeat(index, speechText) {
+        clearInterval(prescriptionBeatLineTimer);
+        prescriptionBeatLineTimer = 0;
+        const container = $("#prescription-demo-details");
+        if (!container) return { card: null, words: [], startFallback: () => {} };
+        const cards = [...container.querySelectorAll(".demo-beat-card")];
+        const card = cards[index] || null;
+        cards.forEach((c, idx) => c.classList.toggle("is-speaking-card", idx === index));
+        container.classList.toggle("has-active-beat", Boolean(card));
+        container.querySelectorAll(".is-spoken-word").forEach((w) => w.classList.remove("is-spoken-word"));
+        if (!card) return { card: null, words: [], startFallback: () => {} };
+        const reduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+        card.scrollIntoView({ behavior: reduced ? "auto" : "smooth", block: "nearest" });
+        window.MrDocAssistant?.flowToTarget?.(card);
+        const words = [...card.querySelectorAll(".demo-word")];
+        if (!words.length) return { card, words: [], startFallback: () => {} };
+        let gotLiveProgress = false;
+        let wordIdx = 0;
+        setActiveDemoWord(words, 0);
+        const startFallback = () => {
+          clearInterval(prescriptionBeatLineTimer);
+          const totalWords = Math.max(10, String(speechText || "").trim().split(/\s+/).length);
+          const estMs = Math.max(1800, (totalWords / 2.7) * 1000);
+          const stepMs = Math.max(95, Math.round(estMs / words.length));
+          prescriptionBeatLineTimer = setInterval(() => {
+            if (gotLiveProgress) { clearInterval(prescriptionBeatLineTimer); prescriptionBeatLineTimer = 0; return; }
+            if (wordIdx + 1 >= words.length) {
+              clearInterval(prescriptionBeatLineTimer);
+              prescriptionBeatLineTimer = 0;
+              return;
+            }
+            wordIdx++;
+            setActiveDemoWord(words, wordIdx / words.length);
+          }, stepMs);
+        };
+        return {
+          card,
+          words,
+          startFallback,
+          onLiveProgress(ratio) {
+            gotLiveProgress = true;
+            setActiveDemoWord(words, ratio);
+          },
+        };
+      }
+
+      function setPrescriptionSpeakerUi(active, statusText = "") {
+        const btn = $("#listen-prescription-demo");
+        if (btn) {
+          btn.textContent = active ? "Stop voice" : "Listen";
+          btn.classList.toggle("is-stop", active);
+          btn.setAttribute("aria-pressed", String(active));
+        }
+        window.MrDocAssistant?.setVoiceState?.({
+          speaking: active,
+          label: statusText || "Practice sample",
+          onStop: stopPrescriptionNarration,
+        });
+      }
+
+      function stopPrescriptionNarration() {
+        const wasRunning = Boolean(prescriptionNarration);
+        prescriptionNarration = null;
+        clearPrescriptionHighlight();
+        setPrescriptionSpeakerUi(false);
+        window.MrDocAssistant?.flowHome?.();
+        if (wasRunning) stopSpeech();
+      }
+
+      async function narratePrescriptionDemo(startIndex = 0) {
+        if (!prescriptionDemo) return;
+        stopSpeech();
+        const run = {};
+        prescriptionNarration = run;
+        const beats = Array.isArray(prescriptionDemo.beats) && prescriptionDemo.beats.length
+          ? prescriptionDemo.beats
+          : prescriptionDemo.sections.map(([heading, body], idx) => ({
+              id: `sec-${idx}`,
+              title: heading,
+              lines: [body],
+              speech: `${heading}. ${body}`,
+            }));
+        let completedAll = false;
+        try {
+          for (let idx = Math.max(0, startIndex); idx < beats.length; idx++) {
+            if (prescriptionNarration !== run || activePage !== "prescription-demo") return;
+            const beat = beats[idx];
+            setPrescriptionSpeakerUi(true, beat.title);
+            const tracker = highlightPrescriptionBeat(idx, beat.speech);
+            await speakText(beat.speech, "", true, {
+              onStart: () => { if (prescriptionNarration === run) tracker.startFallback(); },
+              onProgress: (ratio) => { if (prescriptionNarration === run) tracker.onLiveProgress?.(ratio); },
+            });
+          }
+          completedAll = prescriptionNarration === run && activePage === "prescription-demo";
+        } finally {
+          if (prescriptionNarration === run) stopPrescriptionNarration();
+        }
+        if (completedAll && activePage === "prescription-demo") {
+          guideEngine?.startGuide("askReportDoubt");
+        }
+      }
+
+      function openPrescriptionDemo() {
+        if (!prescriptionDemo) return;
+        guideEngine?.cancel();
+        stopPrescriptionNarration();
+        const title = $("#prescription-demo-title");
+        title.textContent = prescriptionDemo.title;
+        $("#prescription-demo-source").replaceChildren(...prescriptionDemo.sourceDetails.map(([label, value]) => {
+          const group = document.createElement("div");
+          const term = document.createElement("dt");
+          const detail = document.createElement("dd");
+          term.textContent = label;
+          detail.textContent = value;
+          group.append(term, detail);
+          return group;
+        }));
+        const beats = Array.isArray(prescriptionDemo.beats) && prescriptionDemo.beats.length
+          ? prescriptionDemo.beats
+          : prescriptionDemo.sections.map(([heading, body], idx) => ({
+              id: `sec-${idx}`,
+              title: heading,
+              lines: [body],
+              speech: `${heading}. ${body}`,
+            }));
+        $("#prescription-demo-details").replaceChildren(...beats.map((beat, idx) => {
+          const card = document.createElement("section");
+          card.className = "demo-beat-card";
+          card.dataset.beatId = beat.id || String(idx);
+          card.tabIndex = 0;
+          card.title = `Click to hear: ${beat.title}`;
+          card.onclick = () => void narratePrescriptionDemo(idx);
+          card.onkeydown = (event) => {
+            if (event.key === "Enter" || event.key === " ") {
+              event.preventDefault();
+              void narratePrescriptionDemo(idx);
+            }
+          };
+          const heading = document.createElement("h2");
+          heading.textContent = beat.title;
+          const appendWordTokens = (targetEl, text) => {
+            for (const token of String(text).split(/(\s+)/)) {
+              if (!token) continue;
+              if (/^\s+$/.test(token)) {
+                targetEl.append(document.createTextNode(token));
+              } else {
+                const span = document.createElement("span");
+                span.className = "demo-word";
+                span.textContent = token;
+                targetEl.append(span);
+              }
+            }
+          };
+          const list = document.createElement("ul");
+          list.className = "demo-beat-lines";
+          if (beat.items?.length) {
+            for (const entry of beat.items) {
+              const li = document.createElement("li");
+              li.className = "demo-beat-line demo-key-line";
+              const keyEl = document.createElement("strong");
+              keyEl.className = "demo-line-label";
+              appendWordTokens(keyEl, entry.label);
+              li.append(keyEl, document.createTextNode(" · "));
+              appendWordTokens(li, entry.text);
+              list.append(li);
+            }
+          } else {
+            for (const text of beat.lines || []) {
+              const li = document.createElement("li");
+              li.className = "demo-beat-line";
+              appendWordTokens(li, text);
+              list.append(li);
+            }
+          }
+          card.append(heading, list);
+          return card;
+        }));
+        setPrescriptionSpeakerUi(false);
+        switchPage("prescription-demo");
+        title.focus();
+        if (voice) {
+          setPrescriptionSpeakerUi(true, "Choose Summary or Full walkthrough");
+          void speakText("Would you like a quick summary, the full details, or to ask a question?").finally(() => {
+            if (!prescriptionNarration && activePage === "prescription-demo") {
+              setPrescriptionSpeakerUi(false);
+            }
+          });
+        }
+      }
+
+      function interruptAndListen() {
+        if (curAudio) {
+          try { curAudio.volume = 0.08; } catch (_) {}
+        }
+        stopPrescriptionNarration();
+        stopSpeech();
+        if (typeof window.MrDocStartVoiceChat === "function") {
+          window.MrDocStartVoiceChat({ interrupted: true });
+        } else if (voice) {
+          void speakText("I see you have interrupted. What can I do for you?");
+        }
+      }
+
+      $("#finish-prescription-demo").onclick = leavePrescriptionDemo;
+      $("#listen-prescription-demo").onclick = () => {
+        if (prescriptionNarration || window.MrDocIsSpeaking?.()) interruptAndListen();
+        else void narratePrescriptionDemo(0);
+      };
+      $("#demo-choice-summary")?.addEventListener("click", async () => {
+        if (!prescriptionDemo) return;
+        stopPrescriptionNarration();
+        stopSpeech();
+        setPrescriptionSpeakerUi(true, "Quick summary");
+        try {
+          await speakText(prescriptionDemo.summary);
+        } finally {
+          if (activePage === "prescription-demo") {
+            setPrescriptionSpeakerUi(false);
+            guideEngine?.startGuide("askReportDoubt");
+          }
+        }
+      });
+      $("#demo-choice-full")?.addEventListener("click", () => void narratePrescriptionDemo(0));
+
       function updateUploadUI() {
         for (const selector of ["#rec-up", "#browse-record", "#rec-take", "#take-record", "#upload-retry-btn", "#scan-abha", "#import-health"]) {
           const button = $(selector);
@@ -3853,6 +4239,63 @@
           reader.readAsDataURL(file);
         });
       }
+      function confirmUploadFile(file, familyMemberId = "", onChooseAnother = null) {
+        if (!file) return;
+        if (uploading) return notify("A report is already being read. Please wait.");
+        const mime = file.type || {pdf:"application/pdf",png:"image/png",jpg:"image/jpeg",jpeg:"image/jpeg",webp:"image/webp"}[file.name.split(".").pop().toLowerCase()];
+        if (!["application/pdf","image/png","image/jpeg","image/webp"].includes(mime)) return notify("Choose a PNG, JPEG, WebP image or PDF.", true);
+        if (!file.size || file.size > 10 * 1024 * 1024) return notify("Choose a non-empty file up to 10 MB.", true);
+        const modal = $("#upload-confirm-overlay");
+        if (!modal) return void handleFileUpload(file, familyMemberId);
+        const img = $("#upload-confirm-img");
+        const docBadge = $("#upload-confirm-doc");
+        const meta = $("#upload-confirm-meta");
+        const goBtn = $("#upload-confirm-go");
+        const changeBtn = $("#upload-confirm-change");
+        const cancelBtn = $("#upload-confirm-cancel");
+        const closeBtn = $("#upload-confirm-close");
+        let objectUrl = "";
+        if (mime.startsWith("image/")) {
+          objectUrl = URL.createObjectURL(file);
+          img.src = objectUrl;
+          img.hidden = false;
+          docBadge.hidden = true;
+        } else {
+          img.hidden = true;
+          docBadge.hidden = false;
+        }
+        const sizeLabel = file.size >= 1024 * 1024
+          ? `${(file.size / (1024 * 1024)).toFixed(1)} MB`
+          : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+        meta.textContent = `${file.name} · ${sizeLabel}`;
+        const cleanup = () => {
+          modal.hidden = true;
+          if (objectUrl) { URL.revokeObjectURL?.(objectUrl); objectUrl = ""; }
+          img.removeAttribute("src");
+          document.removeEventListener("keydown", onKey);
+        };
+        const onKey = (event) => {
+          if (event.key === "Escape") {
+            event.preventDefault();
+            cleanup();
+          }
+        };
+        document.addEventListener("keydown", onKey);
+        modal.onclick = (event) => { if (event.target === modal) cleanup(); };
+        cancelBtn.onclick = cleanup;
+        closeBtn.onclick = cleanup;
+        changeBtn.onclick = () => {
+          cleanup();
+          if (typeof onChooseAnother === "function") onChooseAnother();
+          else $("#file")?.click();
+        };
+        goBtn.onclick = () => {
+          cleanup();
+          void handleFileUpload(file, familyMemberId);
+        };
+        modal.hidden = false;
+        goBtn.focus({ preventScroll: true });
+      }
       async function handleFileUpload(file, familyMemberId = "") {
         if (!file) return;
         if (uploading) return notify("A report is already being read. Please wait.");
@@ -3867,6 +4310,35 @@
         if (!file.size || file.size > 10 * 1024 * 1024) return notify("Choose a non-empty file up to 10 MB.", true);
         uploading = true; updateUploadUI(); stopSpeech();
         const overlay = $("#analysis-overlay"), bar = $("#upload-progress-fill"), progress = bar.parentElement;
+        const previewWrap = $("#analysis-preview-wrap");
+        const previewImg = $("#analysis-preview-img");
+        const previewDoc = $("#analysis-preview-doc");
+        const previewDocLabel = $("#analysis-preview-doc-label");
+        const cancelBtn = $("#analysis-cancel-btn");
+        let previewObjectUrl = "";
+        if (previewWrap && previewImg && previewDoc) {
+          if (mime.startsWith("image/")) {
+            previewObjectUrl = URL.createObjectURL(file);
+            previewImg.src = previewObjectUrl;
+            previewImg.hidden = false;
+            previewDoc.hidden = true;
+          } else {
+            previewImg.hidden = true;
+            previewDoc.hidden = false;
+            if (previewDocLabel) previewDocLabel.textContent = "PDF document";
+          }
+          previewWrap.hidden = false;
+        }
+        const uploadAbort = typeof AbortController === "function" ? new AbortController() : null;
+        let userCancelled = false;
+        if (cancelBtn) {
+          cancelBtn.hidden = false;
+          cancelBtn.textContent = "Stop upload";
+          cancelBtn.onclick = () => {
+            userCancelled = true;
+            uploadAbort?.abort?.();
+          };
+        }
         $("#analysis-file-name").textContent = file.name;
         progress.removeAttribute("aria-valuenow"); progress.setAttribute("aria-valuetext", "Reading your report");
         bar.classList.remove("complete"); overlay.hidden = false;
@@ -3874,9 +4346,11 @@
         setExp("think"); let canRetry = false;
         try {
           const encoded = await readFileBase64(file);
+          if (userCancelled) throw Object.assign(new Error("Upload cancelled."), { name: "AbortError" });
           let processedImage = "";
           if (mime.startsWith("image/")) {
             const prepared = await preparePrescriptionImage(file);
+            if (userCancelled) throw Object.assign(new Error("Upload cancelled."), { name: "AbortError" });
             processedImage = prepared.image;
             if (prepared.quality.blur < 14 || prepared.quality.brightness < 24) throw new Error("This photo looks too blurry or dark. Retake it in bright, even light and keep all the writing in focus.");
           }
@@ -3888,7 +4362,7 @@
             age: familyMember ? familyMember.age || "" : S.profile.age || "",
             gender: familyMember ? familyMember.gender || "" : S.profile.gender || "",
             profileName: familyMember ? familyMember.name || "" : S.profile.name || "",
-          });
+          }, uploadAbort?.signal);
           progress.setAttribute("aria-valuenow", "100"); progress.setAttribute("aria-valuetext", "Report ready");
           bar.classList.add("complete"); await sleep(180);
           const previewUrl = mime.startsWith("image/") ? (data?.record?.fileUrl || URL.createObjectURL(file)) : "";
@@ -3897,14 +4371,24 @@
           lastUploadFamilyMemberId = "";
           notify(familyMember ? `Report saved to ${familyMember.name || "this member"}'s family health records.` : "Report added. Open its card for the key details and any report-based care suggestions.");
         } catch (error) {
-          if (!canRetry) lastUploadFile = null;
-          $("#upload-retry-file").textContent = file.name;
-          $("#upload-retry-text").textContent = error.message;
-          const retryButton = $("#upload-retry-btn");
-          retryButton.textContent = canRetry ? "Try again" : "Choose another file";
-          retryButton.dataset.chooseFile = canRetry ? "" : "1";
-          retry.hidden = false;
+          if (userCancelled || error?.name === "AbortError") {
+            lastUploadFile = null;
+            lastUploadFamilyMemberId = "";
+            notify("Upload cancelled.");
+          } else {
+            if (!canRetry) lastUploadFile = null;
+            $("#upload-retry-file").textContent = file.name;
+            $("#upload-retry-text").textContent = error.message;
+            const retryButton = $("#upload-retry-btn");
+            retryButton.textContent = canRetry ? "Try again" : "Choose another file";
+            retryButton.dataset.chooseFile = canRetry ? "" : "1";
+            retry.hidden = false;
+          }
         } finally {
+          if (previewObjectUrl) URL.revokeObjectURL?.(previewObjectUrl);
+          if (previewWrap) previewWrap.hidden = true;
+          if (previewImg) { previewImg.hidden = true; previewImg.removeAttribute?.("src"); }
+          if (cancelBtn) cancelBtn.onclick = null;
           uploading = false; overlay.hidden = true; updateUploadUI();
           if (!speechActive) setExp("happy");
         }
@@ -4465,13 +4949,23 @@
           "Content-Type": "application/json",
           ...(window.mrdocCsrfToken ? { "X-CSRF-Token": window.mrdocCsrfToken } : {}),
         };
-        return (window.MrDocAccount?.fetch || fetch)(CONFIG.ttsStreamEndpoint, {
-          method: "POST",
-          credentials: "same-origin",
-          headers,
-          body: JSON.stringify({ text: clean, language: speechShortLanguage(), ...currentVoicePrefs() }),
-          signal,
-        });
+        const ctrl = typeof AbortController === "function" ? new AbortController() : null;
+        const onAbort = () => ctrl?.abort();
+        if (signal?.aborted) ctrl?.abort();
+        signal?.addEventListener?.("abort", onAbort, { once: true });
+        const timer = setTimeout(onAbort, 6500);
+        try {
+          return await (window.MrDocAccount?.fetch || fetch)(CONFIG.ttsStreamEndpoint, {
+            method: "POST",
+            credentials: "same-origin",
+            headers,
+            body: JSON.stringify({ text: clean, language: speechShortLanguage(), ...currentVoicePrefs() }),
+            signal: ctrl ? ctrl.signal : signal,
+          });
+        } finally {
+          clearTimeout(timer);
+          signal?.removeEventListener?.("abort", onAbort);
+        }
       }
 
       function getActionButtonMode() {
@@ -4515,6 +5009,13 @@
                 : "ready";
         const sbEl = $("#sb");
         if (sbEl) sbEl.dataset.voiceState = voiceState;
+        if (!prescriptionNarration && typeof window !== "undefined") {
+          window.MrDocAssistant?.setVoiceState?.({
+            speaking: activePage !== "chat" && Boolean(speechActive || ttsPending),
+            label: ttsPending ? "Preparing voice" : "Reading aloud",
+            onStop: stopSpeech,
+          });
+        }
         syncBubbleVoiceStates();
         syncSettingsUI();
       }
@@ -4580,6 +5081,7 @@
             updateSpeechUI();
             window.MrDocStage?.speak(text);
             setExp("speak");
+            options.onStart?.();
           }
           function finish() {
             if (finished) return;
@@ -4592,7 +5094,7 @@
               }
               stopVoiceMeter();
               if (curAudio) {
-                curAudio.onended = curAudio.onerror = curAudio.onplaying = null;
+                curAudio.onended = curAudio.onerror = curAudio.onplaying = curAudio.ontimeupdate = null;
                 curAudio.pause();
               }
               curAudio = null;
@@ -4626,6 +5128,12 @@
             if (matchingVoice) utterance.voice = matchingVoice;
             window._curUtt = utterance;
             utterance.onstart = activateSpeakPose;
+            utterance.onboundary = (event) => {
+              if (!finished && speechDone === finish && (event.name === "word" || Number.isFinite(event.charIndex))) {
+                const len = Math.max(1, (clean || text).length);
+                options.onProgress?.(Math.min(1, Math.max(0, event.charIndex / len)));
+              }
+            };
             utterance.onend = finish;
             utterance.onerror = () => {
               const current = speechDone === finish;
@@ -4651,6 +5159,11 @@
             curAudio = el;
             attachVoiceMeterToAudio(el);
             el.onplaying = activateSpeakPose;
+            el.ontimeupdate = () => {
+              if (!finished && curAudio === el && Number.isFinite(el.duration) && el.duration > 0) {
+                options.onProgress?.(Math.min(1, Math.max(0, el.currentTime / el.duration)));
+              }
+            };
             el.onended = finish;
             el.onerror = () => {
               if (!speakPoseStarted && text && allowBrowserVoice) {
@@ -4899,7 +5412,7 @@
 
       let guideCloseVoiceOverlay = () => {};
       const guideEngine = window.MrDocGuideEngine?.useGuide({
-        speak: (text) => speakText(text, "", true),
+        speak: (text) => voice ? speakText(text, "", true) : Promise.resolve(),
         stopSpeech,
         setExp,
         notifyMissing: (message) => {
@@ -5247,7 +5760,7 @@
           }
           if (!window.MrDocGuides?.GUIDES?.[guideId]) throw new Error("That guided walkthrough is not available.");
           pendingGuideStartId = guideId;
-          return { status: "opened", message: `Started guided spotlight for ${guideId}.` };
+          return { status: "awaiting_user", message: "Follow the on-screen highlights to find the control you requested." };
         }
         if (action.type === "prepare_draft") {
           const draft = state.drafts.find(draft => draft.id === action.draftId);
@@ -5309,7 +5822,8 @@
         getContext: () => ({ conversationId: cur()?.id, accountId: cloudAuth?.user.id || "", guest: !cloudAuth,
           prewarmVoice: Boolean(voice), ...currentVoicePrefs(),
           ...(!cloudAuth ? { workspace: { ...S, chats: cur() ? [cur()] : [] } } : {}),
-          context: { page: activePage, selectedRecordId: S.curRecord || "", selectedMemberId: activePage === "family-records" ? S.familySelectedMemberId : "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, timezoneOffset: new Date().getTimezoneOffset() } }),
+          context: { page: activePage, selectedRecordId: S.curRecord || "", selectedMemberId: activePage === "family-records" ? S.familySelectedMemberId : "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, timezoneOffset: new Date().getTimezoneOffset(),
+            ...(activePage === "prescription-demo" && prescriptionDemo ? { activeSamplePrescription: { title: prescriptionDemo.title, summary: prescriptionDemo.summary, sections: prescriptionDemo.sections } } : {}) } }),
         isCurrent: id => cur()?.id === id,
         request: (payload, signal) => requestJson(CONFIG.assistantEndpoint, payload, signal, 90000),
         setState: (state, id) => { const chat = S.chats.find(chat => chat.id === id); if (chat) { chat.assistantState = state; save(); } },
@@ -5322,7 +5836,7 @@
           if (draft) { previewAssistantDraft(draft, !navigated); assistantUi.focus(draft.id); }
         },
       });
-      window.MrDocAssistant = { send, render: renderAssistantWorkspace, getMessages: () => cur()?.msgs || [],
+      window.MrDocAssistant = { ...(window.MrDocAssistant || {}), send, render: renderAssistantWorkspace, getMessages: () => cur()?.msgs || [],
         cancel: () => assistantController.cancel(),
         getDrafts: () => currentAssistantState().drafts, isBusy: () => busy,
         previewPage: page => { const draft = currentAssistantState().drafts.find(draft => ({ appointment: "appointments", profile: "me", abha: "me", family_member: "family", progress: "details", reminder: "records" })[draft.type] === page); if (draft) previewAssistantDraft(draft, false); } };
@@ -5343,6 +5857,7 @@
       function matchStandaloneGuideCommand(text) {
         const trimmed = String(text || "").trim();
         if (!trimmed || /\b(?:and|also|then|plus)\b|[;,]/i.test(trimmed)) return null;
+        if (/\b(?:demo|example|simulate|hypothetical|what happens|how (?:will|would) you)\b/i.test(trimmed)) return null;
         if (!window.MrDocVoiceActions?.create || voiceTasks?.isActive()) return null;
         const statelessTask = window.MrDocVoiceActions.create({ getContext: voiceActionContext }).handle(trimmed);
         if (!statelessTask || statelessTask.type !== "action" || statelessTask.action !== "guide") return null;
@@ -5526,7 +6041,7 @@
           return;
         }
         if (mode === "stop-speech") {
-          stopSpeech();
+          interruptAndListen();
           return;
         }
         send($("#inp").value);
@@ -5584,15 +6099,12 @@
           updateMoreMenuActiveState();
           return;
         }
-        const signOutEl = $("#drawer-signout-btn");
-        const bottomAnchor =
-          (signOutEl && !signOutEl.hidden && $(".drawer-profile-bottom")) ||
-          $(".theme-mode-controls") ||
-          $("#drawer-settings-btn");
-        const maxBottom = drawer.clientHeight - 10;
+        const settingsEl = $("#drawer-settings-btn");
         const isOverflowing = () => {
-          if (!bottomAnchor || !drawer.clientHeight) return false;
-          return bottomAnchor.offsetTop + bottomAnchor.offsetHeight > maxBottom;
+          if (!drawer.clientHeight) return false;
+          if (drawer.scrollHeight > drawer.clientHeight + 2) return true;
+          if (settingsEl && nav.offsetTop + nav.offsetHeight > settingsEl.offsetTop - 4) return true;
+          return false;
         };
         // Move trailing sections into More (...) ONLY when the current height cannot fit everything cleanly.
         while (isOverflowing() && nav.querySelectorAll(":scope > .nav-item").length > 1) {
@@ -5866,7 +6378,7 @@
         fileInp.onchange = (e) => {
           const file = e.target.files?.[0];
           e.target.value = "";
-          if (file) handleFileUpload(file);
+          if (file) confirmUploadFile(file, "", () => fileInp.click());
         };
       }
       $("#rec-up").onclick = () => {
@@ -5876,7 +6388,7 @@
       $("#rec-take").onclick = () => { closeAttachmentMenu(); $("#file-take").click(); };
       $("#file-take").onchange = (event) => {
         const file = event.target.files?.[0]; event.target.value = "";
-        if (file) handleFileUpload(file);
+        if (file) confirmUploadFile(file, "", () => $("#file-take")?.click());
       };
       $("#upload-retry-btn").onclick = () => {
         if ($("#upload-retry-btn").dataset.chooseFile) {
@@ -5896,6 +6408,7 @@
         const VOICE_COPY = {
           en: {
             greeting: "Hi, how are you feeling today?",
+            interrupted: "I see you have interrupted. What can I do for you?",
             listening: "I'm listening…",
             listeningSpeech: "I'm listening",
             hearing: "Hearing you… keep going",
@@ -5916,6 +6429,7 @@
           },
           hi: {
             greeting: "नमस्ते, आज आप कैसा महसूस कर रहे हैं?",
+            interrupted: "लगता है आपने बीच में रोका है। बताइए, मैं आपकी क्या मदद कर सकता हूँ?",
             listening: "मैं सुन रहा हूँ…",
             listeningSpeech: "मैं सुन रहा हूँ",
             hearing: "आपकी आवाज़ आ रही है… बोलते रहें",
@@ -5936,6 +6450,7 @@
           },
           te: {
             greeting: "నమస్కారం, ఈరోజు మీకు ఎలా అనిపిస్తోంది?",
+            interrupted: "మీరు మధ్యలో ఆపినట్లు కనిపిస్తోంది. చెప్పండి, నేను మీకు ఎలా సహాయం చేయగలను?",
             listening: "నేను వింటున్నాను…",
             listeningSpeech: "నేను వింటున్నాను",
             hearing: "మీ మాట వినిపిస్తోంది… కొనసాగించండి",
@@ -5956,6 +6471,7 @@
           },
           ta: {
             greeting: "வணக்கம், இன்று நீங்கள் எப்படி உணர்கிறீர்கள்?",
+            interrupted: "நீங்கள் இடைமறித்ததைப் பார்க்கிறேன். சொல்லுங்கள், நான் உங்களுக்கு என்ன உதவ வேண்டும்?",
             listening: "நான் கேட்கிறேன்…",
             listeningSpeech: "நான் கேட்கிறேன்",
             hearing: "உங்கள் குரல் கேட்கிறது… தொடருங்கள்",
@@ -6155,8 +6671,9 @@
         };
         guideCloseVoiceOverlay = closeVoiceOverlay;
         window.MrDocCloseVoice = closeVoiceOverlay;
-        window.MrDocStartVoiceChat = () => {
-          if (!voiceSession) micBtn.click();
+        window.MrDocIsSpeaking = () => Boolean(speechActive || ttsPending || prescriptionNarration);
+        window.MrDocStartVoiceChat = (opts = {}) => {
+          if (!voiceSession) void startVoiceSession(opts);
         };
 
         voiceCloseBtn.onclick = closeVoiceOverlay;
@@ -6175,17 +6692,30 @@
         });
 
         micBtn.title = "Start voice chat with Mr.Doc";
-        micBtn.onclick = async () => {
+        micBtn.onclick = () => void startVoiceSession();
+
+        async function startVoiceSession(opts = {}) {
           if (voiceSession) {
             closeVoiceOverlay();
             return;
           }
           if (busy) return;
+          const wasInterrupted = Boolean(opts.interrupted || window.MrDocIsSpeaking?.());
+          if (curAudio) {
+            try { curAudio.volume = 0.08; } catch (_) {}
+          }
+          stopPrescriptionNarration();
           stopSpeech();
 
           const session = {
             alive: true,
             current: "listening",
+            interruptedOnEntry: wasInterrupted,
+            allowBargeIn: true,
+            bargeInFrames: 0,
+            bargeInTriggered: false,
+            speakStartedAt: 0,
+            abortSpeaking: null,
             rec: null,
             vadRecorder: null,
             vadActive: false,
@@ -6296,6 +6826,26 @@
               } else if (session.current === "speaking") {
                 voiceOverlay.dataset.hearing = "false";
                 target = 0.42 + 0.24 * Math.sin(t / 170);
+                if (session.allowBargeIn && session.analyser && buf) {
+                  session.analyser.getByteTimeDomainData(buf);
+                  let sum = 0;
+                  for (const v of buf) sum += ((v - 128) / 128) ** 2;
+                  const speakRms = Math.sqrt(sum / buf.length);
+                  if (!session.speakStartedAt) session.speakStartedAt = t;
+                  if (t - session.speakStartedAt > 420 && speakRms > 0.13) {
+                    session.bargeInFrames += 1;
+                    if (session.bargeInFrames >= 6 && session.abortSpeaking) {
+                      session.bargeInFrames = 0;
+                      session.bargeInTriggered = true;
+                      if (session.audioEl) {
+                        try { session.audioEl.volume = 0.08; } catch (_) {}
+                      }
+                      session.abortSpeaking();
+                    }
+                  } else {
+                    session.bargeInFrames = 0;
+                  }
+                }
               } else {
                 voiceOverlay.dataset.hearing = "false";
                 target = 0.22;
@@ -6358,6 +6908,10 @@
             const speak = async (payload, options = {}) => {
             if (!session.alive) return;
             stopCapture(session);
+            session.allowBargeIn = options.allowInterrupt !== false;
+            session.bargeInTriggered = false;
+            session.bargeInFrames = 0;
+            session.speakStartedAt = 0;
             const text = typeof payload === "string" ? payload : payload?.reply || "";
             let audio = typeof payload === "object" ? payload?.audio || "" : "";
             const displayOverride = options.displayText || "";
@@ -6377,6 +6931,7 @@
             if (!audio && text) {
               const ttsCtrl = new AbortController();
               session.ttsAbort = ttsCtrl;
+              session.abortSpeaking = () => ttsCtrl.abort();
               const clean = cleanSpeechText(text);
               try {
                 const resp = await fetchTtsStreamResponse(clean, ttsCtrl.signal);
@@ -6385,11 +6940,12 @@
                   if (blob && blob.size) streamBlobUrl = URL.createObjectURL(blob);
                 }
               } catch (_) {}
-              if (!streamBlobUrl && session.alive) {
+              if (!streamBlobUrl && session.alive && !session.bargeInTriggered) {
                 audio = await fetchTtsAudio(text, ttsCtrl.signal);
               }
               if (session.ttsAbort === ttsCtrl) session.ttsAbort = null;
-              if (!session.alive) {
+              if (!session.alive || session.bargeInTriggered) {
+                session.abortSpeaking = null;
                 if (streamBlobUrl) try { URL.revokeObjectURL(streamBlobUrl); } catch (_) {}
                 return;
               }
@@ -6400,6 +6956,9 @@
                 const el = new Audio(streamBlobUrl || ("data:audio/wav;base64," + audio));
                 session.audioEl = el;
                 let idx = 0;
+                let settled = false;
+                const safetyMs = Math.min(45000, Math.max(9000, stripForSpeech(text).length * 140));
+                const audioSafetyTimer = setTimeout(() => { void finishAudio(false); }, safetyMs);
                 const scheduleCaptions = () => {
                   beginOverlaySpeakPose();
                   if (!session.alive || chunks.length <= 1 || displayOverride) return;
@@ -6418,38 +6977,50 @@
                   session.captionTimer = setTimeout(advance, stepMs);
                 };
                 const finishAudio = async (fallbackToBrowser) => {
+                  if (settled) return;
+                  settled = true;
+                  clearTimeout(audioSafetyTimer);
                   clearTimeout(session.captionTimer);
+                  session.abortSpeaking = null;
                   el.onplaying = el.onended = el.onerror = el.onloadedmetadata = null;
                   session.audioEl = null;
                   if (streamBlobUrl) {
                     try { URL.revokeObjectURL(streamBlobUrl); } catch (_) {}
                     streamBlobUrl = "";
                   }
-                  if (fallbackToBrowser && session.alive) {
+                  if (fallbackToBrowser && session.alive && !session.bargeInTriggered) {
                     for (const chunk of chunks) {
-                      if (!session.alive) break;
+                      if (!session.alive || session.bargeInTriggered) break;
                       setVoiceStatusText(displayOverride || chunk);
                       beginOverlaySpeakPose();
+                      session.abortSpeaking = () => { try { window.speechSynthesis.cancel(); } catch (_) {} };
                       await speakUtterance(chunk);
                     }
+                    session.abortSpeaking = null;
                   }
                   resolve();
+                };
+                session.abortSpeaking = () => {
+                  try { el.pause(); } catch (_) {}
+                  void finishAudio(false);
                 };
                 el.onplaying = beginOverlaySpeakPose;
                 el.onloadedmetadata = () => { if (!el.paused) scheduleCaptions(); };
                 el.onended = () => finishAudio(false);
-                el.onerror = () => finishAudio(true);
-                el.play().then(scheduleCaptions).catch(() => finishAudio(true));
+                el.onerror = () => finishAudio(!session.bargeInTriggered);
+                el.play().then(scheduleCaptions).catch(() => finishAudio(!session.bargeInTriggered));
               });
               return;
             }
 
             for (const chunk of chunks) {
-              if (!session.alive) break;
+              if (!session.alive || session.bargeInTriggered) break;
               setVoiceStatusText(displayOverride || chunk);
               beginOverlaySpeakPose();
+              session.abortSpeaking = () => { try { window.speechSynthesis.cancel(); } catch (_) {} };
               await speakUtterance(chunk);
             }
+            session.abortSpeaking = null;
           };
 
           const handleTranscript = async (transcript) => {
@@ -6464,6 +7035,10 @@
               if (result) {
                 setVoiceHeard("");
                 await speak(result);
+                if (session.alive && session.bargeInTriggered) {
+                  session.bargeInTriggered = false;
+                  await speak(voiceCopy().interrupted, { allowInterrupt: false });
+                }
               }
             } catch (err) {
               console.error("[VoiceChat]", err);
@@ -6683,9 +7258,20 @@
             if (activePage !== "chat") {
               window.MrDocAssistant?.startGuideVisual?.({ text: "", stepLabel: "", targetRect: null });
             }
+            if (session.interruptedOnEntry) {
+              await speak(voiceCopy().interrupted, { allowInterrupt: false });
+              if (session.alive) listen();
+              return;
+            }
             await speak(voiceCopy().greeting);
+            if (session.alive && session.bargeInTriggered) {
+              session.bargeInTriggered = false;
+              await speak(voiceCopy().interrupted, { allowInterrupt: false });
+              if (session.alive) listen();
+              return;
+            }
             if (!session.alive) return;
-            await speak(voiceCopy().listeningSpeech, { displayText: voiceCopy().listening });
+            await speak(voiceCopy().listeningSpeech, { displayText: voiceCopy().listening, allowInterrupt: false });
             if (session.alive) listen();
           } catch (error) {
             closeVoiceOverlay();
@@ -7113,7 +7699,7 @@
           localStorage.removeItem("mrdoc_account_id");
           localStorage.removeItem("mrdoc_cloud_dirty");
           localStorage.removeItem("mrdoc_guest_mode");
-          window.location.href = "/entry/index.html";
+          window.location.href = "/entry/index.html?reveal=1";
         };
       }
 
@@ -7170,6 +7756,7 @@
           if (currentAssistantState().drafts.length) assistantUi?.revealPending(currentAssistantState().drafts[0].id);
           if (activePage !== "chat") renderActivePage();
           setWorkspaceSyncStatus(localStorage.getItem("mrdoc_cloud_dirty") === "1" ? "syncing" : "synced");
+          return true;
         } catch (_) {
           cloudAuth = null;
           window.mrdocCsrfToken = "";
@@ -7249,130 +7836,46 @@
             place: "right",
             pad: 0,
             title: "Meet Mr.Doc",
-            text: "Your AI health companion. He listens, thinks and talks back while you chat.",
+            text: "Your AI health companion. He listens, explains your reports simply, and speaks back clearly.",
           },
           {
             sel: ".chat",
             place: "center",
             pad: 4,
-            title: "This is the chat section",
-            text: "Ask about symptoms, medicines or your reports here. Replies come in your language and can be read aloud.",
+            title: "Clean chat workspace",
+            text: "Ask about symptoms, medicines, or reports here, or pick a quick starter question to begin.",
           },
           {
-            sel: "#chips button:first-child",
-            place: "bottom",
-            title: "Quick questions",
-            text: "When a new chat has suggestions, choose one here to send it. This step is skipped when there are none.",
-          },
-          {
-            sel: "#rec-up",
+            sel: "#attachment-toggle",
             place: "top",
-            title: "Upload a report",
-            text: "Add a prescription or lab report (image or PDF). Mr.Doc reads it and explains it in plain language.",
+            title: "Attach reports or speak",
+            text: "Tap + to preview and upload a prescription or lab report, or use the mic to ask by voice.",
           },
           {
-            sel: "#mic",
-            place: "top",
-            title: "Talk instead of typing",
-            text: "Tap the mic and speak your question.",
-          },
-          {
-            sel: "#lang-btn",
-            place: "bottom",
-            title: "Change language",
-            text: "Switch between English, Hindi, Telugu and Tamil any time.",
-          },
-          {
-            sel: "#burger-btn",
-            place: "bottom",
-            title: "The menu",
-            text: "Open the menu to reach reports, timeline, appointments and other health tools.",
-          },
-          {
-            sel: ".drawer-nav",
+            sel: "#drawer-nav",
             drawer: true,
             place: "right",
-            title: "Your sections",
-            text: "Start a new chat, open your medical records, or view your health timeline.",
-          },
-          {
-            sel: "#drawer-chats-toggle",
-            drawer: true,
-            place: "right",
-            title: "Recent chats",
-            text: "Hover over this clock or tap it to open your saved conversations. Select a chat to return to it.",
-          },
-          {
-            sel: "#top-my-health-btn",
-            drawer: false,
-            place: "bottom",
-            title: "My Health",
-            text: "Open My Health to view your personal profile, or choose My family to switch to a family member’s profile.",
+            title: "Your health sections",
+            text: "Switch between New chat, Medical records, Health timeline, Body check, Family records, and Settings.",
           },
           {
             sel: "#records-dropzone",
             page: "records",
             place: "bottom",
-            title: "Medical records",
-            text: "Search saved records, drop in a new report, and check what was read before you confirm it.",
-          },
-          {
-            sel: ".timeline-segmented-bar",
-            page: "timeline",
-            place: "bottom",
-            title: "Health timeline",
-            text: "All your records in date order. Filter by prescriptions, lab reports or abnormal results.",
-          },
-          {
-            sel: "#page-me-content .mh-grid .mh-card",
-            page: "me",
-            place: "right",
-            title: "Your health profile",
-            text: "See details from your saved records and add personal notes if you want to.",
-          },
-          {
-            sel: "#top-qr-btn",
-            place: "bottom",
-            title: "Your health QR",
-            text: "Open your local profile QR when you choose to share it. Hospital report delivery still needs a connected hospital service.",
-          },
-          {
-            sel: "#top-appointments-btn",
-            place: "bottom",
-            title: "Plan a doctor visit",
-            text: "Save appointment date, time, specialty, location and tests. Generate a draft list of questions to review with your doctor.",
-          },
-          {
-            sel: "#appointment-form",
-            page: "appointments",
-            place: "right",
-            title: "Appointment details",
-            text: "Open the details panel to choose a date, time and doctor or department. The question button creates editable prompts from the information you enter.",
+            title: "Medical records & uploads",
+            text: "Search saved reports, add new records, or revisit the practice sample prescription anytime.",
           },
           {
             sel: "#top-my-health-btn",
+            drawer: false,
             place: "bottom",
-            title: "Profiles and family",
-            text: "Click My Health to keep the menu open, then choose your profile, family profiles or health QR.",
-          },
-          {
-            sel: ".family-profile-grid",
-            page: "family",
-            place: "bottom",
-            title: "Choose a family profile",
-            text: "Select who is using Mr.Doc and add family members so each person can keep their health information separate.",
-          },
-          {
-            sel: "#page-guide-content",
-            page: "guide",
-            place: "top",
-            title: "Personalized health guidance",
-            text: "Explore wellness guidance based on the age and health information you have saved. Mr.Doc offers support, not diagnosis.",
+            title: "Profile, Family & Visits",
+            text: "Use the top bar to switch language, open My QR, manage Appointments, or switch family profiles.",
           },
           {
             sel: null,
             title: "You're all set!",
-            text: 'That\'s the tour. You can replay it any time from the top bar using "Tutorial".',
+            text: "Try a sample prescription to see a realistic upload, concise summary cards, and read-along voice explanation.",
           },
         ];
 
@@ -7427,6 +7930,7 @@
             <button type="button" class="btn-sm btn-pri tour-next">Next</button>
           </div>
         </div>
+        <p class="tour-dismiss-hint">Tap outside or press Esc to close.</p>
       </div>`;
           document.body.append(root);
           blur = root.querySelector(".tour-blur");
@@ -7439,10 +7943,15 @@
           btnNext = root.querySelector(".tour-next");
           btnBack = root.querySelector(".tour-back");
           btnSkip = root.querySelector(".tour-skip");
-          btnNext.onclick = () =>
-            i >= STEPS.length - 1 ? finish() : show(i + 1, 1);
+          btnNext.onclick = () => {
+            if (i < STEPS.length - 1) return show(i + 1, 1);
+            if (uploading) return notify("Wait for the current upload to finish, then try the sample.");
+            if (!window.MrDocPrescriptionDemo) return notify("The sample could not load. Refresh Mr.Doc and try again.", true);
+            finish("sample");
+          };
           btnBack.onclick = () => i > 0 && show(i - 1, -1);
-          btnSkip.onclick = finish;
+          btnSkip.onclick = () => finish(i === STEPS.length - 1 ? "chat" : "close");
+          blur.onclick = () => finish();
           window.addEventListener("resize", () => running && layout());
           document.addEventListener(
             "keydown",
@@ -7452,7 +7961,7 @@
                 e.preventDefault();
                 e.stopPropagation();
                 finish();
-              } else if (e.key === "ArrowRight") {
+              } else if (e.key === "ArrowRight" && i < STEPS.length - 1) {
                 e.preventDefault();
                 btnNext.click();
               } else if (e.key === "ArrowLeft") {
@@ -7487,12 +7996,15 @@
           const tw = tip.offsetWidth || 340,
             th = tip.offsetHeight || 185,
             m = 12,
-            vw = innerWidth,
-            vh = innerHeight;
+            vw = root.clientWidth,
+            vh = root.clientHeight;
           let left, top;
           if (!rect) {
             left = (vw - tw) / 2;
             top = (vh - th) / 2;
+          } else if (vw <= 600) {
+            left = (vw - tw) / 2;
+            top = rect.top >= vh - rect.bottom ? m : vh - th - m;
           } else {
             const cx = rect.left + rect.width / 2,
               cy = rect.top + rect.height / 2;
@@ -7588,8 +8100,8 @@
             placeTip(null);
             return;
           }
-          const W = innerWidth,
-            H = innerHeight,
+          const W = root.clientWidth,
+            H = root.clientHeight,
             r = el.getBoundingClientRect(),
             pad = s.pad ?? 8;
           const x = Math.max(0, r.left - pad),
@@ -7661,17 +8173,22 @@
             elText.textContent = s.text;
             elBar.style.width = ((n + 1) / STEPS.length) * 100 + "%";
             btnBack.disabled = n === 0;
-            btnNext.textContent = n === STEPS.length - 1 ? "Done" : "Next";
+            const lastStep = n === STEPS.length - 1;
+            btnNext.textContent = lastStep ? "Try a sample prescription" : "Next";
+            btnSkip.textContent = lastStep ? "Continue to chat" : "Skip tour";
+            root.classList.toggle("tour-finish", lastStep);
             layout();
             btnNext.focus({ preventScroll: true });
+            if (voice) speakText(s.text);
             return;
           }
           finish();
         }
 
-        function finish() {
+        function finish(action = "close") {
           nav++;
           running = false;
+          stopSpeech();
           try {
             localStorage.setItem(KEY, "1");
           } catch (_) {}
@@ -7679,9 +8196,13 @@
           document.body.classList.remove("touring");
           syncSidebarPresentation();
           if (activePage !== "chat") switchPage("chat");
-          else if (drawerOpen()) openDrawer(false);
-          const inp = document.getElementById("inp");
-          if (inp) inp.focus();
+          else {
+            if (drawerOpen()) openDrawer(false);
+            renderChat();
+          }
+          if (action === "sample") void runPrescriptionDemo();
+          else if (action === "chat") inviteHealthChat();
+          else $("#top-tutorial-btn").focus({ preventScroll: true });
         }
 
         window.startTour = async function (force) {
@@ -7689,9 +8210,12 @@
           try {
             if (!force && localStorage.getItem(KEY)) return;
           } catch (_) {}
+          firstVisitTourStarted = true;
+          guideEngine?.cancel();
           build();
           running = true;
           document.body.classList.add("touring");
+          if (activePage === "chat") renderChat();
           syncSidebarPresentation();
           root.classList.add("on", "no-anim");
           await show(0, 1);
@@ -7711,6 +8235,27 @@
           }, 200);
         }
       })();
+
+      accountReady.then(async (restored) => {
+        if (!restored || !cloudAuth) return;
+        if (S.firstVisitWelcome === true) return;
+        // Older accounts may have no flag. Completing profile setup alone is not a first visit.
+        if (S.firstVisitWelcome !== false && (S.chats.some((chat) => chat.msgs.length) || S.records.length)) return;
+        S.firstVisitWelcome = true;
+        const shortName = accountDisplayName().trim().split(/\s+/)[0];
+        const greeting = shortName ? `Hi, ${shortName}!` : "Hi!";
+        const welcome = `${greeting} Welcome to Mr.Doc. You can upload and store your health records here. Open Tutorial to see how it works. You can also chat with me about your reports, medicines, and other health questions.`;
+        const chat = cur() || newChat();
+        chat.msgs.push({ role: "assistant", text: welcome });
+        save();
+        if (activePage !== "chat") return;
+        renderChat();
+        renderDrawerChats();
+        if (firstVisitTourStarted) return;
+        if (!guideEngine?.startGuide("firstVisitTutorial", {
+          speechPrefix: `${greeting} Welcome to Mr.Doc. You can upload and store your health records here.`,
+        }) && voice) await speakText(welcome);
+      });
 
       // Motion Rules 01 (Exaggeration shake on invalid) & 17 (Solid drawing pointer tilt)
       (() => {

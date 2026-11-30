@@ -26,9 +26,13 @@
 
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var oauthResuming = root.classList.contains("oauth-resuming");
+  var replay = new URLSearchParams(window.location.search).get("reveal") === "1";
   var seen = false;
-  try { seen = once && sessionStorage.getItem("mrdoc-intro") === "1"; } catch (e) {}
-  if ((reduce || seen || oauthResuming) && !manual) return;
+  try { seen = !replay && once && sessionStorage.getItem("mrdoc-intro") === "1"; } catch (e) {}
+  if ((reduce || seen || oauthResuming) && !manual) {
+    root.classList.remove("mrdoc-pre");
+    return;
+  }
 
   /* ---------- brand (sampled from the original logo) ---------- */
   var NAVY = "#173b5d";
@@ -250,6 +254,7 @@
         new Promise(function (res) { setTimeout(res, 900); })
       ]);
       ready.then(function () {
+        if (done) return;
         textW = el.word.offsetWidth;
         layout();
         render(0);

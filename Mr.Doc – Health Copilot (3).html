@@ -3,7 +3,7 @@
   <head>
     <meta charset="utf-8" />
     <title>Mr.Doc – Health Copilot</title>
-    <link rel="stylesheet" href="assistant.css?v=20261129-assistant">
+    <link rel="stylesheet" href="assistant.css?v=20261130d">
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
@@ -28,9 +28,9 @@
         }
       })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=20261129j" />
+    <link rel="stylesheet" href="styles.css?v=20261130d" />
     <link rel="stylesheet" href="motion-tokens.css?v=20261128h" />
-    <link rel="stylesheet" href="guide-overlay.css?v=20261129c" />
+    <link rel="stylesheet" href="guide-overlay.css?v=20261130d" />
   <link rel="stylesheet" href="/entry/navigation-motion.css?v=20261129f">
 <script src="/entry/navigation-motion.js?v=20261129f"></script>
 </head>
@@ -41,7 +41,7 @@
     <header class="top-bar">
       <div class="top-left">
         <button type="button" class="top-brand-anchor" id="top-brand-anchor" title="Mr.Doc Home" aria-label="Mr.Doc Home">
-          <span class="app-brand-mark"><img src="assets/mrdoc-medical-plus.svg" alt="Mr.Doc"></span>
+          <span class="app-brand-mark"><img src="assets/mrdoc-medical-plus.svg" width="38" height="38" alt="Mr.Doc"></span>
           <div class="top-brand-copy">
             <span class="brand-title">Mr.Doc</span>
             <small class="brand-sub">HEALTH COPILOT</small>
@@ -85,6 +85,7 @@
           id="top-tutorial-btn"
           data-guide-id="nav-tutorial"
           type="button"
+          aria-label="Tutorial"
           title="Start Interactive Tutorial"
         >
           <svg
@@ -152,7 +153,7 @@
     >
       <div class="drawer-header">
         <button class="brand drawer-brand-anchor" type="button" id="drawer-brand-anchor" title="Mr.Doc Home" aria-label="Mr.Doc Home">
-          <span class="drawer-brand-mark"><img src="assets/mrdoc-medical-plus.svg" alt="Mr.Doc"></span>
+          <span class="drawer-brand-mark"><img src="assets/mrdoc-medical-plus.svg" width="38" height="38" alt="Mr.Doc"></span>
           <div class="drawer-brand-copy">
             <span class="drawer-brand-name">Mr.Doc</span>
             <small class="drawer-brand-sub">HEALTH COPILOT</small>
@@ -314,6 +315,7 @@
             <!-- Text Input -->
             <input
               id="inp"
+              data-guide-id="nav-health-chat"
               class="mr-input"
               aria-label="Message Mr.Doc"
               maxlength="6000"
@@ -390,6 +392,30 @@
       <div class="page-view" id="view-family-records">
         <div class="full-page-container" id="page-family-records-content"></div>
       </div>
+      <div class="page-view" id="view-prescription-demo">
+        <section class="full-page-container prescription-demo-record" aria-labelledby="prescription-demo-title">
+          <div class="demo-header-row">
+            <div>
+              <p class="prescription-demo-tag">Medical Records · Practice sample</p>
+              <h1 id="prescription-demo-title" tabindex="-1"></h1>
+              <p class="demo-subtitle">Sample layout showing how Mr.Doc organizes a prescription. Follow instructions from your own doctor.</p>
+            </div>
+            <div class="demo-header-actions">
+              <button class="btn-sm btn-sec demo-voice-btn" id="listen-prescription-demo" type="button">Listen</button>
+              <button class="btn-sm btn-pri" id="finish-prescription-demo" type="button">Continue to chat</button>
+            </div>
+          </div>
+          <dl id="prescription-demo-source" aria-label="Sample prescription details"></dl>
+          <div id="prescription-demo-choice" class="demo-choice-bar">
+            <span>Would you like a quick summary, the full explanation, or to ask a question?</span>
+            <div class="demo-choice-actions">
+              <button class="btn-sm btn-sec" id="demo-choice-summary" type="button">Quick summary</button>
+              <button class="btn-sm btn-pri" id="demo-choice-full" type="button">Full walkthrough</button>
+            </div>
+          </div>
+          <div id="prescription-demo-details" class="demo-beats-list"></div>
+        </section>
+      </div>
     </main>
 
           <!-- Upload Retry Banner -->
@@ -407,15 +433,47 @@
           </div>
 
 
+    <div id="upload-confirm-overlay" class="upload-confirm-overlay" role="dialog" aria-modal="true" aria-labelledby="upload-confirm-title" hidden>
+      <div class="upload-confirm-card">
+        <div class="upload-confirm-head">
+          <h2 id="upload-confirm-title">Ready to upload this report?</h2>
+          <button id="upload-confirm-close" type="button" class="btn-icon-close" aria-label="Cancel upload">×</button>
+        </div>
+        <div class="upload-confirm-preview" id="upload-confirm-preview">
+          <img id="upload-confirm-img" alt="Selected medical report preview" hidden>
+          <div id="upload-confirm-doc" class="upload-doc-badge" hidden>
+            <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            <span>PDF Document</span>
+          </div>
+        </div>
+        <p id="upload-confirm-meta" class="upload-confirm-meta"></p>
+        <div class="upload-confirm-actions">
+          <button id="upload-confirm-cancel" type="button" class="btn-sm btn-sec">Cancel</button>
+          <button id="upload-confirm-change" type="button" class="btn-sm btn-sec">Choose another</button>
+          <button id="upload-confirm-go" type="button" class="btn-sm btn-pri">Upload &amp; analyze</button>
+        </div>
+      </div>
+    </div>
+
     <div id="analysis-overlay" class="analysis-overlay" role="status" aria-live="polite" hidden>
       <div class="analysis-card">
-        <h2>Reading your report</h2>
+        <div id="analysis-preview-wrap" class="analysis-preview-wrap" hidden>
+          <img id="analysis-preview-img" alt="Report being analyzed" hidden>
+          <div id="analysis-preview-doc" class="analysis-preview-doc" hidden>
+            <svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"></path><polyline points="14 2 14 8 20 8"></polyline></svg>
+            <span id="analysis-preview-doc-label">Document</span>
+          </div>
+        </div>
+        <h2 id="analysis-title">Reading your report</h2>
         <p id="analysis-file-name" class="upload-file-name"></p>
         <p id="analysis-status-text">Reading your report and writing a simple summary...</p>
         <div class="upload-progress-bar" role="progressbar" aria-label="Report analysis" aria-valuemin="0" aria-valuemax="100">
           <div class="upload-progress-fill" id="upload-progress-fill"></div>
         </div>
-        <small>This can take a few moments. Please keep this page open.</small>
+        <div class="analysis-foot">
+          <small>This can take a few moments. You can stop anytime.</small>
+          <button id="analysis-cancel-btn" type="button" class="btn-sm btn-danger-soft">Stop upload</button>
+        </div>
       </div>
     </div>
     <div id="ocr-review-overlay" class="ocr-review-overlay" hidden>
@@ -625,16 +683,17 @@
     <script src="account-session.js?v=20261129-assistant"></script>
     <script src="app-actions.js?v=20261129-assistant"></script>
     <script src="assistant-controller.js?v=20261129-assistant"></script>
-    <script src="assistant-ui.js?v=20261129-assistant"></script>
+    <script src="assistant-ui.js?v=20261130d"></script>
     <script src="assets/vendor/qrcode.min.js"></script>
     <script src="health-data.js"></script>
-    <script src="/entry/floating-doctor.js?v=20261128e"></script>
-    <script src="guides-registry.js?v=20261129j"></script>
-    <script src="guide-overlay.js?v=20261129c"></script>
-    <script src="guide-engine.js?v=20261129j"></script>
+    <script src="/entry/floating-doctor.js?v=20261130d"></script>
+    <script src="guides-registry.js?v=20261130d"></script>
+    <script src="guide-overlay.js?v=20261130d"></script>
+    <script src="guide-engine.js?v=20261130d"></script>
     <script src="voice-tasks.js?v=20261128d"></script>
     <script src="voice-actions.js?v=20261129j"></script>
-    <script src="app.js?v=20261129j"></script>
+    <script src="/entry/prescription-demo.js?v=20261130d"></script>
+    <script src="app.js?v=20261130d"></script>
     <script src="body3d.js?v=body-label-motion-20261025"></script>
     <script>
       // Keep the illustrated stage as the default. Add ?preview3d=1 when

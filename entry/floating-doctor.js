@@ -4,19 +4,26 @@
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
   const style = document.createElement("style");
   style.textContent = `
-  .mda { position:fixed; left:auto; right:16px; bottom:16px; z-index:1100000; color:#173a50; font:14px/1.45 system-ui,sans-serif; }
+  .mda { position:fixed; left:auto; right:16px; bottom:16px; z-index:1195000; color:#173a50; font:14px/1.45 system-ui,sans-serif; }
+  body.touring:not(:has(#view-chat.active)) .mda,
+  body.guide-active:not(:has(#view-chat.active)) .mda,
+  body:has(#analysis-overlay:not([hidden])) .mda,
+  body:has(#upload-confirm-overlay:not([hidden])) .mda { z-index:1200010 !important; }
 
   .mda * { box-sizing:border-box; } .mda [hidden] { display:none!important; }
-  .mda-launcher { position:relative; display:flex; align-items:center; width:208px; height:59px; border:1px solid #b9ddec; border-radius:18px; padding:0 11px 0 44px; background:linear-gradient(135deg,#e7f7ff,#c3eafa); color:#174960; box-shadow:0 9px 28px rgba(21,76,103,.19); cursor:pointer; text-align:left; font:inherit; touch-action:none; user-select:none; -webkit-user-select:none; }
+  .mda-launcher { position:relative; display:flex; align-items:center; width:212px; height:59px; border:1px solid #b9ddec; border-radius:18px; padding:0 82px 0 46px; background:linear-gradient(135deg,#e7f7ff,#c3eafa); color:#174960; box-shadow:0 9px 28px rgba(21,76,103,.19); cursor:pointer; text-align:left; font:inherit; touch-action:none; user-select:none; -webkit-user-select:none; transition:border-color .2s ease,box-shadow .2s ease,background .2s ease; }
   .mda.sleeping .mda-launcher { padding-left:12px; }
-  .mda-voice-btn { position:absolute; left:8px; bottom:12px; z-index:3; display:grid; place-items:center; width:32px; height:32px; padding:0; border:1px solid #a9d5ea; border-radius:50%; background:rgba(255,255,255,.92); color:#166c85; box-shadow:0 2px 8px rgba(21,76,103,.14); cursor:pointer; transition:transform .15s ease,background-color .15s ease,color .15s ease; }
+  .mda-voice-btn { position:absolute; left:9px; bottom:13px; z-index:3; display:grid; place-items:center; width:32px; height:32px; padding:0; border:1px solid #a9d5ea; border-radius:50%; background:rgba(255,255,255,.94); color:#166c85; box-shadow:0 2px 8px rgba(21,76,103,.14); cursor:pointer; transition:transform .16s ease,background-color .18s ease,color .18s ease,border-color .18s ease; }
   .mda-voice-btn:hover { transform:scale(1.07); background:#fff; color:#0f766e; }
+  .mda-voice-btn.is-stop { border-color:#155e96; background:linear-gradient(135deg,#1769aa,#125688); color:#fff; border-radius:11px; box-shadow:0 4px 12px rgba(23,105,170,.28); }
+  .mda-voice-btn.is-stop:hover { background:linear-gradient(135deg,#1c78c2,#15649e); color:#fff; }
   .mda-voice-btn svg, .mda-form-mic svg { width:15px; height:15px; display:block; }
-  .mda.sleeping .mda-voice-btn, .mda.mda-guiding .mda-voice-btn { display:none; }
+  .mda-voice-btn.is-stop svg { width:13px; height:13px; fill:currentColor; }
+  .mda.sleeping .mda-voice-btn { display:none; }
   .mda-form-mic { flex:none; display:grid; place-items:center; width:34px; height:34px; padding:0 !important; border:1px solid #cce3ed !important; border-radius:10px !important; background:#f2f9fc !important; color:#1c6682 !important; }
   .mda-form-mic:hover { background:#e3f3fa !important; color:#0f766e !important; }
   .mda-launcher:hover { background:linear-gradient(135deg,#f1fbff,#bde5f8); } .mda-launcher:focus-visible,.mda button:focus-visible,.mda input:focus-visible { outline:3px solid #268ac0; outline-offset:2px; }
-  .mda-title { font-size:13px; font-weight:750; line-height:1.25; } .mda-title small { display:block; color:#527789; font-size:11px; font-weight:500; }
+  .mda-title { font-size:13px; font-weight:750; line-height:1.25; min-width:0; } .mda-title small { display:block; color:#527789; font-size:11px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
   .mda-character { width:90px; height:131px; position:absolute; right:0; bottom:0; pointer-events:none; filter:drop-shadow(0 3px 3px rgba(26,66,86,.16)); transition:transform .6s ease,opacity .5s ease; }
   .mda-character img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
   .mda-body-pose { clip-path:inset(45% 0 0 0); }
@@ -56,6 +63,7 @@
   .mda.mda-on-left .mda-tip:after { left:35px; right:auto; }
   .mda-guide-meta { display:inline-block; margin-bottom:5px; padding:2px 8px; border-radius:999px; background:#e6f6fb; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#157a8c; white-space:nowrap; }
   .mda.mda-speaking .mda-character { animation:mda-guide-talk .42s ease-in-out infinite alternate; }
+  .mda.mda-speaking-voice .mda-launcher { border-color:#5ba9d6; box-shadow:0 10px 30px rgba(23,105,170,.24); }
   @keyframes mda-guide-talk { from { transform:translateY(0); } to { transform:translateY(-3px); } }
   .mda-typing:after { content:'▍'; color:#4baddc; animation:mda-caret .65s steps(1) infinite; }
   @keyframes mda-caret { 50% {opacity:0;} }
@@ -63,14 +71,16 @@
   `;
   document.head.append(style);
   const micSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>`;
+  const stopSvg = `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2.5"/></svg>`;
   const root = document.createElement("aside"); root.className = "mda"; root.setAttribute("aria-label", "Mr.Doc assistant");
   root.innerHTML = `<div class="mda-tip" hidden><button class="mda-tip-close" type="button" aria-label="Dismiss tip">×</button><div class="mda-guide-meta" hidden></div><strong></strong><span class="mda-tip-body"></span></div>
     <section class="mda-panel" aria-label="Mr.Doc assistant chat" hidden><header class="mda-head"><div><strong>Mr.Doc assistant</strong><small>Here to help you find your way</small></div><button class="mda-close" type="button" aria-label="Close assistant">×</button></header><div class="mda-body" aria-live="polite" aria-relevant="additions"></div><div class="mda-actions" aria-label="Quick actions"></div><form class="mda-form"><input aria-label="Ask Mr.Doc" placeholder="Ask a question..." maxlength="2000" autocomplete="off"><button class="mda-form-mic" type="button" title="Voice chat with Mr.Doc" aria-label="Start voice chat">${micSvg}</button><button type="submit">Send</button></form><div class="mda-note">General guidance, not a diagnosis. Questions go to the configured AI provider.</div></section>
-    <button class="mda-voice-btn" type="button" title="Voice chat with Mr.Doc" aria-label="Start voice chat with Mr.Doc">${micSvg}</button>
+    <button class="mda-voice-btn" data-guide-id="mda-voice-btn" type="button" title="Voice chat with Mr.Doc" aria-label="Start voice chat with Mr.Doc">${micSvg}</button>
     <button class="mda-launcher" type="button" aria-label="Open Mr.Doc assistant" aria-expanded="false"><span class="mda-title">Ask Mr.Doc<small>How can I help?</small></span><span class="mda-character" aria-hidden="true"><img class="mda-body-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"><img class="mda-head-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"></span></button>`;
   document.body.append(root);
   const tip=root.querySelector('.mda-tip'), tipMeta=root.querySelector('.mda-guide-meta'), tipBody=root.querySelector('.mda-tip-body'), panel=root.querySelector('.mda-panel'), launcher=root.querySelector('.mda-launcher'), feed=root.querySelector('.mda-body'), actions=root.querySelector('.mda-actions'), form=root.querySelector('.mda-form'), input=form.querySelector('input'), send=form.querySelector('button[type="submit"]'), voiceBtn=root.querySelector('.mda-voice-btn'), formMic=root.querySelector('.mda-form-mic');
-  const openVoiceFromAssistant=()=>{ if(typeof window.MrDocStartVoiceChat!=='function') return; closePanel(); tip.hidden=true; window.MrDocStartVoiceChat(); };
+  let stopVoiceHandler = null;
+  const openVoiceFromAssistant=()=>{ if(stopVoiceHandler){ stopVoiceHandler(); return; } if(typeof window.MrDocStartVoiceChat!=='function') return; closePanel(); tip.hidden=true; const interrupted = Boolean(window.MrDocIsSpeaking?.()); window.MrDocStartVoiceChat({ interrupted }); };
   if(landing){ voiceBtn.hidden=true; formMic.hidden=true; } else { voiceBtn.addEventListener('click',e=>{e.stopPropagation();openVoiceFromAssistant();}); formMic.addEventListener('click',openVoiceFromAssistant); }
   let tipTimer, lastTip=0, pending=false, moved=false, dragging=false, resetTimer, frame, typeTimer, guiding=false;
   const character=root.querySelector('.mda-character');
@@ -94,7 +104,7 @@
   function hidden() { return !!document.querySelector('.entry-video-screen,#view-chat.active'); }
   function homePosition() { return {x:Math.max(16,innerWidth-root.offsetWidth-16),y:innerHeight-root.offsetHeight-16}; }
   function moveTo(x,y,walk=false,done) {
-    cancelAnimationFrame(frame); const rect=root.getBoundingClientRect(), start=performance.now(), duration=reduced.matches?0:700;
+    cancelAnimationFrame(frame); const rect=root.getBoundingClientRect(), start=performance.now(), duration=reduced.matches?0:620;
     root.style.right='auto'; root.style.bottom='auto'; 
     function step(now) { const t=duration?Math.min(1,(now-start)/duration):1, ease=1-Math.pow(1-t,3); root.style.left=`${rect.left+(x-rect.left)*ease}px`; root.style.top=`${rect.top+(y-rect.top)*ease}px`; if(t<1) frame=requestAnimationFrame(step); else {root.classList.remove('walking'); done?.();} }
     frame=requestAnimationFrame(step);
@@ -108,6 +118,7 @@
     records:['Your medical records', 'Upload or open a report here, and review the extracted details.'],
     appointments:['Planning a visit?', 'Keep appointment details together here.'],
     timeline:['Your health timeline', 'Explore your dated records and tracked results here.'],
+    'prescription-demo':['Practice sample prescription', 'Tap any section to read along with voice, or tap my mic below to ask any doubts about this prescription.'],
     body:['Full body check', 'Explore areas noted in your health records.'],
     details:['Health details', 'See report findings and your progress notes here.'],
     'family-records':['Family records', 'Keep family members’ health records organized separately.'],
@@ -154,7 +165,7 @@
     if(moved) resetTimer=setTimeout(goHome,1800);
   }
   launcher.addEventListener('pointerup',endDrag); launcher.addEventListener('pointercancel',endDrag);
-  launcher.addEventListener('click',()=>{if(moved){moved=false;return;}if(sleepMode()){wake();return;}panel.hidden?openPanel():closePanel();});
+  launcher.addEventListener('click',()=>{if(moved){moved=false;return;}if(sleepMode()){wake();return;}if(!landing && typeof window.MrDocStartVoiceChat==='function'){openVoiceFromAssistant();return;}panel.hidden?openPanel():closePanel();});
   window.addEventListener('resize',()=>{cancelMotion();goHome();});
   document.addEventListener('pointermove',event=>{
     if(dragging||reduced.matches||root.classList.contains('sleeping')) return;
@@ -204,7 +215,7 @@
     const key=document.querySelector('.entry-video-screen')?'video':document.body.classList.contains('onboarding-active')?'setup':document.body.classList.contains('auth-active')?'auth':landing?'welcome':currentPage();
     if(key===screenKey) return; screenKey=key; cancelMotion(); root.style.removeProperty('left'); root.style.removeProperty('top'); root.style.removeProperty('right'); root.style.removeProperty('bottom');
     if(key==='video'||key==='chat') { tip.hidden=true; panel.hidden=true; launcher.setAttribute('aria-expanded','false'); clearTimeout(typeTimer); sleep(); return; }
-    clearTimeout(wakeTimer); document.body.classList.remove('mda-home-wake'); root.classList.remove('sleeping'); root.querySelector('.mda-title').innerHTML='Ask Mr.Doc<small>How can I help?</small>'; launcher.setAttribute('aria-label','Open Mr.Doc assistant');
+    clearTimeout(wakeTimer); document.body.classList.remove('mda-home-wake'); root.classList.remove('sleeping'); root.querySelector('.mda-title').innerHTML=landing?'Ask Mr.Doc<small>How can I help?</small>':'Ask Mr.Doc<small>Tap to speak</small>'; launcher.setAttribute('aria-label',landing?'Open Mr.Doc assistant':'Talk to Mr.Doc');
     const guide= key==='auth'?['Need a hand signing in?','Sign in with your email or Google, or continue as Guest to set up your profile.']:key==='setup'?['At your pace.','Share the details you know. You can skip optional fields or choose Do this later.']:key==='welcome'?['Hi, I’m Mr.Doc!','I’m here to help you explore. Tap me to ask a question, or drag me to move me.']:guides[key];
     if(guide) setTimeout(()=>{if(screenKey===key && !guiding)showTip(...guide,true)},600);
   }
@@ -226,7 +237,15 @@
       root.classList.remove('sleeping');
       root.querySelector('.mda-title').innerHTML = 'Mr.Doc<small>Guiding you</small>';
 
-      if (targetRect) {
+      const selfRect = root.getBoundingClientRect();
+      const targetInsideSelf = Boolean(
+        targetRect &&
+        targetRect.left >= selfRect.left - 8 &&
+        targetRect.right <= selfRect.right + 8 &&
+        targetRect.top >= selfRect.top - 8 &&
+        targetRect.bottom <= selfRect.bottom + 8
+      );
+      if (targetRect && !targetInsideSelf) {
         const dock = homePosition();
         const overlapsHome = targetRect.right > dock.x && targetRect.left < dock.x + root.offsetWidth + 24 && targetRect.bottom > dock.y - 160;
         const leftSide = root.classList.contains('mda-on-left');
@@ -243,13 +262,15 @@
         const cx = charRect.left + charRect.width / 2;
         const tx = targetRect.left + targetRect.width / 2;
         root.style.setProperty('--head-angle', `${Math.max(-7, Math.min(7, (tx - cx) * 0.015))}deg`);
+      } else if (targetInsideSelf) {
+        root.style.setProperty('--head-angle', '-5deg');
       }
 
       tipMeta.hidden = !stepLabel;
       tipMeta.textContent = stepLabel || '';
       tip.querySelector('strong').textContent = '';
       tipBody.textContent = '';
-      if (text) {
+      if (text && !targetInsideSelf) {
         tip.hidden = false;
         typeText(tipBody, text);
       } else {
@@ -264,11 +285,40 @@
     setGuideSpeaking(speaking) {
       root.classList.toggle('mda-speaking', Boolean(speaking));
     },
+    flowToTarget(targetEl) {
+      if (!targetEl || guiding || dragging || !panel.hidden || hidden()) return;
+      const r = targetEl.getBoundingClientRect?.();
+      if (!r || !r.width || !r.height) return;
+      const charRect = character.getBoundingClientRect();
+      const cx = charRect.left + charRect.width / 2;
+      const tx = r.left + r.width / 2;
+      root.style.setProperty('--head-angle', `${Math.max(-7, Math.min(7, (tx - cx) * 0.015))}deg`);
+    },
+    flowHome() {
+      root.style.removeProperty('--head-angle');
+    },
+    setVoiceState({ speaking = false, label = "", onStop = null } = {}) {
+      stopVoiceHandler = speaking ? onStop : null;
+      voiceBtn.classList.toggle('is-stop', Boolean(speaking));
+      voiceBtn.innerHTML = speaking ? stopSvg : micSvg;
+      voiceBtn.title = speaking ? 'Stop voice & interrupt' : 'Voice chat with Mr.Doc';
+      voiceBtn.setAttribute('aria-label', speaking ? 'Stop voice and ask Mr.Doc' : 'Start voice chat with Mr.Doc');
+      root.classList.toggle('mda-speaking-voice', Boolean(speaking));
+      root.classList.toggle('mda-speaking', Boolean(speaking) || guiding);
+      if (!guiding) {
+        const titleEl = root.querySelector('.mda-title');
+        if (titleEl) {
+          titleEl.innerHTML = speaking
+            ? `Explaining…<small>${(label || 'Tap square to interrupt').replace(/[<>&]/g, '')}</small>`
+            : (landing ? 'Ask Mr.Doc<small>How can I help?</small>' : 'Ask Mr.Doc<small>Tap to speak</small>');
+        }
+      }
+    },
     getGuideAnchor() {
       const charRect = character.getBoundingClientRect();
-      const onLeft = root.classList.contains('mda-on-left');
+      const onLeftHalf = charRect.left + charRect.width / 2 < innerWidth / 2;
       return {
-        x: onLeft ? charRect.right - 8 : charRect.left + 8,
+        x: onLeftHalf ? charRect.right - 8 : charRect.left + 8,
         y: charRect.top + charRect.height * 0.45,
       };
     },

@@ -166,6 +166,27 @@ class AssistantServiceTests(unittest.TestCase):
 
 
 class AssistantHttpIntegrationTests(unittest.TestCase):
+    def test_report_upload_demo_answers_in_chat_without_launching_guide(self):
+        with patch.object(server, "call_planner") as planner:
+            status, result = self._req("/api/assistant", {
+                "guest": True,
+                "message": "tell me a demo how you will handle the upload workflow of my reports",
+            })
+        planner.assert_not_called()
+        self.assertEqual(status, 200)
+        self.assertEqual(result["actions"], [])
+        self.assertIn("blood test report", result["reply"])
+        self.assertIn("compare with the original", result["reply"])
+
+    def test_upload_demo_fast_path_leaves_action_requests_to_the_planner(self):
+        for message in (
+            "Where is the upload button for my reports?",
+            "Show me a demo of uploading a report and then open Medical Records",
+            "Show me a demo of uploading a report on screen",
+        ):
+            with self.subTest(message=message):
+                self.assertIsNone(assistant_service.report_upload_demo_plan(message))
+
     def setUp(self):
         self.fake = FakeSupabaseClient()
         self.orig_client = server.SUPABASE_CLIENT
@@ -267,6 +288,169 @@ class AssistantHttpIntegrationTests(unittest.TestCase):
             )
         self.assertEqual(len(calls), 2)
         self.assertNotIn("reminder_minutes", res[0])
+
+    def test_active_sample_context_and_active_medicine_recency(self):
+        captured = {}
+
+        def fake_planner(prompt, **kwargs):
+            captured["prompt"] = prompt
+            return {"reply": "Looking at **Sample prescription**: injury on **right foot sole**.", "replyLanguage": "en", "actions": []}
+
+        workspace = {
+            "lang": "en",
+            "chats": [{"id": "c1", "msgs": []}],
+            "records": [
+                {
+                    "id": "rec-old",
+                    "title": "Old Antibiotic",
+                    "date": "2024-01-10",
+                    "medicinesConfirmed": True,
+                    "medicines": [{"name": "OldMed", "strength": "500 mg", "duration": "5 days", "userVerified": True}],
+                },
+                {
+                    "id": "rec-new",
+                    "title": "Current Care",
+                    "date": datetime.now(timezone.utc).strftime("%Y-%m-%d"),
+                    "medicinesConfirmed": True,
+                    "medicines": [{"name": "NewMed", "strength": "10 mg", "timing": "Morning", "duration": "7 days", "userVerified": True}],
+                },
+            ],
+        }
+        with patch.object(server, "call_planner", side_effect=fake_planner):
+            status, payload = self._req(
+                "/api/assistant",
+                {
+                    "guest": True,
+                    "conversationId": "c1",
+                    "message": "Where did the injury happen and what medicines today?",
+                    "workspace": workspace,
+                    "context": {
+                        "page": "prescription-demo",
+                        "timezone": "Asia/Kolkata",
+                        "timezoneOffset": -330,
+                        "activeSamplePrescription": {
+                            "title": "Sample prescription for Ram",
+                            "summary": "Shallow cut on the right foot sole.",
+                            "sections": [["The visit", "Stepped on sharp blade."]],
+                        },
+                    },
+                },
+            )
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["success"])
+        self.assertIn("activeSamplePrescription", captured["prompt"])
+        self.assertIn("Shallow cut on the right foot sole.", captured["prompt"])
+        # Active record comes before older completed record and includes timing
+        self.assertLess(captured["prompt"].index("rec-new"), captured["prompt"].index("rec-old"))
+        self.assertIn('"recency": "active_or_recent"', captured["prompt"])
+        self.assertIn('"recency": "older_completed"', captured["prompt"])
+        self.assertIn('"timing": "Morning"', captured["prompt"])
+
+    def test_call_planner_uses_fallback_chat_when_tool_calls_fail(self):
+        plan = assistant_service.call_planner(
+            "What is my name?",
+            fallback_chat=lambda _prompt: "Your name is **Karthikeya Boda**.",
+        )
+        self.assertEqual(plan["actions"], [])
+        self.assertIn("Karthikeya Boda", plan["reply"])
+
+    # ------------------------------------------------------------------
+    # Multi-key Gemini failover tests
+    # ------------------------------------------------------------------
+
+    def test_parse_gemini_keys_single(self):
+        """Single GEMINI_API_KEY is parsed into a one-element list."""
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "key-A", "GEMINI_API_KEY_2": "", "GEMINI_API_KEY_3": "", "GEMINI_API_KEY_FALLBACK": "", "GEMINI_API_KEYS": ""}, clear=False):
+            keys = server._parse_gemini_keys()
+        self.assertEqual(keys, ["key-A"])
+
+    def test_parse_gemini_keys_comma_separated(self):
+        """Comma-separated value in GEMINI_API_KEY is split into multiple keys."""
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "key-A,key-B", "GEMINI_API_KEY_2": "", "GEMINI_API_KEY_3": "", "GEMINI_API_KEY_FALLBACK": "", "GEMINI_API_KEYS": ""}, clear=False):
+            keys = server._parse_gemini_keys()
+        self.assertEqual(keys, ["key-A", "key-B"])
+
+    def test_parse_gemini_keys_deduplication(self):
+        """Duplicate keys across env vars are removed."""
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "key-A", "GEMINI_API_KEY_2": "key-B", "GEMINI_API_KEY_3": "key-A", "GEMINI_API_KEY_FALLBACK": "key-B", "GEMINI_API_KEYS": "key-C"}, clear=False):
+            keys = server._parse_gemini_keys()
+        self.assertEqual(keys, ["key-A", "key-B", "key-C"])
+
+    def test_parse_gemini_keys_empty(self):
+        """No env vars → empty list."""
+        with patch.dict("os.environ", {"GEMINI_API_KEY": "", "GEMINI_API_KEY_2": "", "GEMINI_API_KEY_3": "", "GEMINI_API_KEY_FALLBACK": "", "GEMINI_API_KEYS": ""}, clear=False):
+            keys = server._parse_gemini_keys()
+        self.assertEqual(keys, [])
+
+    def test_call_gemini_fails_over_to_second_key(self):
+        """call_gemini tries Key#2 when Key#1 raises HTTP 429."""
+        import urllib.error
+
+        call_count = {"n": 0}
+
+        def fake_urlopen(req, timeout=None):
+            call_count["n"] += 1
+            # First call (Key#1) → 429
+            if call_count["n"] == 1:
+                raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, None)
+            # Second call (Key#2) → success
+            import io
+            body = json.dumps({
+                "candidates": [{
+                    "content": {"parts": [{"text": "Hello from Key#2"}]}
+                }]
+            }).encode()
+            resp = unittest.mock.MagicMock()
+            resp.__enter__ = lambda s: s
+            resp.__exit__ = MagicMock(return_value=False)
+            resp.read = lambda: body
+            return resp
+
+        from unittest.mock import MagicMock
+        with patch.object(server, "GEMINI_KEYS", ["key-X", "key-Y"]):
+            with patch.object(server, "GEMINI_KEY", "key-X"):
+                with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+                    result = server.call_gemini("test prompt")
+        self.assertEqual(result, "Hello from Key#2")
+        self.assertEqual(call_count["n"], 2)
+
+    def test_call_planner_fails_over_to_second_gemini_key(self):
+        """call_planner rotates to Key#2 when Key#1 returns HTTP 429 on the same model."""
+        import urllib.error
+
+        call_count = {"n": 0}
+        good_plan = {"actions": [], "reply": "OK from Key#2", "replyLanguage": "en"}
+
+        def fake_urlopen(req, timeout=None):
+            call_count["n"] += 1
+            if call_count["n"] == 1:
+                raise urllib.error.HTTPError(req.full_url, 429, "Too Many Requests", {}, None)
+            import io
+            body = json.dumps({
+                "candidates": [{
+                    "content": {"parts": [{
+                        "functionCall": {
+                            "name": "plan_assistant_turn",
+                            "args": good_plan
+                        }
+                    }]}
+                }]
+            }).encode()
+            resp = unittest.mock.MagicMock()
+            resp.__enter__ = lambda s: s
+            resp.__exit__ = unittest.mock.MagicMock(return_value=False)
+            resp.read = lambda n=None: body
+            return resp
+
+        with patch("urllib.request.urlopen", side_effect=fake_urlopen):
+            result = assistant_service.call_planner(
+                "test",
+                gemini_key="key-1",
+                gemini_keys=("key-2",),
+                gemini_models=("gemini-flash-lite-latest",),
+            )
+        self.assertEqual(result["reply"], "OK from Key#2")
+        self.assertEqual(call_count["n"], 2)
 
 
 if __name__ == "__main__":

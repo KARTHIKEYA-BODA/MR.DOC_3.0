@@ -46,6 +46,7 @@ test("CSS connects all four frame corners smoothly with symmetric curves, unifie
   assert.match(css, /body\.sidebar-persistent \.drawer-header\s*\{[\s\S]*display:\s*none !important/);
   assert.match(css, /body\.sidebar-persistent\.sidebar-expanded \.drawer \.drawer-settings-btn\s*\{[\s\S]*display:\s*flex;\s*flex-direction:\s*row/);
   assert.match(css, /body\.sidebar-persistent\.sidebar-expanded \.drawer \.drawer-signout-btn\s*\{[\s\S]*display:\s*flex;\s*flex-direction:\s*row/);
+  assert.match(css, /body\.sidebar-persistent\.sidebar-expanded \.drawer-profile-bottom\s*\{[\s\S]*margin-top:\s*0/);
   assert.match(css, /#drawer-chats-list \.item \.chat-select[\s\S]*background:\s*transparent/);
   assert.match(css, /@keyframes mrdoc-logo-emerge/);
   assert.match(css, /@keyframes mrdoc-flow-from-logo-x/);

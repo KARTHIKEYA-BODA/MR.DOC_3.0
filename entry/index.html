@@ -29,10 +29,16 @@
         }
         if (/[?&](oauth=success|recovery=1)\b/.test(window.location.search)) {
           document.documentElement.classList.add("oauth-resuming");
+        } else if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          document.documentElement.classList.add("mrdoc-pre");
+          const release = () => document.documentElement.classList.remove("mrdoc-pre");
+          window.addEventListener("load", () => { if (!window.__mrdocIntro) release(); }, { once: true });
+          setTimeout(release, 9000);
         }
       })();
     </script>
     <style>
+      html.mrdoc-pre body { visibility: hidden; }
       html.oauth-resuming body .copilot-intro { opacity: 0 !important; pointer-events: none !important; }
       html.oauth-resuming body::before {
         content: "Completing sign-in…";
@@ -82,7 +88,7 @@
 <script src="/entry/navigation-motion.js?v=20261129f"></script>
 </head>
   <body class="intro-active">
-    <script src="mrdoc-intro.js"></script>
+    <script src="mrdoc-intro.js?v=first-visit"></script>
     <!-- Welcome page with Get Started; sign-in follows, then the introduction video. -->
     <section class="copilot-intro" id="copilot-intro" aria-label="Meet your AI Copilot">
       <!-- Paper Crease WebGL Mist Gradient (gradients.sh / UHACyY4elR) -->
@@ -1575,7 +1581,7 @@
 
     </script>
     <script src="/account-session.js?v=20261129-assistant"></script>
-    <script src="entry-flow.js?v=20261129-assistant"></script>
+    <script src="entry-flow.js?v=account-first-visit"></script>
     <script src="/entry/floating-doctor.js" defer></script>
   </body>
 </html>

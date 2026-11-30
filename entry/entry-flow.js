@@ -123,8 +123,13 @@
     screen.innerHTML = '<div class="entry-video-frame"><video playsinline disablepictureinpicture disableremoteplayback aria-label="Mr.Doc introduces himself as your AI Healthcare Copilot"><source src="/entry/assets/intro/videos/mrdoc-intro-clean.mp4" type="video/mp4"></video><span class="entry-video-corner" aria-hidden="true"></span><span class="entry-video-name" aria-hidden="true">MR.DOC</span></div><button type="button">Skip intro</button>';
     document.body.append(screen);
     const video = screen.querySelector("video");
+    let finished = false;
     const finish = () => {
-      const url = "/Mr.Doc%20%E2%80%93%20Health%20Copilot%20(3).html" + (startTutorial ? "?tour" : "");
+      if (finished) return;
+      finished = true;
+      const params = new URLSearchParams();
+      if (startTutorial) params.set("tour", "1");
+      const url = "/Mr.Doc%20%E2%80%93%20Health%20Copilot%20(3).html" + (params.size ? "?" + params : "");
       let color = "#f4f7fb";
       try { if(localStorage.getItem("mrdoc-theme") === "dark") color = "#111a20"; } catch (_) {}
       if (window.MrDocNavigationMotion) return window.MrDocNavigationMotion.go(url, screen.querySelector("button"), color);
@@ -300,17 +305,17 @@
     submitText.textContent = signup ? "Creating account..." : "Signing in...";
     setStatus("Connecting securely via Supabase Auth...", true);
     try {
-      const localWorkspace = localStorage.getItem("mrdoc_has_signed_out") === "1" ? {} : readWorkspace();
-      if (signup && username) {
-        localWorkspace.profile = { ...(localWorkspace.profile || {}), name: username };
-      }
+      const canImportLocalWorkspace = !localStorage.getItem("mrdoc_account_id") &&
+        localStorage.getItem("mrdoc_has_signed_out") !== "1";
+      const initialData = signup && canImportLocalWorkspace ? readWorkspace() : {};
+      if (signup) initialData.profile = { ...(initialData.profile || {}), name: username };
       const resp = await fetch(signup ? "/api/auth/register" : "/api/auth/login", {
         method: "POST",
         credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           signup
-            ? { username, email, password: pwd, remember: true, initialData: localWorkspace }
+            ? { username, email, password: pwd, remember: true, initialData }
             : { email, password: pwd, remember }
         ),
       });

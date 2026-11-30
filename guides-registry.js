@@ -26,6 +26,7 @@
    * @property {string} [fallback] - Optional helpful message if the target is missing on the page.
    * @property {boolean} [reviewMode] - Keep fields readable and editable during review.
    * @property {boolean} [keepUntilAction] - Keep manual guidance until completion or cancellation.
+   * @property {boolean} [focusTarget] - Give the highlighted button keyboard focus.
    * @property {boolean} [validateForm] - Respect form validation before completing.
    * @property {string} [completeEvent] - Completion event emitted by a successful action.
    * @property {string} [advanceEvent] - Field event to advance on; defaults to click.
@@ -281,6 +282,44 @@
         targetId: "nav-settings",
         say: "Tap Settings to customize Mr.Doc's voice, theme, language, and reading options.",
         afterOpenSay: "Settings is open. Here you can change voice style, pace, energy, theme, and language.",
+        final: true,
+      },
+    ],
+    firstVisitTutorial: [
+      {
+        targetId: "nav-tutorial",
+        say: "Tap Tutorial to see where to upload reports, find your records, and use other health tools.",
+        autoClick: false,
+        keepUntilAction: true,
+        focusTarget: true,
+        final: true,
+      },
+    ],
+    viewPrescriptionDemo: [
+      {
+        targetId: "nav-prescription-full",
+        say: "Tap View full record to hear the visit notes, medicine schedule, and follow-up explained in detail.",
+        autoClick: false,
+        keepUntilAction: true,
+        focusTarget: true,
+        final: true,
+      },
+    ],
+    askReportDoubt: [
+      {
+        targetId: "mda-voice-btn",
+        say: "Have any doubts about this prescription? Tap the mic here to speak your question aloud.",
+        autoClick: false,
+        keepUntilAction: true,
+        final: true,
+      },
+    ],
+    firstVisitChat: [
+      {
+        targetId: "nav-health-chat",
+        say: "Use this box to ask about your reports, medicines, or other health questions.",
+        autoClick: false,
+        keepUntilAction: true,
         final: true,
       },
     ],

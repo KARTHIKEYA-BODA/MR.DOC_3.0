@@ -167,8 +167,10 @@
         hint: step.advanceEvent ? "EDIT HERE" : "TAP HERE",
         reviewMode: Boolean(step.reviewMode),
       });
+      if (step.focusTarget) target.focus({ preventScroll: true });
 
-      speakStep(run, stepText);
+      const speech = index === 0 && run.speechPrefix ? `${run.speechPrefix} ${stepText}` : stepText;
+      speakStep(run, speech);
       overlay.setPausable?.(shouldAutoClick);
 
       let advanced = false;
@@ -271,7 +273,7 @@
      * @param {string} guideId
      * @returns {boolean}
      */
-    function startGuide(guideId) {
+    function startGuide(guideId, options = {}) {
       const rawSteps = registry.GUIDES[guideId];
       if (!rawSteps || !rawSteps.length) return false;
 
@@ -288,6 +290,7 @@
         });
         const run = {
           guideId,
+          speechPrefix: options.speechPrefix,
           steps: buildSteps(rawSteps),
           cancelled: false,
           autoTimer: 0,

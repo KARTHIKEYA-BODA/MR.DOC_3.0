@@ -269,7 +269,7 @@ class SupabaseHttpIntegrationTests(unittest.TestCase):
                 "username": "Shiva Kumar",
                 "email": "shiva@example.com",
                 "password": "StrongPassword123",
-                "initialData": {"lang": "hi", "profile": {"name": "Shiva Kumar"}, "records": []},
+                "initialData": {"lang": "hi", "profile": {"name": "Shiva Kumar"}, "records": [], "firstVisitWelcome": True},
             },
         )
         self.assertEqual(status, 201)
@@ -277,6 +277,9 @@ class SupabaseHttpIntegrationTests(unittest.TestCase):
         self.assertTrue(reg["authenticated"])
         cookie_header = "; ".join(c.split(";", 1)[0] for c in set_cookies)
         csrf = reg["csrfToken"]
+        status, raw, _, _ = self._req("GET", "/api/account/data", headers={"Cookie": cookie_header})
+        self.assertEqual(status, 200)
+        self.assertIs(json.loads(raw)["data"]["firstVisitWelcome"], False)
 
         # CSRF check blocks cookie-auth POST without X-CSRF-Token
         bad_status, _, _, _ = self._req(

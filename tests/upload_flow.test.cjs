@@ -45,3 +45,26 @@ test('choosing an invalid replacement clears the older file retry',async()=>{
  assert.equal(context.calls,1);assert.equal(context.state().lastUploadFile,null);
  assert.equal(elements.get('#upload-retry-banner').hidden,true);
 });
+
+test('cancelling mid-upload hides overlay cleanly without showing retry error',async()=>{
+ const elements=new Map();
+ const node=()=>({hidden:true,textContent:'',dataset:{},attributes:{},classList:{add(){},remove(){}},setAttribute(k,v){this.attributes[k]=v;},removeAttribute(k){delete this.attributes[k];},removeAttributeNS(){}});
+ const progress=node();
+ const context=vm.createContext({setTimeout,clearTimeout,AbortController,URL:{createObjectURL:()=>'blob:synthetic',revokeObjectURL(){}},Error});
+ context.$=selector=>{if(!elements.has(selector)) elements.set(selector,node());return elements.get(selector);};
+ context.$('#upload-progress-fill').parentElement=progress;
+ context.readFileBase64=async()=> 'synthetic';context.updateUploadUI=()=>{};context.stopSpeech=()=>{};context.setExp=()=>{};
+ context.sleep=async()=>{};context.notify=message=>{context.notice=message;};context.handleAnalyzedRecord=()=>{context.saved=true;};
+ context.requestJson=(_url,_payload,signal)=>new Promise((_,reject)=>{
+  signal.addEventListener('abort',()=>reject(Object.assign(new Error('Upload cancelled.'),{name:'AbortError'})));
+  elements.get('#analysis-cancel-btn').onclick();
+ });
+ vm.runInContext('let uploading=false,lastUploadFile=null,lastUploadFamilyMemberId="",speechActive=false;const S={profile:{},lang:"en"},CONFIG={ocrEndpoint:"/api/analyze-record"};const voice=false;'+source.slice(start,end)+';globalThis.upload=handleFileUpload;globalThis.state=()=>({uploading,lastUploadFile});',context);
+ await context.upload(file());
+ assert.equal(context.state().uploading,false);
+ assert.equal(context.state().lastUploadFile,null);
+ assert.equal(elements.get('#analysis-overlay').hidden,true);
+ assert.equal(elements.get('#upload-retry-banner').hidden,true);
+ assert.equal(context.notice,'Upload cancelled.');
+ assert.equal(context.saved,undefined);
+});

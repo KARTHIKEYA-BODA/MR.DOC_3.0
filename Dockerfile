@@ -9,8 +9,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 WORKDIR /app
 
 # Install runtime Python dependencies cleanly first for layer caching.
-COPY requirements.txt ./
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir "cryptography>=41.0.0" "sarvamai>=0.1.49"
 
 # Copy application code and runtime static assets.
 COPY . .

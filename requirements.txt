@@ -1,6 +1,0 @@
-# Core app dependencies, including encrypted account-data storage.
-# Optional Unlimited-OCR PDF rendering: requirements-unlimited-ocr.txt.
-cryptography>=41.0.0
-
-# Sarvam speech output (speech input uses the REST endpoint).
-sarvamai>=0.1.49

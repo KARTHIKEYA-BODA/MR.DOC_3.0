@@ -37,7 +37,16 @@ from supabase_client import (
     generate_pkce_pair,
 )
 from unlimited_ocr import UnlimitedOCRClient, PDFReaderUnavailable, PDFPageLimitExceeded, apply_secondary_review
-from assistant_service import build_prompt, call_planner, normalize_state, process_plan, report_upload_demo_plan
+from assistant_service import (
+    build_prompt,
+    build_stream_prompt,
+    call_planner,
+    needs_tool_planner,
+    normalize_state,
+    process_plan,
+    report_upload_demo_plan,
+)
+from medicine_safety import detect_emergency_red_flag, resolve_medicine_query
 
 # Load simple .env file if present
 def load_env():
@@ -217,6 +226,69 @@ def call_gemini(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_output_toke
     raise RuntimeError("The chat service is temporarily unavailable. Please try again.")
 
 
+def stream_gemini_sse(prompt: str, on_chunk, system_prompt: str = SYSTEM_PROMPT, max_output_tokens: int = 900) -> str:
+    """Stream text deltas from Gemini SSE API; return full cleaned text or empty string on failure."""
+    keys = active_gemini_keys()
+    if not keys:
+        return ""
+    candidate_models = []
+    for m in [DEFAULT_MODEL, "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-3.5-flash"]:
+        if m and m not in candidate_models:
+            candidate_models.append(m)
+
+    for model_name in candidate_models:
+        gen_cfg: dict = {"maxOutputTokens": max_output_tokens, "temperature": 0.6}
+        m_low = model_name.lower()
+        if "2.5" in m_low or "3" in m_low or "flash-lite" in m_low or "lite" not in m_low:
+            gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
+        payload = {
+            "systemInstruction": {"parts": [{"text": system_prompt}]},
+            "contents": [{"parts": [{"text": prompt}]}],
+            "generationConfig": gen_cfg,
+        }
+        for key_idx, api_key in enumerate(keys, 1):
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model_name}:streamGenerateContent?alt=sse&key={api_key}"
+            req = urllib.request.Request(
+                url,
+                data=json.dumps(payload).encode("utf-8"),
+                headers={"Content-Type": "application/json"},
+            )
+            full_chunks: list[str] = []
+            try:
+                with urllib.request.urlopen(req, timeout=20) as r:
+                    while True:
+                        raw_line = r.readline()
+                        if not raw_line:
+                            break
+                        line = raw_line.decode("utf-8", errors="replace").strip()
+                        if not line.startswith("data:"):
+                            continue
+                        json_str = line[5:].strip()
+                        if not json_str or json_str == "[DONE]":
+                            continue
+                        try:
+                            chunk_obj = json.loads(json_str)
+                        except json.JSONDecodeError:
+                            continue
+                        cands = chunk_obj.get("candidates") or []
+                        if not cands:
+                            continue
+                        parts = (cands[0].get("content") or {}).get("parts") or []
+                        delta = "".join(p.get("text", "") for p in parts if isinstance(p, dict) and "text" in p)
+                        if delta:
+                            full_chunks.append(delta)
+                            on_chunk(delta)
+                full_text = clean_reply("".join(full_chunks))
+                if full_text:
+                    return full_text
+            except Exception as e:
+                print(f"[Gemini SSE] Key#{key_idx}/{model_name} unavailable: {type(e).__name__}")
+                if full_chunks:
+                    return clean_reply("".join(full_chunks))
+                continue
+    return ""
+
+
 def call_anthropic(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_tokens: int = 700) -> str:
     url = "https://api.anthropic.com/v1/messages"
     payload = {
@@ -271,7 +343,6 @@ GUIDE_IDS = (
     "openAppointments",
     "doctorVisitQuestions",
     "openTimeline",
-    "openBodyCheck",
     "openHealthDetails",
     "openFamilyRecords",
     "manageFamily",
@@ -2097,6 +2168,8 @@ class Handler(SimpleHTTPRequestHandler):
             "/assistant.css",
             "/voice-tasks.js",
             "/voice-actions.js",
+            "/local-intent-resolver.js",
+            "/health-knowledge-pack.js",
             "/guides-registry.js",
             "/guide-overlay.js",
             "/guide-engine.js",
@@ -2437,6 +2510,7 @@ class Handler(SimpleHTTPRequestHandler):
             "/api/files/delete",
             "/api/chat",
             "/api/assistant",
+            "/api/assistant/stream",
             "/api/analyze-record",
             "/api/analyze-abha",
             "/api/translate-record",
@@ -2649,7 +2723,8 @@ class Handler(SimpleHTTPRequestHandler):
                 deleted = sb.delete_file(session["user"]["id"], file_id=file_id, access_token=session["access_token"])
                 return self.reply(200, {"success": True, "deleted": deleted}, cookies=getattr(self, "_pending_cookies", None))
 
-            if route == "/api/assistant":
+            if route in ("/api/assistant", "/api/assistant/stream"):
+                is_stream_route = route == "/api/assistant/stream"
                 if not self.request_origin_is_same():
                     return self.reply(403, {"success": False, "error": "This request could not be verified.", "code": "origin_rejected"})
                 session = self.current_session()
@@ -2724,6 +2799,33 @@ class Handler(SimpleHTTPRequestHandler):
                            for item in chat.get("msgs", [])[-12:] if isinstance(item, dict)]
                 plan = report_upload_demo_plan(message)
                 if plan is None:
+                    plan = detect_emergency_red_flag(message)
+                req_lang = str(context.get("voiceLang") or workspace.get("voiceLang") or workspace.get("lang") or "en")
+                if plan is None and req_lang == "en" and message.isascii():
+                    plan = resolve_medicine_query(message)
+                if is_stream_route and plan is None and not needs_tool_planner(message, state, context):
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.end_headers()
+
+                    def emit_sse(event_name: str, payload_obj: dict) -> None:
+                        block = f"event: {event_name}\ndata: {json.dumps(payload_obj, ensure_ascii=False)}\n\n".encode("utf-8")
+                        self.wfile.write(block)
+                        self.wfile.flush()
+
+                    stream_prompt = build_stream_prompt(message.strip(), workspace, context, history)
+                    reply_lang = str(context.get("voiceLang") or workspace.get("voiceLang") or workspace.get("lang") or "en")
+                    full_reply = stream_gemini_sse(stream_prompt, lambda delta: emit_sse("chunk", {"text": delta}))
+                    if not full_reply:
+                        full_reply = call_chat_provider(stream_prompt)
+                        if full_reply:
+                            emit_sse("chunk", {"text": full_reply})
+                    cleaned_final = clean_reply(full_reply)
+                    emit_sse("done", {"reply": cleaned_final, "replyLanguage": reply_lang})
+                    return
+
+                if plan is None:
                     prompt = build_prompt(message.strip(), workspace, context, state, history)
                     plan = call_planner(prompt, gemini_key=GEMINI_KEY, gemini_keys=active_gemini_keys(), anthropic_key=ANTHROPIC_KEY,
                                         gemini_models=(DEFAULT_MODEL, "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"),
@@ -2738,6 +2840,15 @@ class Handler(SimpleHTTPRequestHandler):
                         voice_pace=data.get("voicePace"),
                         voice_energy=data.get("voiceEnergy"),
                     )
+                if is_stream_route:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                    self.send_header("Cache-Control", "no-cache")
+                    self.end_headers()
+                    block = f"event: plan\ndata: {json.dumps({'success': True, **result}, ensure_ascii=False)}\n\n".encode("utf-8")
+                    self.wfile.write(block)
+                    self.wfile.flush()
+                    return
                 return self.reply(200, {"success": True, **result})
 
             language = data.get("language", "en")

@@ -10,6 +10,7 @@
 
       const CONFIG = {
         assistantEndpoint: "/api/assistant",
+        assistantStreamEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/assistant/stream" : "/api/assistant/stream",
         endpoint:
           window.location.protocol === "file:"
             ? "http://localhost:8000/api/chat"
@@ -120,12 +121,12 @@
           tutorial: "Tutorial", recentChats: "Recent chats", newChat: "New chat", records: "Medical records",
           timeline: "Health timeline", bodyCheck: "Full Body Check", bodyCheckHint: "See marked health areas",
           details: "Health details", guidance: "Health guidance", myHealth: "My Health", uploadReport: "Upload report",
-          takePhoto: "Take photo", backChat: "Back to chat", backHealth: "Back to My Health",
+          takePhoto: "Take photo", backChat: "Back to chat", backHealth: "Back to My Profile",
           welcome: "How can I help you today?", welcomeNote: "Ask a health question or upload a report to understand it in simple language.",
           bodyTitle: "Full Body Check", bodyIntro: "Health areas found in your uploaded records are shown here.",
           noBody: "No body area has been identified in your uploaded records yet.", wholeBody: "Whole-body condition",
           locationUnknown: "No body area recorded.", recordSource: "From uploaded record", openRecord: "Open record",
-          front: "Front", side: "Side", back: "Back", resetView: "Reset 3D view", rotateHint: "Drag left or right to rotate · scroll or pinch to zoom.", myHealthTitle: "My Health",
+          front: "Front", side: "Side", back: "Back", resetView: "Reset 3D view", rotateHint: "Drag left or right to rotate · scroll or pinch to zoom.", myHealthTitle: "My Profile",
         },
         hi: {
           tutorial: "ट्यूटोरियल", recentChats: "हाल की चैट", newChat: "नई चैट", records: "मेडिकल रिकॉर्ड",
@@ -1226,6 +1227,35 @@
         else { S.curRecord = record.id; switchPage("records", { assistant: true }); }
       }
 
+      function executeQuickAction(qa) {
+        if (!qa || typeof qa !== "object") return;
+        if (qa.kind === "send" && qa.value) send(qa.value);
+        else if (qa.kind === "guide" && qa.target) guideEngine?.startGuide(qa.target);
+        else if ((qa.kind === "navigate" || qa.kind === "page") && qa.target) {
+          switchPage(qa.target, { assistant: true });
+          if (qa.target === "me" && qa.focusField) {
+            requestAnimationFrame(() => {
+              const pageEl = $("#page-me-content");
+              if (!pageEl) return;
+              if (qa.focusField === "abha") {
+                const abhaInput = pageEl.querySelector("#abha-number");
+                const detailsEl = abhaInput?.closest("details");
+                if (detailsEl) detailsEl.open = true;
+                abhaInput?.scrollIntoView({ behavior: "smooth", block: "center" });
+                abhaInput?.focus();
+                return;
+              }
+              const editor = pageEl.querySelector("#mh-profile-edit");
+              if (editor) editor.hidden = false;
+              const field = pageEl.querySelector(`#prof-${qa.focusField}`);
+              field?.scrollIntoView({ behavior: "smooth", block: "center" });
+              field?.focus();
+            });
+          }
+        }
+        else if (qa.kind === "open_record") openUiCardRecord(qa.target || qa.value || S.curRecord);
+        else if (qa.kind === "open_reminders") { renderReminderCenter(); $("#reminders-overlay").hidden = false; }
+      }
       function renderUiCards(container, uiCards) {
         if (!container || !Array.isArray(uiCards) || !uiCards.length) return;
         const existing = container.querySelector(".chat-a2ui-stack");
@@ -1440,13 +1470,7 @@
             for (const qa of card.actions.slice(0, 3)) {
               const chip = makeEl("button", "a2ui-quick-chip", qa.label);
               chip.type = "button";
-              chip.onclick = () => {
-                if (qa.kind === "send" && qa.value) send(qa.value);
-                else if (qa.kind === "guide" && qa.target) guideEngine?.startGuide(qa.target);
-                else if (qa.kind === "navigate" && qa.target) switchPage(qa.target, { assistant: true });
-                else if (qa.kind === "open_record") openUiCardRecord(qa.target || qa.value || S.curRecord);
-                else if (qa.kind === "open_reminders") { renderReminderCenter(); $("#reminders-overlay").hidden = false; }
-              };
+              chip.onclick = () => executeQuickAction(qa);
               row.append(chip);
             }
             if (row.children.length) stack.append(row);
@@ -1848,12 +1872,12 @@
           }
           flushList();
           const paragraph = document.createElement("p");
-          const label = content.match(/^([^:]{2,60}:)\s*(.+)$/);
+          const label = content.match(/^(?:\*\*)?([^:*]{2,60}:)(?:\*\*)?\s*(.+)$/);
           if (label) {
             const strong = document.createElement("strong");
-            strong.textContent = label[1];
+            strong.textContent = label[1].replace(/\*\*/g, "").trim();
             paragraph.append(strong, document.createTextNode(" "));
-            appendReplyInline(paragraph, label[2]);
+            appendReplyInline(paragraph, label[2].replace(/^\*\*\s*/, ""));
           } else appendReplyInline(paragraph, content);
           container.append(paragraph);
           if (/^(?:please check|check before)\b/i.test(content)) medicineSection = false;
@@ -1977,7 +2001,9 @@
         let previous = indicator.__liquidCoords;
         let currentClip = "";
         if (indicator.__liquidAnimation) {
-          indicator.__liquidAnimation.commitStyles?.();
+          try {
+            indicator.__liquidAnimation.commitStyles?.();
+          } catch (_) {}
           currentClip = getComputedStyle(indicator).clipPath;
           const match = currentClip.match(/^inset\(\s*([\d.-]+)px\s+([\d.-]+)px\s+([\d.-]+)px\s+([\d.-]+)px/i);
           if (match) previous = { t: Number(match[1]), r: Number(match[2]), b: Number(match[3]), l: Number(match[4]) };
@@ -2114,6 +2140,22 @@
         const prevIdx = PAGE_TRANSITION_ORDER.indexOf(prevPage);
         const nextIdx = PAGE_TRANSITION_ORDER.indexOf(page);
         const transitionDir = prevPage === page ? "" : (prevIdx >= 0 && nextIdx >= 0 ? (nextIdx > prevIdx ? "forward" : "back") : "");
+        if (page === "records" && prevPage !== "records") recordsMobileDetailOpen = false;
+        if (page === "family-records" && prevPage !== "family-records") familyMobileDetailOpen = false;
+
+        // Subtle origin-aware offset anchored near tapped trigger, bounded cleanly
+        const originEl = options.originEl instanceof HTMLElement ? options.originEl : (document.activeElement instanceof HTMLElement ? document.activeElement : null);
+        let originShiftX = 0;
+        let originShiftY = 10;
+        if (originEl && typeof originEl.getBoundingClientRect === "function") {
+          const rect = originEl.getBoundingClientRect();
+          if (rect.width > 0 || rect.height > 0) {
+            const cx = rect.left + rect.width / 2;
+            const cy = rect.top + rect.height / 2;
+            originShiftX = Math.max(-16, Math.min(16, Math.round((cx - window.innerWidth / 2) * 0.03)));
+            originShiftY = Math.max(-10, Math.min(14, Math.round((cy - window.innerHeight / 2) * 0.025 + 6)));
+          }
+        }
 
         // Toggle main views with smooth enter transition
         document
@@ -2124,6 +2166,8 @@
           });
         const targetView = $(`#view-${page}`);
         if (targetView) {
+          targetView.style.setProperty("--enter-x", `${transitionDir === "forward" ? 12 : transitionDir === "back" ? -12 : originShiftX}px`);
+          targetView.style.setProperty("--enter-y", `${originShiftY}px`);
           targetView.classList.add("active");
           if (transitionDir) targetView.dataset.dir = transitionDir;
           void targetView.offsetWidth;
@@ -2173,7 +2217,7 @@
         // Update active state in drawer nav & More (...) menu
         const navPage = page === "prescription-demo" ? "records" : page;
         document.querySelectorAll(".nav-item").forEach((btn) => {
-          const isCurrent = btn.dataset.page === navPage;
+          const isCurrent = btn.classList.contains("drawer-new-chat") ? false : btn.dataset.page === navPage;
           btn.classList.toggle("on", isCurrent);
           if (isCurrent) btn.setAttribute("aria-current", "page");
           else btn.removeAttribute("aria-current");
@@ -2195,8 +2239,21 @@
         });
         requestAnimationFrame(() => {
           syncDrawerNavPill();
-          guideEngine?.recalculate();
           window.MrDocAssistant?.previewPage(page);
+          const prefersReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches;
+          if (!targetView || prefersReduced) {
+            guideEngine?.recalculate();
+            return;
+          }
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            targetView.classList.remove("page-view-entering");
+            guideEngine?.recalculate();
+          };
+          targetView.addEventListener("animationend", finish, { once: true });
+          setTimeout(finish, 280);
         });
       }
 
@@ -2593,27 +2650,72 @@
       const familyRelations = [
         ["father", "Father", "👨"], ["mother", "Mother", "👩"], ["son", "Son", "👦"], ["daughter", "Daughter", "👧"],
       ];
+      let familyRecordQuery = "";
+      let familySelectedRecordId = "";
+      let familyMobileDetailOpen = false;
+      let familyJustSavedBanner = "";
+
+      function memberInitials(name, fallback = "M") {
+        const clean = String(name || "").trim();
+        if (!clean) return String(fallback || "M").slice(0, 2).toUpperCase();
+        const words = clean.split(/\s+/).filter(Boolean);
+        if (words.length >= 2) return (words[0][0] + words[1][0]).toUpperCase();
+        return clean.slice(0, 2).toUpperCase();
+      }
+
+      function renderMemberAvatarHtml(photo, name, fallbackLabel = "M") {
+        if (photo) return `<img src="${esc(photo)}" alt="">`;
+        return `<span class="family-avatar-initials" aria-hidden="true">${esc(memberInitials(name, fallbackLabel))}</span>`;
+      }
+
+      function renderFamilyStepsHtml(step) {
+        return `<nav class="family-steps-bar" aria-label="Family setup steps">
+          <span class="family-step-pill ${step === 1 ? "is-active" : "is-done"}"><b>1</b><span>Your profile</span></span>
+          <span class="family-step-sep" aria-hidden="true"></span>
+          <span class="family-step-pill ${step === 2 ? "is-active" : ""}"><b>2</b><span>Your family</span></span>
+        </nav>`;
+      }
+
       function renderFamilyPage() {
         const el = $("#page-family-content");
         if (!el) return;
         const supportedMembers = S.familyMembers.filter((item) => item.relation !== S.familyRole && (familyRelations.some(([value]) => value === item.relation) || item.relation === "custom"));
         if (!S.familyRole) {
           let selectedRole = "";
-          el.innerHTML = `<header class="feature-page-head"><div><span class="body-check-eyebrow">FAMILY HEALTH · STEP 1 OF 2</span><h1>Who are you?</h1><p>Select one profile for yourself. Your family setup will appear after you continue.</p></div></header><section class="family-section family-setup-step"><h2>Choose your profile</h2><div class="family-profile-grid">${familyRelations.map(([value,label,icon]) => `<button class="family-role-card ${selectedRole === value ? "selected" : ""}" type="button" data-self-role="${value}" aria-pressed="${selectedRole === value}"><span>${icon}</span><b>${label}</b></button>`).join("")}<button class="family-role-card family-custom-card ${selectedRole === "custom" ? "selected" : ""}" type="button" data-self-role="custom" aria-pressed="${selectedRole === "custom"}"><span>＋</span><b>Add your own member</b></button></div><label class="family-custom-name" id="family-self-name-wrap" hidden>Your name<input id="family-self-name" value="${esc(S.familyCustomName || "")}" maxlength="60" placeholder="Enter your name"></label><p class="family-role-feedback" id="family-role-feedback" aria-live="polite">Choose one profile to continue.</p><button class="btn-sm btn-pri family-confirm" id="confirm-family-self" type="button" disabled>Continue to family</button></section>`;
+          el.innerHTML = `<header class="feature-page-head family-setup-head">
+            <div>
+              ${renderFamilyStepsHtml(1)}
+              <h1>Your profile</h1>
+              <p>Choose your role so family records stay clearly separated from yours.</p>
+            </div>
+          </header>
+          <section class="family-section family-setup-step family-step-one-card">
+            <h2 class="family-step-subhead">Who are you?</h2>
+            <div class="family-role-chips">${familyRelations.map(([value, label]) => `<button class="family-role-card family-role-chip ${selectedRole === value ? "selected" : ""}" type="button" data-self-role="${value}" aria-pressed="${selectedRole === value}"><b>${label}</b></button>`).join("")}<button class="family-role-card family-role-chip family-custom-card ${selectedRole === "custom" ? "selected" : ""}" type="button" data-self-role="custom" aria-pressed="${selectedRole === "custom"}"><b>＋ Custom</b></button></div>
+            <label class="family-custom-name" id="family-self-name-wrap" hidden>Your name<input id="family-self-name" value="${esc(S.familyCustomName || "")}" maxlength="60" placeholder="Enter your name"></label>
+            <p class="family-role-feedback" id="family-role-feedback" aria-live="polite">Choose one role to continue.</p>
+            <div class="family-setup-footer">
+              <button class="btn-sm btn-sec" type="button" id="family-cancel-to-records">Back</button>
+              <button class="btn-sm btn-pri family-confirm" id="confirm-family-self" type="button" disabled>Continue to family</button>
+            </div>
+          </section>`;
           const nameWrap = el.querySelector("#family-self-name-wrap");
           const nameInput = el.querySelector("#family-self-name");
+          el.querySelector("#family-cancel-to-records")?.addEventListener("click", () => switchPage("family-records"));
           el.querySelectorAll("[data-self-role]").forEach((button) => button.addEventListener("click", () => {
             selectedRole = button.dataset.selfRole;
             el.querySelectorAll("[data-self-role]").forEach((item) => { const isSelected = item === button; item.classList.toggle("selected", isSelected); item.setAttribute("aria-pressed", String(isSelected)); });
             nameWrap.hidden = selectedRole !== "custom";
-            el.querySelector("#family-role-feedback").textContent = `Selected: ${selectedRole === "custom" ? "your own member" : familyRelations.find(([value]) => value === selectedRole)?.[1]}.`;
+            el.querySelector("#family-role-feedback").textContent = `Selected: ${selectedRole === "custom" ? "Custom profile" : familyRelations.find(([value]) => value === selectedRole)?.[1]}.`;
             el.querySelector("#confirm-family-self").disabled = selectedRole === "custom" && !nameInput.value.trim();
+            if (selectedRole === "custom") nameInput.focus();
           }));
           nameInput.addEventListener("input", () => { el.querySelector("#confirm-family-self").disabled = selectedRole === "custom" && !nameInput.value.trim(); });
           el.querySelector("#confirm-family-self").addEventListener("click", () => {
             S.familyRole = selectedRole;
             if (selectedRole === "custom") S.familyCustomName = nameInput.value.trim();
-            if (!save()) { S.familyRole = ""; return; } renderFamilyPage();
+            if (!save()) { S.familyRole = ""; return; }
+            renderFamilyPage();
             document.dispatchEvent(new Event("mrdoc:family-self-saved"));
             el.querySelector("#family-selection-step")?.scrollIntoView({ behavior: "smooth", block: "start" });
           });
@@ -2622,14 +2724,76 @@
         const selectedRelations = new Set(supportedMembers.filter((item) => item.relation !== "custom").map((item) => item.relation));
         const memberDrafts = new Map(supportedMembers.map((item) => [item.relation, { ...item }]));
         const customMembers = supportedMembers.filter((item) => item.relation === "custom").map((item) => ({ ...item }));
-        const selfLabel = S.familyRole === "custom" ? S.familyCustomName || "Your profile" : familyRelations.find(([value]) => value === S.familyRole)?.[1] || "Your profile";
-        el.innerHTML = `<header class="feature-page-head"><div><span class="body-check-eyebrow">FAMILY HEALTH · STEP 2 OF 2</span><h1>Your family</h1><p>Choose who to add, then edit each profile below. Changes are saved on this device.</p></div></header>
-          <section class="family-section family-self-profile"><div class="family-section-heading"><h2>Who are you?</h2><button class="btn-sm btn-sec" id="change-family-self" type="button">Change profile</button></div><div class="family-self-row"><span class="family-avatar">${S.familySelfPhoto ? `<img src="${esc(S.familySelfPhoto)}" alt="">` : (familyRelations.find(([value]) => value === S.familyRole)?.[2] || "👤")}</span><div class="family-self-fields"><b>${esc(selfLabel)}</b><div class="family-member-edit-grid"><label>Your name<input id="family-self-name" value="${esc(S.familySelfName || (S.familyRole === "custom" ? S.familyCustomName : ""))}" maxlength="60" placeholder="Enter your name"></label><label>Age<input id="family-self-age" type="number" min="0" max="120" value="${esc(S.familySelfAge || "")}" placeholder="Age"></label><div class="family-photo-upload"><span class="family-photo-label">Photo (optional)</span><label class="btn-sm btn-sec family-photo-btn">Upload photo<input id="family-self-photo" type="file" accept="image/*" hidden></label></div></div></div></div></section>
-          <section class="family-section family-setup-step" id="family-selection-step"><h2>Choose your family members</h2><div class="family-profile-grid">${familyRelations.filter(([value]) => value !== S.familyRole).map(([value,label,icon]) => `<button class="family-role-card family-pick-card ${selectedRelations.has(value) ? "selected" : ""}" type="button" data-family-pick="${value}" aria-pressed="${selectedRelations.has(value)}"><span>${icon}</span><b>${selectedRelations.has(value) ? `${label} added` : `Add ${label.toLowerCase()}`}</b>${selectedRelations.has(value) ? "<small>Selected</small>" : ""}</button>`).join("")}${S.familyRole !== "custom" ? `<button class="family-role-card family-pick-card family-custom-card ${customMembers.length ? "selected" : ""}" type="button" id="toggle-custom-family" aria-expanded="false"><span>＋</span><b>${customMembers.length ? "Edit your own member" : "Add your own member"}</b></button>` : ""}</div>
-          <form class="family-custom-form" id="family-custom-form" hidden><label>Member name<input name="name" required maxlength="60" placeholder="Enter their name"></label><label>Age<input name="age" type="number" min="0" max="120" placeholder="Age"></label><button class="btn-sm btn-sec" type="submit">Add member</button></form>
-          <div class="family-added-list" id="family-added-list" aria-live="polite"></div>
-          <button class="btn-sm btn-pri family-confirm" id="confirm-family-selection" type="button">Save family</button></section>`;
-        el.querySelector("#change-family-self").addEventListener("click", () => { S.familySelfName = el.querySelector("#family-self-name").value.trim(); S.familySelfAge = el.querySelector("#family-self-age").value; if (S.familyRole === "custom" && S.familySelfName) S.familyCustomName = S.familySelfName; S.familyRole = ""; save(); renderFamilyPage(); el.scrollIntoView({ behavior: "smooth", block: "start" }); });
+        const selfRoleName = familyRelations.find(([value]) => value === S.familyRole)?.[1] || "Custom";
+        const selfDisplayName = S.familySelfName || (S.familyRole === "custom" ? S.familyCustomName : "") || selfRoleName;
+        el.innerHTML = `<header class="feature-page-head family-setup-head">
+            <div>
+              ${renderFamilyStepsHtml(2)}
+              <h1>Your family</h1>
+              <p>Add family members and edit their details below.</p>
+            </div>
+          </header>
+          <section class="family-section family-self-summary">
+            <div class="family-self-summary-top">
+              <div class="family-self-summary-id">
+                <span class="family-avatar family-avatar-sm">${renderMemberAvatarHtml(S.familySelfPhoto, selfDisplayName, selfRoleName)}</span>
+                <div>
+                  <span class="family-self-summary-eyebrow">Your profile</span>
+                  <div class="family-self-summary-line"><b id="family-self-summary-name">${esc(selfDisplayName)}</b><small>${esc(selfRoleName)}${S.familySelfAge ? ` · Age ${esc(S.familySelfAge)}` : ""}</small></div>
+                </div>
+              </div>
+              <div class="family-self-summary-actions">
+                <button class="btn-sm btn-sec" id="toggle-self-details" type="button" aria-expanded="false">Edit</button>
+                <button class="btn-sm btn-sec" id="change-family-self" type="button">Change role</button>
+              </div>
+            </div>
+            <div class="family-self-edit-drawer" id="family-self-edit-drawer" hidden>
+              <div class="family-member-edit-grid">
+                <label>Your name<input id="family-self-name" value="${esc(S.familySelfName || (S.familyRole === "custom" ? S.familyCustomName : ""))}" maxlength="60" placeholder="Enter your name"></label>
+                <label>Age<input id="family-self-age" type="number" min="0" max="120" value="${esc(S.familySelfAge || "")}" placeholder="Age"></label>
+                <div class="family-photo-upload"><span class="family-photo-label">Photo (optional)</span><label class="btn-sm btn-sec family-photo-btn">Upload photo<input id="family-self-photo" type="file" accept="image/*" hidden></label></div>
+              </div>
+            </div>
+          </section>
+          <section class="family-section family-setup-step" id="family-selection-step">
+            <div class="family-step-row-head">
+              <h2>Add family members</h2>
+              <div class="family-pick-chips">${familyRelations.filter(([value]) => value !== S.familyRole).map(([value, label]) => `<button class="family-role-chip family-pick-chip ${selectedRelations.has(value) ? "selected" : ""}" type="button" data-family-pick="${value}" aria-pressed="${selectedRelations.has(value)}"><b>${selectedRelations.has(value) ? `✓ ${label}` : `＋ ${label}`}</b></button>`).join("")}${S.familyRole !== "custom" ? `<button class="family-role-chip family-pick-chip family-custom-card ${customMembers.length ? "selected" : ""}" type="button" id="toggle-custom-family" aria-expanded="false"><b>${customMembers.length ? "Edit custom" : "＋ Custom"}</b></button>` : ""}</div>
+            </div>
+            <form class="family-custom-form" id="family-custom-form" hidden>
+              <label>Member name<input name="name" required maxlength="60" placeholder="Enter their name"></label>
+              <label>Age<input name="age" type="number" min="0" max="120" placeholder="Age"></label>
+              <button class="btn-sm btn-sec" type="submit">Add member</button>
+            </form>
+            <div class="family-added-list" id="family-added-list" aria-live="polite"></div>
+            <div class="family-setup-footer family-setup-sticky-footer">
+              <button class="btn-sm btn-sec" id="family-step-back" type="button">Back</button>
+              <div class="family-footer-save-group">
+                <span class="family-save-status" id="family-save-status" aria-live="polite"></span>
+                <button class="btn-sm btn-pri family-confirm" id="confirm-family-selection" type="button">Save family</button>
+              </div>
+            </div>
+          </section>`;
+        const selfEditDrawer = el.querySelector("#family-self-edit-drawer");
+        const toggleSelfBtn = el.querySelector("#toggle-self-details");
+        toggleSelfBtn?.addEventListener("click", () => {
+          const open = selfEditDrawer.hidden;
+          selfEditDrawer.hidden = !open;
+          toggleSelfBtn.setAttribute("aria-expanded", String(open));
+          toggleSelfBtn.textContent = open ? "Done" : "Edit";
+          if (open) el.querySelector("#family-self-name")?.focus();
+        });
+        const goBackToStepOne = () => {
+          S.familySelfName = el.querySelector("#family-self-name").value.trim();
+          S.familySelfAge = el.querySelector("#family-self-age").value;
+          if (S.familyRole === "custom" && S.familySelfName) S.familyCustomName = S.familySelfName;
+          S.familyRole = "";
+          save();
+          renderFamilyPage();
+          el.scrollIntoView({ behavior: "smooth", block: "start" });
+        };
+        el.querySelector("#change-family-self").addEventListener("click", goBackToStepOne);
+        el.querySelector("#family-step-back").addEventListener("click", goBackToStepOne);
         const details = el.querySelector("#family-added-list");
         const allDrafts = () => [...selectedRelations].map((relation) => {
           let member = memberDrafts.get(relation);
@@ -2640,18 +2804,50 @@
           return member;
         }).concat(customMembers);
         const renderDrafts = () => {
-          details.innerHTML = allDrafts().map((member) => {
+          const draftsList = allDrafts();
+          details.innerHTML = draftsList.map((member, idx) => {
             const relation = familyRelations.find(([value]) => value === member.relation);
-            const relationWord = (relation?.[1] || "family member").toLowerCase();
-            const avatar = member.photo ? `<img src="${esc(member.photo)}" alt="">` : (relation?.[2] || "👤");
-            return `<article class="family-added-item family-edit-item" data-family-draft="${esc(member.relation)}"><span class="family-avatar">${avatar}</span><div class="family-member-edit"><b data-family-live-name>${esc(member.name || relation?.[1] || "Family member")}</b><small>${esc(relation?.[1] || "Your own member")}</small><div class="family-member-edit-grid"><label>Full name<input data-family-name value="${esc(member.name || "")}" maxlength="60" placeholder="Enter ${esc(relationWord)}'s name"></label><label>Age<input data-family-age type="number" min="0" max="120" value="${esc(member.age || "")}" placeholder="Age"></label><div class="family-photo-upload"><span class="family-photo-label">Photo (optional)</span><label class="btn-sm btn-sec family-photo-btn">Upload photo<input data-family-photo type="file" accept="image/*" hidden></label></div></div></div><div class="family-member-actions"><button class="btn-sm btn-sec" type="button" data-rename-family>Rename</button><button class="btn-sm btn-sec" type="button" data-remove-family="${esc(member.relation)}">Remove</button></div></article>`;
-          }).join("") || `<p class="family-empty">Select a family member above to add their profile details here.</p>`;
+            const relationLabel = relation?.[1] || "Custom";
+            const relationWord = relationLabel.toLowerCase();
+            const display = member.name?.trim() || `New ${relationWord}`;
+            const startOpen = !member.name?.trim() || idx === draftsList.length - 1;
+            return `<details class="family-member-accordion family-edit-item" data-family-draft="${esc(member.relation)}" ${startOpen ? "open" : ""}>
+              <summary class="family-member-summary">
+                <span class="family-avatar family-avatar-sm">${renderMemberAvatarHtml(member.photo, member.name, relationLabel)}</span>
+                <span class="family-member-summary-copy"><b data-family-live-name>${esc(display)}</b><small data-family-live-meta>${esc(relationLabel)}${member.age ? ` · Age ${esc(member.age)}` : ""}</small></span>
+                <span class="family-member-expand-hint">Edit</span>
+              </summary>
+              <div class="family-member-body">
+                <div class="family-member-edit-grid">
+                  <label>Full name<input data-family-name value="${esc(member.name || "")}" maxlength="60" placeholder="Enter ${esc(relationWord)}'s name"></label>
+                  <label>Age<input data-family-age type="number" min="0" max="120" value="${esc(member.age || "")}" placeholder="Age"></label>
+                  <div class="family-photo-upload"><span class="family-photo-label">Photo (optional)</span><label class="btn-sm btn-sec family-photo-btn">Upload photo<input data-family-photo type="file" accept="image/*" hidden></label></div>
+                </div>
+                <div class="family-member-actions">
+                  <button class="btn-sm btn-sec" type="button" data-rename-family>Rename</button>
+                  <button class="btn-sm btn-danger-ghost" type="button" data-remove-family="${esc(member.relation)}">Remove</button>
+                </div>
+              </div>
+            </details>`;
+          }).join("") || `<p class="family-empty">Select a role above to add a family member.</p>`;
           details.querySelectorAll(".family-edit-item").forEach((row) => {
             const relation = row.dataset.familyDraft;
             const member = relation === "custom" ? customMembers[0] : memberDrafts.get(relation);
-            row.querySelector("[data-family-name]").addEventListener("input", (event) => { member.name = event.target.value; row.querySelector("[data-family-live-name]").textContent = event.target.value || "Family member"; });
-            row.querySelector("[data-family-age]").addEventListener("input", (event) => { member.age = event.target.value; });
-            row.querySelector("[data-rename-family]").addEventListener("click", () => { const field = row.querySelector("[data-family-name]"); field.focus(); field.select(); });
+            const relationLabel = familyRelations.find(([value]) => value === relation)?.[1] || "Custom";
+            row.querySelector("[data-family-name]").addEventListener("input", (event) => {
+              member.name = event.target.value;
+              row.querySelector("[data-family-live-name]").textContent = event.target.value.trim() || `New ${relationLabel.toLowerCase()}`;
+            });
+            row.querySelector("[data-family-age]").addEventListener("input", (event) => {
+              member.age = event.target.value;
+              row.querySelector("[data-family-live-meta]").textContent = `${relationLabel}${member.age ? ` · Age ${member.age}` : ""}`;
+            });
+            row.querySelector("[data-rename-family]").addEventListener("click", () => {
+              row.open = true;
+              const field = row.querySelector("[data-family-name]");
+              field.focus();
+              field.select();
+            });
             row.querySelector("[data-family-photo]").addEventListener("change", async (event) => {
               const file = event.target.files?.[0];
               if (!file) return;
@@ -2670,13 +2866,28 @@
                 if (!photo) {
                   photo = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
                 }
-                member.photo = String(photo); row.querySelector(".family-avatar").innerHTML = `<img src="${esc(member.photo)}" alt="">`;
+                member.photo = String(photo);
+                row.querySelector(".family-avatar").innerHTML = renderMemberAvatarHtml(member.photo, member.name, relationLabel);
               } catch (_) { notify("That photo could not be loaded. Choose another image.", true); }
             });
             row.querySelector("[data-remove-family]").addEventListener("click", () => {
               if (relation === "custom") customMembers.splice(0, customMembers.length);
-              else { selectedRelations.delete(relation); memberDrafts.set(relation, member); const card = el.querySelector(`[data-family-pick="${relation}"]`); if (card) { card.classList.remove("selected"); card.setAttribute("aria-pressed", "false"); const relLabel = familyRelations.find(([value]) => value === relation)?.[1] || "member"; card.querySelector("b").textContent = `Add ${relLabel.toLowerCase()}`; card.querySelector("small")?.remove(); } }
-              if (relation === "custom") { const customCard = el.querySelector("#toggle-custom-family"); customCard?.classList.remove("selected"); if (customCard) customCard.querySelector("b").textContent = "Add your own member"; }
+              else {
+                selectedRelations.delete(relation);
+                memberDrafts.set(relation, member);
+                const card = el.querySelector(`[data-family-pick="${relation}"]`);
+                if (card) {
+                  card.classList.remove("selected");
+                  card.setAttribute("aria-pressed", "false");
+                  const relLabel = familyRelations.find(([value]) => value === relation)?.[1] || "member";
+                  card.querySelector("b").textContent = `＋ ${relLabel}`;
+                }
+              }
+              if (relation === "custom") {
+                const customCard = el.querySelector("#toggle-custom-family");
+                customCard?.classList.remove("selected");
+                if (customCard) customCard.querySelector("b").textContent = "＋ Custom";
+              }
               renderDrafts();
             });
           });
@@ -2685,25 +2896,44 @@
         el.querySelectorAll("[data-family-pick]").forEach((button) => button.addEventListener("click", () => {
           const relation = button.dataset.familyPick;
           if (selectedRelations.has(relation)) selectedRelations.delete(relation); else selectedRelations.add(relation);
-          button.classList.toggle("selected", selectedRelations.has(relation)); button.setAttribute("aria-pressed", String(selectedRelations.has(relation)));
+          button.classList.toggle("selected", selectedRelations.has(relation));
+          button.setAttribute("aria-pressed", String(selectedRelations.has(relation)));
           const relationLabel = familyRelations.find(([value]) => value === relation)?.[1] || "member";
-          button.querySelector("b").textContent = selectedRelations.has(relation) ? `${relationLabel} added` : `Add ${relationLabel.toLowerCase()}`;
-          button.querySelector("small")?.remove();
-          if (selectedRelations.has(relation)) button.insertAdjacentHTML("beforeend", "<small>Selected</small>");
+          button.querySelector("b").textContent = selectedRelations.has(relation) ? `✓ ${relationLabel}` : `＋ ${relationLabel}`;
           renderDrafts();
         }));
         const customToggle = el.querySelector("#toggle-custom-family");
         const customForm = el.querySelector("#family-custom-form");
-        customToggle?.addEventListener("click", () => { if (customMembers.length) { customForm.hidden = !customForm.hidden; customToggle.setAttribute("aria-expanded", String(!customForm.hidden)); customForm.elements.name.value = customMembers[0].name; customForm.elements.age.value = customMembers[0].age || ""; customForm.querySelector("button[type=submit]").textContent = "Update member"; } else { customForm.hidden = !customForm.hidden; customToggle.setAttribute("aria-expanded", String(!customForm.hidden)); customForm.querySelector("button[type=submit]").textContent = "Add member"; } if (!customForm.hidden) customForm.elements.name.focus(); });
+        customToggle?.addEventListener("click", () => {
+          customForm.hidden = !customForm.hidden;
+          customToggle.setAttribute("aria-expanded", String(!customForm.hidden));
+          customForm.querySelector("button[type=submit]").textContent = customMembers.length ? "Update member" : "Add member";
+          if (customMembers.length) {
+            customForm.elements.name.value = customMembers[0].name;
+            customForm.elements.age.value = customMembers[0].age || "";
+          }
+          if (!customForm.hidden) customForm.elements.name.focus();
+        });
         customForm.addEventListener("submit", (event) => {
-          event.preventDefault(); const name = customForm.elements.name.value.trim(); if (!name) return;
+          event.preventDefault();
+          const name = customForm.elements.name.value.trim();
+          if (!name) return;
           if (customMembers.length) { customMembers[0].name = name; customMembers[0].age = customForm.elements.age.value; }
           else customMembers.push({ id: crypto.randomUUID(), relation: "custom", name, age: customForm.elements.age.value, photo: "", records: [] });
-          customForm.hidden = true; customToggle.classList.add("selected"); customToggle.setAttribute("aria-expanded", "false"); customToggle.querySelector("b").textContent = "Edit your own member"; renderDrafts();
+          customForm.hidden = true;
+          customToggle.classList.add("selected");
+          customToggle.setAttribute("aria-expanded", "false");
+          customToggle.querySelector("b").textContent = "Edit custom";
+          renderDrafts();
         });
         const selfName = el.querySelector("#family-self-name");
         const selfAge = el.querySelector("#family-self-age");
-        el.querySelector("#change-family-self").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); el.querySelector("#change-family-self").click(); } });
+        selfName?.addEventListener("input", () => {
+          const val = selfName.value.trim() || selfRoleName;
+          const summaryName = el.querySelector("#family-self-summary-name");
+          if (summaryName) summaryName.textContent = val;
+        });
+        el.querySelector("#change-family-self").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); goBackToStepOne(); } });
         const saveSelfPhoto = el.querySelector("#family-self-photo");
         saveSelfPhoto.addEventListener("change", async (event) => {
           const file = event.target.files?.[0]; if (!file) return;
@@ -2719,27 +2949,37 @@
             if (!photo) {
               photo = await new Promise((resolve, reject) => { const reader = new FileReader(); reader.onload = () => resolve(reader.result); reader.onerror = reject; reader.readAsDataURL(blob); });
             }
-            S.familySelfPhoto = String(photo); el.querySelector(".family-self-row .family-avatar").innerHTML = `<img src="${esc(S.familySelfPhoto)}" alt="">`;
+            S.familySelfPhoto = String(photo);
+            el.querySelector(".family-self-summary-id .family-avatar").innerHTML = renderMemberAvatarHtml(S.familySelfPhoto, selfName?.value || selfDisplayName, selfRoleName);
           } catch (_) { notify("That photo could not be loaded. Choose another image.", true); }
         });
         el.querySelector("#confirm-family-selection").addEventListener("click", () => {
-          const previousFamily = {members:S.familyMembers,selected:S.familySelectedMemberId,name:S.familySelfName,age:S.familySelfAge,custom:S.familyCustomName};
+          const previousFamily = { members: S.familyMembers, selected: S.familySelectedMemberId, name: S.familySelfName, age: S.familySelfAge, custom: S.familyCustomName };
           S.familySelfName = selfName.value.trim(); S.familySelfAge = selfAge.value;
           if (S.familyRole === "custom" && S.familySelfName) S.familyCustomName = S.familySelfName;
           const drafts = allDrafts();
           const unnamed = drafts.find((member) => !member.name.trim());
           if (unnamed) {
-            notify("Add a name for each selected family profile before saving.", true);
-            details.querySelector(`[data-family-draft="${unnamed.relation}"] [data-family-name]`)?.focus();
+            notify("Add a name for each selected family member before saving.", true);
+            const row = details.querySelector(`[data-family-draft="${unnamed.relation}"]`);
+            if (row) {
+              row.open = true;
+              row.querySelector("[data-family-name]")?.focus();
+            }
             return;
           }
           const removedWithReports = S.familyMembers.filter((savedMember) => savedMember.records?.length && !drafts.some((draft) => draft.id === savedMember.id));
           if (removedWithReports.length && !window.confirm(`Removing ${removedWithReports.map((item) => item.name || "a family member").join(", ")} will also delete their saved health reports. Continue?`)) return;
-          const saved = appActions.commit("family", { members: drafts.map(member => ({ ...member, name: member.name.trim() })), familySelfName: S.familySelfName, familySelfAge: S.familySelfAge, familyCustomName: S.familyCustomName });
-          if (!saved.ok) { S.familySelfName=previousFamily.name; S.familySelfAge=previousFamily.age; S.familyCustomName=previousFamily.custom; notify(saved.message, true); return; }
+          const saved = appActions.commit("family", { members: drafts.map((member) => ({ ...member, name: member.name.trim() })), familySelfName: S.familySelfName, familySelfAge: S.familySelfAge, familyCustomName: S.familyCustomName });
+          if (!saved.ok) { S.familySelfName = previousFamily.name; S.familySelfAge = previousFamily.age; S.familyCustomName = previousFamily.custom; notify(saved.message, true); return; }
+          const saveStatus = el.querySelector("#family-save-status");
+          if (saveStatus) saveStatus.textContent = "Saved";
+          familyJustSavedBanner = drafts.length
+            ? `Family saved (${drafts.length} member${drafts.length === 1 ? "" : "s"}).`
+            : "Your profile is saved.";
           document.dispatchEvent(new Event("mrdoc:family-saved"));
           switchPage("family-records");
-          notify("Family saved. Choose a member to view or add their health reports.");
+          notify("Family saved.");
         });
       }
 
@@ -2748,25 +2988,128 @@
         if (!el) return;
         const members = S.familyMembers || [];
         if (!S.familyRole || !members.length) {
-          el.innerHTML = `<header class="feature-page-head"><div><span class="body-check-eyebrow">FAMILY HEALTH</span><h1>Family health records</h1><p>Save your family profiles first. Each member’s reports will be stored in their own section.</p></div></header><section class="family-section family-records-empty"><p>No family profiles are saved yet.</p><button class="btn-sm btn-pri" type="button" id="family-records-setup">Set up family</button></section>`;
+          el.innerHTML = `<header class="feature-page-head"><div><h1>Family health records</h1><p>Each family member has their own records, separate from yours.</p></div></header>
+            <section class="family-section family-records-empty">
+              <h2>Set up family profiles</h2>
+              <p>Add your family members once so everyone’s prescriptions and lab reports stay in their own workspace.</p>
+              <button class="btn-sm btn-pri" type="button" id="family-records-setup">Set up family</button>
+            </section>`;
           el.querySelector("#family-records-setup").onclick = () => switchPage("family");
           return;
         }
         let member = members.find((item) => item.id === S.familySelectedMemberId) || members[0];
         S.familySelectedMemberId = member.id;
         const relationLabel = familyRelations.find(([value]) => value === member.relation)?.[1] || "Family member";
-        const avatar = member.photo ? `<img src="${esc(member.photo)}" alt="">` : (familyRelations.find(([value]) => value === member.relation)?.[2] || "👤");
-        const records = [...(member.records || [])].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-        el.innerHTML = `<header class="feature-page-head family-records-head"><div><span class="body-check-eyebrow">SEPARATE FAMILY PROFILES</span><h1>Family health records</h1><p>Each person’s reports stay with their profile and remain separate from your medical records.</p></div><button class="btn-sm btn-sec" type="button" id="edit-family-profiles">Edit family</button></header>
-          <section class="family-section family-records-members"><h2>Choose a family member</h2><div class="family-record-member-list">${members.map((item) => { const itemRelation = familyRelations.find(([value]) => value === item.relation); const itemAvatar = item.photo ? `<img src="${esc(item.photo)}" alt="">` : (itemRelation?.[2] || "👤"); return `<button type="button" class="family-record-member${item.id === member.id ? " selected" : ""}" data-family-record-member="${esc(item.id)}" aria-pressed="${item.id === member.id}"><span class="family-avatar">${itemAvatar}</span><span><b>${esc(item.name || itemRelation?.[1] || "Family member")}</b><small>${esc(itemRelation?.[1] || "Family member")} · ${(item.records || []).length} ${(item.records || []).length === 1 ? "report" : "reports"}</small></span></button>`; }).join("")}</div></section>
-          <section class="family-section family-records-panel"><div class="family-records-panel-head"><div class="family-records-person"><span class="family-avatar">${avatar}</span><div><h2>${esc(member.name || relationLabel)}</h2><p>${esc(relationLabel)}${member.age ? ` · Age ${esc(member.age)}` : ""}</p></div></div><label class="btn-sm btn-pri family-report-upload" for="family-report-file">＋ Add health report</label><input id="family-report-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden></div>
-          <div class="family-health-record-list">${records.length ? records.map((record) => `<article class="family-health-record"><div class="family-health-record-meta"><span>${esc(record.recordType || "Medical report")}</span><time>${esc(record.date ? formatDisplayDate(record.date) : "Date not shown")}</time></div><h3>${esc(record.title || record.recordType || "Health report")}</h3>${record.facility ? `<p class="family-record-source">${esc(record.facility)}${record.doctorName ? ` · ${esc(record.doctorName)}` : ""}</p>` : ""}${record.summary ? `<p>${esc(record.summary)}</p>` : ""}${record.diagnoses?.length ? `<p><b>Conditions written in report:</b> ${esc(dedupeConditions(record.diagnoses).join(" · "))}</p>` : ""}${record.bodySite ? `<p><b>Body area:</b> ${esc(record.bodySite)}</p>` : ""}${record.injuryDescription ? `<p><b>Injury:</b> ${esc(record.injuryDescription)}</p>` : ""}${record.labTests?.length ? `<details><summary>Recorded lab results (${record.labTests.length})</summary><ul>${record.labTests.map((test) => `<li><b>${esc(test.test || "Test")}:</b> ${esc([test.value, test.unit].filter(Boolean).join(" "))}${test.status ? ` · ${esc(test.status)}` : ""}</li>`).join("")}</ul></details>` : ""}${record.medicines?.length ? `<details><summary>Medicines listed (${record.medicines.length})</summary><ul>${record.medicines.map((medicine) => `<li><b>${esc(medicine.name || "Medicine")}</b>${medicine.dosage ? ` · ${esc(medicine.dosage)}` : ""}${medicine.frequency ? ` · ${esc(formatScheduleFreq(medicine.frequency))}` : ""}</li>`).join("")}</ul></details>` : ""}${record.verbatimTranscription ? `<details><summary>View extracted report text</summary><pre>${esc(record.verbatimTranscription)}</pre></details>` : ""}${record.selfCareTips?.length ? `<details><summary>Care suggestions from this report</summary><ul>${[...new Set(record.selfCareTips)].map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul></details>` : ""}${record.fileUrl ? `<p><a class="btn-sm btn-sec" href="${esc(record.fileUrl)}&download=1" download="${esc(record.fileName || "family-record")}">Download original file</a></p>` : ""}<small>Report details are extracted from the uploaded document. Confirm medical instructions with the member’s clinician.</small></article>`).join("") : `<div class="family-health-record-empty"><b>No reports for ${esc(member.name || relationLabel)} yet</b><p>Add a prescription, lab report, or other health document to keep it with this member.</p></div>`}</div></section>`;
+        const memberName = member.name || relationLabel;
+        const allRecords = [...(member.records || [])].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        const query = familyRecordQuery.trim().toLocaleLowerCase();
+        const filteredRecords = query
+          ? allRecords.filter((r) => [r.title, r.facility, r.date, r.recordType].join(" ").toLocaleLowerCase().includes(query))
+          : allRecords;
+        const selectedRecord = filteredRecords.find((r) => r.id === familySelectedRecordId) || filteredRecords[0] || null;
+        if (selectedRecord) familySelectedRecordId = selectedRecord.id;
+        const savedNoticeHtml = familyJustSavedBanner
+          ? `<div class="family-saved-banner" role="status"><span>✓ ${esc(familyJustSavedBanner)}</span><button type="button" class="family-saved-dismiss" aria-label="Dismiss saved confirmation">×</button></div>`
+          : "";
+        el.innerHTML = `<header class="feature-page-head family-records-head">
+            <div>
+              <h1>Family health records</h1>
+              <p>Each person’s reports stay separate from your medical records.</p>
+            </div>
+            <button class="btn-sm btn-sec" type="button" id="edit-family-profiles">Edit family</button>
+          </header>
+          ${savedNoticeHtml}
+          <nav class="family-switcher" aria-label="Switch family member">${members.map((item) => {
+            const itemRelation = familyRelations.find(([value]) => value === item.relation)?.[1] || "Member";
+            const itemName = item.name || itemRelation;
+            const count = (item.records || []).length;
+            return `<button type="button" class="family-switcher-pill${item.id === member.id ? " selected" : ""}" data-family-record-member="${esc(item.id)}" aria-pressed="${item.id === member.id}"><span class="family-avatar family-avatar-sm">${renderMemberAvatarHtml(item.photo, itemName, itemRelation)}</span><span class="family-switcher-copy"><b>${esc(itemName)}</b><small>${count} report${count === 1 ? "" : "s"}</small></span></button>`;
+          }).join("")}</nav>
+          <section class="family-section family-records-panel">
+            <div class="family-records-panel-head">
+              <div class="family-records-person">
+                <span class="family-avatar">${renderMemberAvatarHtml(member.photo, memberName, relationLabel)}</span>
+                <div>
+                  <h2>${esc(memberName)}’s records</h2>
+                  <p>${esc(relationLabel)}${member.age ? ` · Age ${esc(member.age)}` : ""}</p>
+                </div>
+              </div>
+              <label class="btn-sm btn-pri family-report-upload" for="family-report-file">＋ Add report for ${esc(memberName)}</label>
+              <input id="family-report-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
+            </div>
+            ${allRecords.length === 0 ? `
+              <div class="family-health-record-empty">
+                <b>No reports for ${esc(memberName)} yet</b>
+                <p>Add a prescription, lab report, or health document to keep it under ${esc(memberName)}’s profile.</p>
+              </div>
+            ` : `
+              <div class="records-workspace family-records-workspace" data-mobile-detail="${familyMobileDetailOpen ? "true" : "false"}">
+                <div class="records-list-pane">
+                  <div class="record-library">
+                    <label class="sr-only" for="family-record-search">Search ${esc(memberName)}’s records</label>
+                    <input id="family-record-search" type="search" placeholder="Search ${esc(memberName)}’s reports" value="${esc(familyRecordQuery)}">
+                    <div class="record-results" id="family-record-results">
+                      ${filteredRecords.length ? filteredRecords.map((record) => {
+                        const needsReview = Boolean(record.reviewRequired || (record.medicines || []).some((m) => isMedicineLowConfidence(m)));
+                        const metaText = [record.facility, record.date ? formatDisplayDate(record.date) : ""].filter(Boolean).join(" · ") || record.recordType || "Health report";
+                        return `<button type="button" class="record-choice" data-family-record-id="${esc(record.id)}" aria-pressed="${selectedRecord?.id === record.id}"><span class="record-choice-title">${esc(record.title || record.recordType || "Health report")}</span><span class="record-choice-meta">${esc(metaText)}</span>${needsReview ? `<span class="needs-review-pill record-choice-status">Needs review</span>` : ""}</button>`;
+                      }).join("") : `<p class="note">No matching reports for ${esc(memberName)}.</p>`}
+                    </div>
+                  </div>
+                </div>
+                <div class="records-detail-pane">
+                  <button class="btn-sm btn-sec records-mobile-back" id="family-mobile-back" type="button">← ${esc(memberName)}’s reports</button>
+                  ${selectedRecord ? `<article class="family-health-record rec-card">
+                    <div class="family-health-record-meta"><span>${esc(selectedRecord.recordType || "Medical report")}</span><time>${esc(selectedRecord.date ? formatDisplayDate(selectedRecord.date) : "Date not shown")}</time></div>
+                    <h3>${esc(selectedRecord.title || selectedRecord.recordType || "Health report")}</h3>
+                    ${selectedRecord.facility ? `<p class="family-record-source">${esc(selectedRecord.facility)}${selectedRecord.doctorName ? ` · ${esc(selectedRecord.doctorName)}` : ""}</p>` : ""}
+                    ${selectedRecord.summary ? `<p>${esc(selectedRecord.summary)}</p>` : ""}
+                    ${selectedRecord.diagnoses?.length ? `<p><b>Conditions written in report:</b> ${esc(dedupeConditions(selectedRecord.diagnoses).join(" · "))}</p>` : ""}
+                    ${selectedRecord.bodySite ? `<p><b>Body area:</b> ${esc(selectedRecord.bodySite)}</p>` : ""}
+                    ${selectedRecord.injuryDescription ? `<p><b>Injury:</b> ${esc(selectedRecord.injuryDescription)}</p>` : ""}
+                    ${selectedRecord.labTests?.length ? `<details open><summary>Recorded lab results (${selectedRecord.labTests.length})</summary><ul>${selectedRecord.labTests.map((test) => `<li><b>${esc(test.test || "Test")}:</b> ${esc([test.value, test.unit].filter(Boolean).join(" "))}${test.status ? ` · ${esc(test.status)}` : ""}</li>`).join("")}</ul></details>` : ""}
+                    ${selectedRecord.medicines?.length ? `<details open><summary>Medicines listed (${selectedRecord.medicines.length})</summary><ul>${selectedRecord.medicines.map((medicine) => `<li><b>${esc(medicine.name || "Medicine")}</b>${medicine.dosage ? ` · ${esc(medicine.dosage)}` : ""}${medicine.frequency ? ` · ${esc(formatScheduleFreq(medicine.frequency))}` : ""}</li>`).join("")}</ul></details>` : ""}
+                    ${selectedRecord.verbatimTranscription ? `<details><summary>View extracted report text</summary><pre>${esc(selectedRecord.verbatimTranscription)}</pre></details>` : ""}
+                    ${selectedRecord.selfCareTips?.length ? `<details><summary>Care suggestions from this report</summary><ul>${[...new Set(selectedRecord.selfCareTips)].map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul></details>` : ""}
+                    ${selectedRecord.fileUrl ? `<p><a class="btn-sm btn-sec" href="${esc(selectedRecord.fileUrl)}&download=1" download="${esc(selectedRecord.fileName || "family-record")}">Download original file</a></p>` : ""}
+                    <small>Report details are extracted from the uploaded document. Confirm medical instructions with ${esc(memberName)}’s clinician.</small>
+                  </article>` : ""}
+                </div>
+              </div>
+            `}
+          </section>`;
+        familyJustSavedBanner = "";
+        el.querySelector(".family-saved-dismiss")?.addEventListener("click", () => {
+          el.querySelector(".family-saved-banner")?.remove();
+        });
         el.querySelector("#edit-family-profiles").onclick = () => switchPage("family");
         el.querySelectorAll("[data-family-record-member]").forEach((button) => button.addEventListener("click", () => {
           S.familySelectedMemberId = button.dataset.familyRecordMember;
+          familyRecordQuery = "";
+          familySelectedRecordId = "";
+          familyMobileDetailOpen = false;
           save();
           renderFamilyRecordsPage();
         }));
+        el.querySelector("#family-record-search")?.addEventListener("input", (event) => {
+          familyRecordQuery = event.target.value;
+          familyMobileDetailOpen = false;
+          renderFamilyRecordsPage();
+          const input = el.querySelector("#family-record-search");
+          if (input) {
+            input.focus();
+            input.setSelectionRange(input.value.length, input.value.length);
+          }
+        });
+        el.querySelectorAll("[data-family-record-id]").forEach((button) => button.addEventListener("click", () => {
+          familySelectedRecordId = button.dataset.familyRecordId;
+          familyMobileDetailOpen = true;
+          renderFamilyRecordsPage();
+        }));
+        el.querySelector("#family-mobile-back")?.addEventListener("click", () => {
+          familyMobileDetailOpen = false;
+          renderFamilyRecordsPage();
+        });
         el.querySelector("#family-report-file").addEventListener("change", (event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
@@ -2920,17 +3263,26 @@
           for (let hour = 1; hour <= 12; hour++) hourSelect.add(new Option(String(hour).padStart(2, "0"), String(hour)));
           for (let minute = 0; minute < 60; minute++) minuteSelect.add(new Option(String(minute).padStart(2, "0"), String(minute).padStart(2, "0")));
         }
+        const syncPresets = (timeVal) => {
+          document.querySelectorAll("[data-reminder-preset]").forEach((btn) => {
+            const on = btn.dataset.reminderPreset === timeVal;
+            btn.classList.toggle("on", on);
+            btn.setAttribute("aria-pressed", String(on));
+          });
+        };
         const match = /^(\d{2}):(\d{2})$/.exec(value);
         if (!match) {
           hourSelect.value = "";
           minuteSelect.value = "";
           periodSelect.value = "";
+          syncPresets("");
           return;
         }
         const hour24 = Number(match[1]);
         hourSelect.value = String(hour24 % 12 || 12);
         minuteSelect.value = match[2];
         periodSelect.value = hour24 >= 12 ? "PM" : "AM";
+        syncPresets(value);
       }
       function selectedReminderTime() {
         const hour = Number($("#medicine-reminder-hour")?.value);
@@ -3279,6 +3631,60 @@
         return suggestions.slice(0, 3);
       }
 
+      async function clearAllSavedHealthData() {
+        if (uploading) return notify("Please wait until the current file finishes before clearing saved data.");
+        const confirmed = await confirmAction({
+          title: "Clear all saved health data?",
+          message: "This permanently deletes your medical records, chat history, reminders, health progress, and profile details saved in your account and browser. This cannot be undone.",
+          confirmLabel: "Clear all data",
+          cancelLabel: "Keep data",
+        });
+        if (!confirmed) return;
+        if (cloudAuth) {
+          const priorState = S;
+          try {
+            const filesRes = await window.MrDocAccount.fetch("/api/files/list", { credentials: "same-origin" });
+            if (filesRes.ok) {
+              const filesPayload = await filesRes.json();
+              for (const f of (filesPayload.files || [])) {
+                if (!f?.id) continue;
+                await window.MrDocAccount.fetch("/api/files/delete", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "X-CSRF-Token": cloudAuth.csrfToken },
+                  credentials: "same-origin",
+                  body: JSON.stringify({ fileId: f.id }),
+                });
+              }
+            }
+          } catch (_) {
+            notify("Uploaded cloud files could not be deleted right now. Please try again while connected.", true);
+            return;
+          }
+          S = hydrateWorkspaceState({ lang: S.lang, voice: S.voice, readerMode: S.readerMode });
+          const cleared = await syncAccountWorkspace({ force: true });
+          if (!cleared) {
+            S = priorState;
+            notify("Cloud data could not be cleared. Your records are still kept so nothing gets out of sync.", true);
+            return;
+          }
+        }
+        try {
+          localStorage.removeItem("carely");
+          localStorage.removeItem("mrdoc_tour_done_v2");
+          localStorage.removeItem("mrdoc_cloud_updated_at");
+          localStorage.setItem("mrdoc_cloud_dirty", "0");
+        } catch (_) {
+          notify("Browser storage could not be cleared. Please try again.", true);
+          return;
+        }
+        recordPreviews.forEach((url) => { if (String(url).startsWith("blob:")) URL.revokeObjectURL(url); });
+        recordPreviews.clear();
+        lastUploadFile = null;
+        cancelPendingChat();
+        stopSpeech();
+        window.location.reload();
+      }
+
       function renderRecordsPage() {
         const el = $("#page-records-content");
         if (!el) return;
@@ -3353,29 +3759,66 @@
           )];
         }
 
-        el.innerHTML = `
-    <h1 class="page-title">Your medical records</h1>
-    <div class="record-library">
-      <label for="record-search">Search your records</label>
-      <input id="record-search" type="search" placeholder="Search title, clinic or date" value="${esc(recordQuery)}">
-      <div id="record-results" class="record-results"></div>
-      <div class="demo-library-row">
-        <span><b>Sample prescription</b><small>Practice how Mr.Doc explains prescriptions without touching your health history</small></span>
-        <button class="btn-sm btn-sec" id="open-records-prescription-demo" type="button">View sample</button>
+        el.innerHTML = !userRecords.length
+          ? `
+    <header class="records-page-head">
+      <div>
+        <h1 class="page-title">Medical records</h1>
+        <p class="records-page-sub">Prescriptions, lab reports, and uploaded documents stay organized here.</p>
       </div>
-    </div>
-
-    <!-- Upload Dropzone -->
-    <div class="dropzone" id="records-dropzone">
-      <span class="dropzone-copy"><b>Add a medical record</b><span class="note">PNG, JPEG, WebP or PDF · up to 10 MB</span></span>
-      <div class="upload-file-actions"><button class="btn-sm btn-pri" id="browse-record" data-guide-id="btn-upload-record">Choose file</button><button class="btn-sm btn-sec" id="take-record" data-guide-id="btn-take-record" type="button">Take photo</button></div>
-      <span id="upload-status" role="status"></span>
-    </div>
-
-    <!-- Detailed Active Record Card -->
-    ${
-      curR
-        ? `
+      <div class="records-head-actions">
+        <button class="btn-sm btn-pri" id="add-record-btn" type="button">＋ Add record</button>
+      </div>
+    </header>
+    <section class="records-empty-library">
+      <div class="records-empty-icon" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 3H7a2.5 2.5 0 0 0-2.5 2.5v13A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5V8.5Z"/><path d="M14 3v5.5h5.5"/><path d="M8.5 13h7"/><path d="M8.5 17h4.5"/></svg>
+      </div>
+      <h2>Add your first prescription or lab report</h2>
+      <p class="records-empty-copy">Upload a clear photo or PDF to extract medicines, schedules, lab results, and plain-language notes.</p>
+      <div class="dropzone records-dropzone-empty" id="records-dropzone">
+        <div class="upload-file-actions">
+          <button class="btn-sm btn-pri" id="browse-record" data-guide-id="btn-upload-record" type="button">Choose file</button>
+          <button class="btn-sm btn-sec" id="take-record" data-guide-id="btn-take-record" type="button">Take photo</button>
+        </div>
+        <span class="note">PNG, JPEG, WebP or PDF · up to 10 MB</span>
+        <span id="upload-status" role="status"></span>
+      </div>
+      <button class="records-sample-link" id="open-records-prescription-demo" type="button">Try a sample prescription</button>
+    </section>`
+          : `
+    <header class="records-page-head">
+      <div>
+        <h1 class="page-title">Medical records</h1>
+        <p class="records-page-sub">${userRecords.length} saved document${userRecords.length === 1 ? "" : "s"} in your library.</p>
+      </div>
+      <div class="records-head-actions">
+        <button class="btn-sm btn-pri" id="add-record-btn" type="button">＋ Add record</button>
+        <div class="dropzone records-upload-strip" id="records-dropzone">
+          <div class="upload-file-actions">
+            <button class="btn-sm btn-sec" id="browse-record" data-guide-id="btn-upload-record" type="button">Choose file</button>
+            <button class="btn-sm btn-sec" id="take-record" data-guide-id="btn-take-record" type="button">Take photo</button>
+          </div>
+          <span class="note">PNG, JPEG, WebP or PDF · up to 10 MB</span>
+          <span id="upload-status" role="status"></span>
+        </div>
+      </div>
+    </header>
+    <div class="records-workspace" data-mobile-detail="${recordsMobileDetailOpen ? "true" : "false"}">
+      <aside class="records-list-pane" aria-label="Saved records">
+        <div class="record-library">
+          <label class="sr-only" for="record-search">Search your records</label>
+          <input id="record-search" type="search" placeholder="Search title, clinic or date" value="${esc(recordQuery)}">
+          <div id="record-results" class="record-results"></div>
+          <button class="records-sample-link records-sample-link-inline" id="open-records-prescription-demo" type="button">Try a sample prescription</button>
+        </div>
+      </aside>
+      <section class="records-detail-pane" aria-label="Selected report details">
+        <button class="btn-sm btn-sec records-mobile-back" id="records-mobile-back" type="button">← All records</button>
+        <!-- Detailed Active Record Card -->
+        ${
+          curR
+            ? `
       <div class="rec-card">
         ${selected.importedFromFile ? '<p class="note">Imported health file · review the original source before relying on it.</p>' : ""}
         ${isDemo(selected) ? '<p class="demo-note">Demonstration record · sample data, excluded from your personal profile.</p>' : ""}
@@ -3578,22 +4021,13 @@
         }
       </div>
     `
-        : renderEmptyStateHtml({
-            title: "No record selected yet",
-            description: "Upload a prescription or lab report above to see medicines, schedule rows, and clear explanations.",
-            iconSvg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M14 3H7a2.5 2.5 0 0 0-2.5 2.5v13A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5V8.5Z"/><path d="M14 3v5.5h5.5"/><path d="M8.5 13h7"/><path d="M8.5 17h4.5"/></svg>',
-          })
-    }
-    <section class="record-data-controls" aria-labelledby="clear-data-title">
-      <div>
-        <h2 id="clear-data-title">Clear saved data</h2>
-        <p>This permanently deletes your medical records, chat history, medicine reminders, health progress, and profile details saved in this browser. This action cannot be undone.</p>
-      </div>
-      <button type="button" id="delete-all-records" class="btn-sm btn-sec">Clear all data</button>
-    </section>
+            : ""
+        }
+      </section>
+    </div>
   `;
 
-        // Wire up dropzone
+        // Wire up dropzone & library controls
         const dz = el.querySelector("#records-dropzone");
         el.querySelectorAll("[data-open-care-reminder]").forEach((button) => button.addEventListener("click", () => {
           const tipIndex = Number(button.dataset.openCareReminder);
@@ -3613,80 +4047,37 @@
           if (!save()) return;
           renderRecordsPage();
         });
-        $("#browse-record").onclick = () => $("#file-inp").click();
-        $("#take-record").onclick = () => $("#file-take").click();
-        for (const event of ["dragenter", "dragover"])
-          dz.addEventListener(event, (e) => {
+        $("#add-record-btn")?.addEventListener("click", () => $("#file-inp")?.click());
+        $("#browse-record")?.addEventListener("click", () => $("#file-inp")?.click());
+        $("#take-record")?.addEventListener("click", () => $("#file-take")?.click());
+        $("#records-mobile-back")?.addEventListener("click", () => {
+          recordsMobileDetailOpen = false;
+          renderRecordsPage();
+        });
+        if (dz) {
+          for (const event of ["dragenter", "dragover"])
+            dz.addEventListener(event, (e) => {
+              e.preventDefault();
+              dz.classList.add("drag");
+            });
+          dz.addEventListener("dragleave", (e) => {
+            if (!dz.contains(e.relatedTarget)) dz.classList.remove("drag");
+          });
+          dz.addEventListener("drop", (e) => {
             e.preventDefault();
-            dz.classList.add("drag");
+            dz.classList.remove("drag");
+            if (e.dataTransfer.files.length !== 1)
+              return notify("Please upload one report at a time.", true);
+            confirmUploadFile(e.dataTransfer.files[0]);
           });
-        dz.addEventListener("dragleave", (e) => {
-          if (!dz.contains(e.relatedTarget)) dz.classList.remove("drag");
-        });
-        dz.addEventListener("drop", (e) => {
-          e.preventDefault();
-          dz.classList.remove("drag");
-          if (e.dataTransfer.files.length !== 1)
-            return notify("Please upload one report at a time.", true);
-          confirmUploadFile(e.dataTransfer.files[0]);
-        });
-        $("#record-search").oninput = (e) => {
-          recordQuery = e.target.value;
-          renderRecordResults();
-        };
-        el.querySelector("#delete-all-records")?.addEventListener("click", async () => {
-          if (uploading) return notify("Please wait until the current file finishes before clearing saved data.");
-          const confirmed = await confirmAction({
-            title: "Clear all saved health data?",
-            message: "This permanently deletes your medical records, chat history, reminders, health progress, and profile details saved in your account and browser. This cannot be undone.",
-            confirmLabel: "Clear all data",
-            cancelLabel: "Keep data",
-          });
-          if (!confirmed) return;
-          if (cloudAuth) {
-            const priorState = S;
-            try {
-              const filesRes = await window.MrDocAccount.fetch("/api/files/list", { credentials: "same-origin" });
-              if (filesRes.ok) {
-                const filesPayload = await filesRes.json();
-                for (const f of (filesPayload.files || [])) {
-                  if (!f?.id) continue;
-                  await window.MrDocAccount.fetch("/api/files/delete", {
-                    method: "POST",
-                    headers: { "Content-Type": "application/json", "X-CSRF-Token": cloudAuth.csrfToken },
-                    credentials: "same-origin",
-                    body: JSON.stringify({ fileId: f.id }),
-                  });
-                }
-              }
-            } catch (_) {
-              notify("Uploaded cloud files could not be deleted right now. Please try again while connected.", true);
-              return;
-            }
-            S = hydrateWorkspaceState({ lang: S.lang, voice: S.voice, readerMode: S.readerMode });
-            const cleared = await syncAccountWorkspace({ force: true });
-            if (!cleared) {
-              S = priorState;
-              notify("Cloud data could not be cleared. Your records are still kept so nothing gets out of sync.", true);
-              return;
-            }
-          }
-          try {
-            localStorage.removeItem("carely");
-            localStorage.removeItem("mrdoc_tour_done_v2");
-            localStorage.removeItem("mrdoc_cloud_updated_at");
-            localStorage.setItem("mrdoc_cloud_dirty", "0");
-          } catch (_) {
-            notify("Browser storage could not be cleared. Please try again.", true);
-            return;
-          }
-          recordPreviews.forEach(url => { if (String(url).startsWith("blob:")) URL.revokeObjectURL(url); });
-          recordPreviews.clear();
-          lastUploadFile = null;
-          cancelPendingChat();
-          stopSpeech();
-          window.location.reload();
-        });
+        }
+        const searchInput = $("#record-search");
+        if (searchInput) {
+          searchInput.oninput = (e) => {
+            recordQuery = e.target.value;
+            renderRecordResults();
+          };
+        }
         renderRecordResults();
         $("#open-records-prescription-demo")?.addEventListener("click", () => {
           prescriptionDemo = window.MrDocPrescriptionDemo?.build(accountDisplayName());
@@ -3783,11 +4174,12 @@
       }
 
       let recordQuery = "";
+      let recordsMobileDetailOpen = false;
       function renderRecordResults() {
         const container = $("#record-results");
         if (!container) return;
         const query = recordQuery.trim().toLocaleLowerCase();
-      const records = S.records.filter((r) => !isDemo(r)).filter((r) =>
+        const records = S.records.filter((r) => !isDemo(r)).filter((r) =>
           [r.title, r.facility, r.date, r.recordType]
             .join(" ")
             .toLocaleLowerCase()
@@ -3806,20 +4198,37 @@
         }
         records.forEach((record) => {
           const button = document.createElement("button");
+          button.type = "button";
           button.className = "record-choice";
-          button.setAttribute(
-            "aria-pressed",
-            String(record.id === selectedRecordId),
+          button.setAttribute("aria-pressed", String(record.id === selectedRecordId));
+
+          const titleEl = document.createElement("span");
+          titleEl.className = "record-choice-title";
+          titleEl.textContent = record.title || record.recordType || "Medical record";
+
+          const metaParts = [record.facility, record.date ? formatDisplayDate(record.date) : ""].filter(Boolean);
+          const metaEl = document.createElement("span");
+          metaEl.className = "record-choice-meta";
+          metaEl.textContent = metaParts.join(" · ") || record.recordType || "Uploaded document";
+
+          button.append(titleEl, metaEl);
+          const needsReview = Boolean(
+            record.reviewRequired || (record.medicines || []).some((m) => isMedicineLowConfidence(m)),
           );
-          button.textContent =
-            (record.title || record.recordType) +
-            (record.date ? " · " + formatDisplayDate(record.date) : "");
+          if (needsReview) {
+            const statusEl = document.createElement("span");
+            statusEl.className = "needs-review-pill record-choice-status";
+            statusEl.textContent = "Needs review";
+            button.append(statusEl);
+          }
+
           button.onclick = () => {
             stopSpeech();
             S.curRecord = record.id;
+            recordsMobileDetailOpen = true;
             save();
             renderRecordsPage();
-            $("#record-search").focus();
+            $("#record-search")?.focus({ preventScroll: true });
           };
           container.append(button);
         });
@@ -4570,6 +4979,7 @@
         };
       }
 
+      let guideSelectedTopicId = "";
       function renderGuidePage() {
         const el = $("#page-guide-content");
         if (!el) return;
@@ -4577,41 +4987,131 @@
         const iconSvg = (paths) => `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
         const chevronSvg = `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 6 6 6-6 6"/></svg>`;
         const topics = [
-          [iconSvg('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'), "Better Sleep", "How can I sleep better naturally?"],
-          [iconSvg('<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>'), "Hydration Rules", "How much water should I drink each day?"],
-          [iconSvg('<circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/>'), "Managing Headaches", "I have a headache. What can I do?"],
-          [iconSvg('<path d="M12 3v18"/><path d="M5 12h14"/><path d="M8.5 8.5 15.5 15.5"/><path d="M15.5 8.5 8.5 15.5"/>'), "Cold & Flu Care", "I think I am catching a cold. What should I do?"],
-          [iconSvg('<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>'), "Stress & Anxiety", "I feel stressed. Any simple ways to calm down?"],
-          [iconSvg('<path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.5"/>'), "Healthy Eating", "How do I eat healthier in a simple way?"],
-          [iconSvg('<path d="M3 12h4l2.5-6 4 12 2.8-6H21"/>'), "Safe Physical Activity", "How can I start exercising safely?"],
-          [iconSvg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 9v6"/><path d="M9 12h6"/>'), "First Aid Essentials", "What are basic first aid steps for a minor cut or burn?"],
+          {
+            id: "sleep",
+            icon: iconSvg('<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>'),
+            title: "Better Sleep",
+            question: "How can I sleep better naturally?",
+            summary: "Keep a consistent sleep and wake time every day, dim screens 45–60 minutes before bed, keep your bedroom cool and dark, and avoid caffeine or heavy meals late in the evening.",
+            whenDoctor: "See a doctor if poor sleep lasts several weeks, causes daytime exhaustion, or comes with loud snoring or breathing pauses.",
+          },
+          {
+            id: "hydration",
+            icon: iconSvg('<path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/>'),
+            title: "Hydration Rules",
+            question: "How much water should I drink each day?",
+            summary: "Most adults do well sipping fluids steadily through the day until urine is pale straw-yellow. Increase fluids in hot weather, exercise, or fever/diarrhea (use ORS if losing fluids).",
+            whenDoctor: "Ask your doctor for exact fluid limits if you have kidney disease or heart failure, or get urgent care if dizzy and unable to keep fluids down.",
+          },
+          {
+            id: "headaches",
+            icon: iconSvg('<circle cx="12" cy="12" r="9"/><path d="M12 8v4"/><path d="M12 16h.01"/>'),
+            title: "Managing Headaches",
+            question: "I have a headache. What can I do?",
+            summary: "Common everyday triggers include dehydration, skipped meals, eyestrain, poor sleep, and stress. Rest in a quiet dim room, drink water, and avoid stacking extra painkillers.",
+            whenDoctor: "Seek urgent care for a sudden severe 'thunderclap' headache, fever with stiff neck, vision loss, numbness, confusion, or headaches after a head injury.",
+          },
+          {
+            id: "cold-flu",
+            icon: iconSvg('<path d="M12 3v18"/><path d="M5 12h14"/><path d="M8.5 8.5 15.5 15.5"/><path d="M15.5 8.5 8.5 15.5"/>'),
+            title: "Cold & Flu Care",
+            question: "I think I am catching a cold. What should I do?",
+            summary: "Rest, warm fluids, saline nasal sprays, and honey-warm water (never honey for babies under 1 year) ease mild cold symptoms. Antibiotics do not treat viral colds or flu.",
+            whenDoctor: "See a doctor if high fever lasts more than 3 days, or with shortness of breath, chest pain, severe ear/sinus pain, or symptoms that worsen after improving.",
+          },
+          {
+            id: "stress",
+            icon: iconSvg('<circle cx="12" cy="12" r="9"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><path d="M9 9h.01"/><path d="M15 9h.01"/>'),
+            title: "Stress & Anxiety",
+            question: "I feel stressed. Any simple ways to calm down?",
+            summary: "Try slow box breathing (inhale 4s, hold 4s, exhale 6s), step away from screens for a short walk, cut back on excess caffeine, and keep regular sleep.",
+            whenDoctor: "Reach out to a clinician or trusted counselor if anxiety, sadness, or panic disrupts sleep, work, or daily life.",
+          },
+          {
+            id: "eating",
+            icon: iconSvg('<path d="M12 2a7 7 0 0 0-7 7c0 5 7 13 7 13s7-8 7-13a7 7 0 0 0-7-7z"/><circle cx="12" cy="9" r="2.5"/>'),
+            title: "Healthy Eating",
+            question: "How do I eat healthier in a simple way?",
+            summary: "Fill half your plate with vegetables and whole produce, include steady protein (dal, eggs, fish, yogurt, nuts) at each meal, favour whole grains over refined snacks, and keep added sugar and salt modest.",
+            whenDoctor: "If you manage diabetes, kidney disease, or high blood pressure, ask your doctor or dietitian for tailored targets.",
+          },
+          {
+            id: "activity",
+            icon: iconSvg('<path d="M3 12h4l2.5-6 4 12 2.8-6H21"/>'),
+            title: "Safe Physical Activity",
+            question: "How can I start exercising safely?",
+            summary: "Start gently with 15–20 minutes of brisk walking most days and gradually build toward ~150 minutes a week plus light strength work twice a week.",
+            whenDoctor: "Stop and get medical clearance if exercise brings chest discomfort, dizziness, fainting, or unusual shortness of breath.",
+          },
+          {
+            id: "first-aid",
+            icon: iconSvg('<rect x="3" y="6" width="18" height="12" rx="2"/><path d="M12 9v6"/><path d="M9 12h6"/>'),
+            title: "First Aid Essentials",
+            question: "What are basic first aid steps for a minor cut or burn?",
+            summary: "For minor burns, run cool (not ice-cold) water for 20 minutes — never butter, oil, or toothpaste. For small cuts, rinse under clean water, apply gentle pressure until bleeding stops, and cover cleanly.",
+            whenDoctor: "Seek urgent care for deep/large burns, bleeding that won’t stop, animal bites, or signs of wound infection (spreading redness, warmth, pus, fever).",
+          },
         ];
 
         el.innerHTML = `
     <h1 class="page-title">Health guidance</h1>
-    <div class="page-desc">General self-care tips, not a diagnosis. Tap any topic to ask Mr.Doc.</div>
-
+    <div class="page-desc">Simple everyday health tips, not a diagnosis. Tap a card to read quickly or ask Mr.Doc.</div>
+    <section id="guide-answer-panel" class="guide-answer-panel" hidden></section>
     <div class="sample-grid">
-      ${topics
-        .map(
-          ([icon, t, q]) => `
-        <button type="button" class="sample-btn" data-guide-topic="${esc(q)}">
-          <div class="guide-topic-head"><span>${icon}</span>${chevronSvg}</div>
-          <b>${esc(t)}</b>
-          <small>${esc(q)}</small>
+      ${topics.map((t) => `
+        <button type="button" class="sample-btn${guideSelectedTopicId === t.id ? " on" : ""}" data-guide-topic-id="${esc(t.id)}">
+          <div class="guide-topic-head"><span>${t.icon}</span>${chevronSvg}</div>
+          <b>${esc(t.title)}</b>
+          <small>${esc(t.question)}</small>
         </button>
-      `,
-        )
-        .join("")}
+      `).join("")}
     </div>
   `;
-        el.querySelectorAll("[data-guide-topic]").forEach((btn) => {
-          btn.onclick = () => {
+
+        const panelEl = el.querySelector("#guide-answer-panel");
+        const showTopic = (topic) => {
+          if (!topic || !panelEl) return;
+          guideSelectedTopicId = topic.id;
+          panelEl.innerHTML = `
+            <div class="guide-answer-head">
+              <div>
+                <h2 class="guide-answer-title">${esc(topic.title)}</h2>
+                <p class="guide-answer-q">${esc(topic.question)}</p>
+              </div>
+              <button type="button" class="guide-answer-close" id="guide-answer-close" aria-label="Close">×</button>
+            </div>
+            <div class="guide-answer-body m a"></div>
+            <div class="guide-answer-actions">
+              <button type="button" class="btn-sm btn-pri" id="guide-ask-personal">Ask Mr.Doc</button>
+            </div>
+          `;
+          renderAssistantReply(
+            panelEl.querySelector(".guide-answer-body"),
+            `${topic.summary}\n\n**When to see a doctor**\n${topic.whenDoctor}`,
+          );
+          panelEl.hidden = false;
+          el.querySelectorAll("[data-guide-topic-id]").forEach((btn) => btn.classList.toggle("on", btn.dataset.guideTopicId === topic.id));
+          panelEl.querySelector("#guide-answer-close")?.addEventListener("click", () => {
+            guideSelectedTopicId = "";
+            panelEl.hidden = true;
+            el.querySelectorAll("[data-guide-topic-id]").forEach((btn) => btn.classList.remove("on"));
+          });
+          panelEl.querySelector("#guide-ask-personal")?.addEventListener("click", () => {
             newChat();
             switchPage("chat");
-            send(btn.dataset.guideTopic);
+            send(topic.question);
+          });
+        };
+
+        el.querySelectorAll("[data-guide-topic-id]").forEach((btn) => {
+          btn.onclick = () => {
+            const topic = topics.find((t) => t.id === btn.dataset.guideTopicId);
+            showTopic(topic);
+            panelEl?.scrollIntoView({ behavior: "smooth", block: "nearest" });
           };
         });
+        const selected = topics.find((t) => t.id === guideSelectedTopicId);
+        if (selected) showTopic(selected);
       }
 
       // ---------------------------------------------------------------------------
@@ -5233,6 +5733,8 @@
         if (!file.size || file.size > 10 * 1024 * 1024) return notify("Choose a non-empty file up to 10 MB.", true);
         const modal = $("#upload-confirm-overlay");
         if (!modal) return void handleFileUpload(file, familyMemberId);
+        const titleEl = $("#upload-confirm-title");
+        const targetEl = $("#upload-confirm-target");
         const img = $("#upload-confirm-img");
         const docBadge = $("#upload-confirm-doc");
         const meta = $("#upload-confirm-meta");
@@ -5240,6 +5742,19 @@
         const changeBtn = $("#upload-confirm-change");
         const cancelBtn = $("#upload-confirm-cancel");
         const closeBtn = $("#upload-confirm-close");
+        const targetMember = familyMemberId ? (S.familyMembers || []).find((m) => m.id === familyMemberId) : null;
+        const targetMemberName = targetMember
+          ? (targetMember.name || familyRelations.find(([value]) => value === targetMember.relation)?.[1] || "Family member")
+          : "";
+        if (titleEl) {
+          titleEl.textContent = targetMemberName ? `Upload report for ${targetMemberName}?` : "Ready to upload this report?";
+        }
+        if (targetEl) {
+          targetEl.textContent = targetMemberName
+            ? `Saving to ${targetMemberName}’s records · separate from your records`
+            : "Saving to Your medical records";
+          targetEl.hidden = false;
+        }
         let objectUrl = "";
         if (mime.startsWith("image/")) {
           objectUrl = URL.createObjectURL(file);
@@ -5263,6 +5778,7 @@
         });
         const cleanup = () => {
           modal.hidden = true;
+          if (targetEl) targetEl.hidden = true;
           if (objectUrl) { URL.revokeObjectURL?.(objectUrl); objectUrl = ""; }
           img.removeAttribute("src");
           document.removeEventListener("keydown", onKey);
@@ -7124,10 +7640,49 @@
           chat.msgs.push({ role: "user", text });
           if (chat.title === "New chat") chat.title = `${text.slice(0, 40)}${text.length > 40 ? "…" : ""}`;
           $("#inp").value = "";
+          if (typeof syncLocalInstantPreview === "function") syncLocalInstantPreview();
           if (activePage === "chat") {
             removeEmptyAndChipsForLiveChat();
             bubble("user", text, undefined, { live: true });
           }
+        }
+        const localFact = (!voiceTasks?.isActive() && !currentAssistantState().drafts.length && window.MrDocLocalResolver?.resolve)
+          ? window.MrDocLocalResolver.resolve(text, S, {
+              accountName: typeof accountDisplayName === "function" ? accountDisplayName() : "",
+              formatDate: formatDisplayDate,
+              formatTime: formatDisplayTime,
+              formatFreq: formatScheduleFreq,
+            })
+          : null;
+        if (localFact && localFact.matched) {
+          const uiCards = localFact.targetPage || localFact.actionKind
+            ? [{
+                type: "quick_actions",
+                actions: [{
+                  label: localFact.actionLabel || "View",
+                  kind: localFact.actionKind || "navigate",
+                  target: localFact.targetPage,
+                  ...(localFact.focusField ? { focusField: localFact.focusField } : {}),
+                }],
+              }]
+            : [];
+          chat.msgs.push({ role: "assistant", text: localFact.reply, ...(uiCards.length ? { uiCards } : {}) });
+          save();
+          if (pendingChat === request) pendingChat = null;
+          setChatBusy(false);
+          let replyBubble = null;
+          if (activePage === "chat") {
+            removeEmptyAndChipsForLiveChat();
+            replyBubble = bubble("assistant", localFact.reply, undefined, { live: true, uiCards });
+          }
+          renderDrawerChats();
+          renderAssistantWorkspace();
+          window.dispatchEvent(new Event("mrdoc:conversation-updated"));
+          if (options.fromVoiceOverlay) return { reply: localFact.reply, handoff: false, audio: "" };
+          if (voice && options.speak !== false) {
+            speakText(localFact.reply, "", true, { bubbleEl: replyBubble });
+          }
+          return { reply: localFact.reply, handoff: false, audio: "" };
         }
         const standaloneGuide = matchStandaloneGuideCommand(text);
         if (standaloneGuide) {
@@ -7157,10 +7712,152 @@
           }
           return { reply, handoff: true, audio: "" };
         }
+        async function tryStreamClinicalTurn(userText, signal) {
+          if (activePage !== "chat" || options.fromVoiceOverlay || voiceTasks?.isActive() || currentAssistantState().drafts.length) return null;
+          if (/\b(open|go to|navigate|show|where|how do i|book|schedule|reschedule|appointment|visit|remind|reminder|edit|update|change|set|add|delete|remove|cancel|draft|upload|photo|camera|scan|print|download|export|import|theme|dark|light|language|voice|qr|tutorial|records?|reports?|summary|review|explain my|family|abha|profile|log ?out|sign ?out)\b/i.test(userText)) {
+            return null;
+          }
+          if (checkCrossTabAccountState()) return null;
+          if (cloudAuth && localStorage.getItem("mrdoc_cloud_dirty") === "1") {
+            clearTimeout(cloudSaveTimer);
+            const synced = await syncAccountWorkspace();
+            if (!synced) notify("Account sync is temporarily unavailable; answering with your last synced account state.", true);
+          }
+          const bubbleEl = $("#mrdoc-thinking-bubble");
+          if (!bubbleEl) return null;
+          const payload = {
+            conversationId: cur()?.id,
+            accountId: cloudAuth?.user.id || "",
+            guest: !cloudAuth,
+            message: userText,
+            prewarmVoice: Boolean(voice),
+            voiceLang: activeVoiceLang(),
+            ...currentVoicePrefs(),
+            ...(!cloudAuth ? { workspace: { ...S, chats: cur() ? [cur()] : [] } } : {}),
+            context: {
+              page: activePage,
+              selectedRecordId: S.curRecord || "",
+              selectedMemberId: "",
+              timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
+              timezoneOffset: new Date().getTimezoneOffset(),
+              voiceLang: activeVoiceLang(),
+            },
+          };
+          const headers = { "Content-Type": "application/json" };
+          if (cloudAuth?.csrfToken) headers["X-CSRF-Token"] = cloudAuth.csrfToken;
+          let response;
+          try {
+            response = await (window.MrDocAccount?.fetch || fetch)(CONFIG.assistantStreamEndpoint, {
+              method: "POST",
+              credentials: "same-origin",
+              headers,
+              body: JSON.stringify(payload),
+              signal,
+            });
+          } catch (_) {
+            return null;
+          }
+          const ct = response.headers.get("content-type") || "";
+          if (!response.ok || !ct.includes("text/event-stream") || !response.body?.getReader) return null;
+
+          const reader = response.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = "";
+          let streamedText = "";
+          let finalReply = "";
+          let replyLang = "";
+          let started = false;
+          let rafPending = false;
+          const paintStream = () => {
+            rafPending = false;
+            if (!bubbleEl.isConnected) return;
+            bubbleEl.innerHTML = "";
+            renderAssistantReply(bubbleEl, streamedText);
+            if (isMsgsNearBottom()) scrollMsgsToBottom(false);
+          };
+
+          try {
+            while (true) {
+              if (signal.aborted || S.active !== chat.id) {
+                await reader.cancel().catch(() => {});
+                return null;
+              }
+              const { value, done } = await reader.read();
+              if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+              let sep;
+              while ((sep = buffer.indexOf("\n\n")) !== -1) {
+                const rawEvent = buffer.slice(0, sep);
+                buffer = buffer.slice(sep + 2);
+                let evName = "message";
+                let evData = "";
+                for (const line of rawEvent.split(/\r?\n/)) {
+                  if (line.startsWith("event:")) evName = line.slice(6).trim();
+                  else if (line.startsWith("data:")) evData += line.slice(5).trim();
+                }
+                if (!evData) continue;
+                let parsed;
+                try { parsed = JSON.parse(evData); } catch (_) { continue; }
+                if (evName === "plan") {
+                  await reader.cancel().catch(() => {});
+                  return null;
+                }
+                if (evName === "chunk" && parsed.text) {
+                  if (!started) {
+                    started = true;
+                    stopThinkingPhaseTimer();
+                    bubbleEl.classList.remove("is-thinking");
+                  }
+                  streamedText += parsed.text;
+                  if (!rafPending) {
+                    rafPending = true;
+                    requestAnimationFrame(paintStream);
+                  }
+                } else if (evName === "done") {
+                  finalReply = String(parsed.reply || streamedText || "").trim();
+                  replyLang = String(parsed.replyLanguage || "");
+                }
+              }
+            }
+          } catch (_) {
+            await reader.cancel().catch(() => {});
+            return null;
+          }
+          const finalText = finalReply || streamedText.trim();
+          if (!finalText) return null;
+          stopThinkingPhaseTimer();
+          bubbleEl.removeAttribute("id");
+          bubbleEl.classList.remove("is-thinking");
+          bubbleEl.innerHTML = "";
+          renderAssistantReply(bubbleEl, finalText);
+          attachAssistantExtras(bubbleEl, finalText, { uiCards: [] });
+          if (isMsgsNearBottom()) scrollMsgsToBottom(true);
+          return { reply: finalText, replyLanguage: replyLang, uiCards: [], outcomes: [], choices: [], handoff: false, bubbleEl };
+        }
+
         if (activePage === "chat") showThinkingBubble();
         save();
         renderDrawerChats(); setChatBusy(true); setExp("think");
         try {
+          const streamedResult = await tryStreamClinicalTurn(text, request.controller.signal);
+          if (pendingChat !== request || S.active !== chat.id) {
+            pendingGuideStartId = "";
+            pendingGuideQueue = [];
+            removeThinkingBubble();
+            return null;
+          }
+          if (streamedResult) {
+            if (pendingChat !== request || S.active !== chat.id) return null;
+            assistantSpeechLanguage = streamedResult.replyLanguage || "";
+            chat.msgs.push({ role: "assistant", text: streamedResult.reply });
+            save(); setChatBusy(false);
+            renderAssistantWorkspace();
+            window.dispatchEvent(new Event("mrdoc:conversation-updated"));
+            if (voice && options.speak !== false) {
+              speakText(streamedResult.reply, "", true, { bubbleEl: streamedResult.bubbleEl });
+            }
+            return { ...streamedResult, audio: "" };
+          }
           const result = await assistantController.turn(text, { signal: request.controller.signal });
           if (pendingChat !== request || S.active !== chat.id) {
             pendingGuideStartId = "";
@@ -7195,8 +7892,17 @@
           }
           renderAssistantWorkspace();
           window.dispatchEvent(new Event("mrdoc:conversation-updated"));
+          const runQueuedGuides = (queue, idx = 0) => {
+            if (!guideEngine || idx >= queue.length) return;
+            const entry = queue[idx];
+            const opts = { ...(entry.options || {}) };
+            if (idx + 1 < queue.length) {
+              opts.onDone = () => setTimeout(() => runQueuedGuides(queue, idx + 1), 180);
+            }
+            guideEngine.startGuide(entry.id, opts);
+          };
           if (guideToStart && guideEngine) {
-            setTimeout(() => guideEngine.startGuide(guideToStart, guideOptions), 220);
+            setTimeout(() => runQueuedGuides(guideQueue, 0), 220);
             return { ...result, handoff: true, audio: "" };
           }
           if (options.fromVoiceOverlay && !result.handoff) return { ...result, audio: "" };
@@ -7293,6 +7999,48 @@
         }
         send($("#inp").value);
       };
+
+      // Instant local fact preview chip while typing into #inp
+      let localPreviewTimer = 0;
+      function syncLocalInstantPreview() {
+        clearTimeout(localPreviewTimer);
+        const box = $("#local-instant-preview");
+        const inputEl = $("#inp");
+        if (!box || !inputEl) return;
+        const val = String(inputEl.value || "").trim();
+        if (!val || voiceTasks?.isActive() || currentAssistantState().drafts.length || !window.MrDocLocalResolver?.resolve) {
+          box.hidden = true;
+          box.innerHTML = "";
+          return;
+        }
+        localPreviewTimer = setTimeout(() => {
+          const match = window.MrDocLocalResolver.resolve(val, S, {
+            accountName: typeof accountDisplayName === "function" ? accountDisplayName() : "",
+            formatDate: formatDisplayDate,
+            formatTime: formatDisplayTime,
+            formatFreq: formatScheduleFreq,
+          });
+          if (!match || !match.matched) {
+            box.hidden = true;
+            box.innerHTML = "";
+            return;
+          }
+          const firstAction = match.targetPage || match.actionKind
+            ? `<button type="button" class="local-instant-preview-action" data-preview-action="1">${esc(match.actionLabel || "Open")}</button>`
+            : "";
+          box.innerHTML = `<div class="local-instant-preview-copy"><span class="local-instant-preview-label">${esc(match.previewLabel)} · instant</span><span class="local-instant-preview-val">${esc(match.previewValue)}</span></div>${firstAction}`;
+          box.querySelector("[data-preview-action]")?.addEventListener("click", () => {
+            box.hidden = true;
+            executeQuickAction({
+              kind: match.actionKind || "navigate",
+              target: match.targetPage,
+              ...(match.focusField ? { focusField: match.focusField } : {}),
+            });
+          });
+          box.hidden = false;
+        }, 70);
+      }
+      $("#inp")?.addEventListener("input", syncLocalInstantPreview);
 
       // New Chat Corner Button & Logo Anchor
       $("#new").onclick = () => {
@@ -7445,7 +8193,7 @@
       // Drawer Navigation Items (Open full pages)
       document.querySelectorAll(".nav-item").forEach((btn) => {
         btn.onclick = () => {
-          if (btn.dataset.page === "chat") {
+          if (btn.dataset.page === "chat" && !btn.dataset.homeNav) {
             newChat();
           }
           switchPage(btn.dataset.page);
@@ -7527,6 +8275,9 @@
       document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !medicineAlertOverlay.hidden) dismissReminderPopup(false); });
       $("#medicine-reminder-setup-close").onclick = closeReminderSetup;
       $("#medicine-reminder-setup-cancel").onclick = closeReminderSetup;
+      reminderSetupForm.querySelectorAll("[data-reminder-preset]").forEach((btn) => {
+        btn.addEventListener("click", () => setupReminderTimeChoices(btn.dataset.reminderPreset));
+      });
       reminderSetupOverlay.addEventListener("click", (event) => { if (event.target === reminderSetupOverlay) closeReminderSetup(); });
       $("#medicine-reminder-start").addEventListener("change", (event) => { $("#medicine-reminder-end").min = event.target.value; });
       document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !reminderSetupOverlay.hidden) closeReminderSetup(); });
@@ -8387,6 +9138,8 @@
             setVoiceState(session, "listening", keepStatus ? undefined : voiceCopy().listening);
             let heard = false;
             let fatalError = false;
+            let srRetries = 0;
+            const MAX_SR_RETRIES = 4;
 
             const scheduleSilencePrompt = () => {
               clearTimeout(session.silenceTimer);
@@ -8420,6 +9173,7 @@
                 }
                 const live = (finalText || interimText).trim();
                 if (live) {
+                  srRetries = 0;
                   scheduleSilencePrompt();
                   setVoiceStatusText(`“${live}”`, { user: true });
                 }
@@ -8433,18 +9187,37 @@
                 if (err === "not-allowed" || err === "service-not-allowed" || err === "audio-capture") {
                   fatalError = true;
                   clearTimeout(session.silenceTimer);
-                  setVoiceStatusText("Microphone permission is needed for voice chat.");
+                  notify("Microphone permission is needed for voice chat.", true);
+                  closeVoiceOverlay();
+                  return;
+                }
+                if (err === "network" || err === "language-not-supported") {
+                  srRetries += 2;
                 }
               };
               rec.onend = () => {
                 if (session.alive && !heard && !fatalError) {
-                  session.restartTimer = setTimeout(startRec, 150);
+                  srRetries += 1;
+                  if (srRetries >= MAX_SR_RETRIES) {
+                    fatalError = true;
+                    clearTimeout(session.silenceTimer);
+                    void retryOrCloseVoice(voiceCopy().serviceErrRetry);
+                    return;
+                  }
+                  session.restartTimer = setTimeout(startRec, 180);
                 }
               };
               try {
                 rec.start();
               } catch (_) {
                 if (session.alive && !heard && !fatalError) {
+                  srRetries += 1;
+                  if (srRetries >= MAX_SR_RETRIES) {
+                    fatalError = true;
+                    clearTimeout(session.silenceTimer);
+                    void retryOrCloseVoice(voiceCopy().serviceErrRetry);
+                    return;
+                  }
                   session.restartTimer = setTimeout(startRec, 250);
                 }
               }
@@ -8909,6 +9682,7 @@
           openSettingsModal(false);
           switchPage("me");
         });
+        settingsOverlay.querySelector("#delete-all-records")?.addEventListener("click", clearAllSavedHealthData);
       }
       if (window.location.protocol !== "file:") {
         fetch(CONFIG.authConfigEndpoint, { credentials: "same-origin" })

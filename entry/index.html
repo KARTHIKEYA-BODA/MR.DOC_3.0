@@ -1496,6 +1496,15 @@
             if (isScrolled) nav.classList.add('scrolled');
             else nav.classList.remove('scrolled');
           }
+          var heroBtn = document.getElementById('start-intro');
+          var navBtnHolder = document.querySelector('.navbar .nav-button-holder');
+          if (navBtnHolder) {
+            var heroVisible = heroBtn ? (heroBtn.getBoundingClientRect().bottom > 70) : (scrollY <= 380);
+            navBtnHolder.style.opacity = heroVisible ? '0' : '1';
+            navBtnHolder.style.pointerEvents = heroVisible ? 'none' : 'auto';
+            navBtnHolder.style.visibility = heroVisible ? 'hidden' : 'visible';
+            navBtnHolder.style.transition = 'opacity 0.2s ease, visibility 0.2s ease';
+          }
 
           var brandText = document.querySelector('.navbar .brand-text');
           if (brandText) {

@@ -8,6 +8,11 @@ const isSkip=s=>/^(skip|unknown|not sure|i don't know)$/i.test(clean(s));
 function clock(text,pending){
  const s=clean(text).toLowerCase().replace(/(\d{1,2})\.(\d{2})/g,'$1:$2').replace(/o['’]?\s*clock/g,'').replace(/\b(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)\s+(thirty|fifteen|forty five)\b/g,(_,h,m)=>h+':'+({'thirty':'30','fifteen':'15','forty five':'45'}[m]));
  if(pending&&/^(?:in the )?(morning|afternoon|evening|a\.?m\.?|p\.?m\.?)$/i.test(s)) return {time:String(pending.hour%12+(/pm|p\.m|afternoon|evening/.test(s)?12:0)).padStart(2,'0')+':'+pending.minute};
+ if(!pending&&/\b(?:before (?:i )?sleep|at bedtime|bedtime|before bed)\b/i.test(s)) return {time:'22:00'};
+ if(!pending&&/^(?:at |in the )?(morning|after breakfast)$/i.test(s)) return {time:'08:00'};
+ if(!pending&&/^(?:at |in the )?(afternoon|after lunch)$/i.test(s)) return {time:'14:00'};
+ if(!pending&&/^(?:at |in the )?(evening|after dinner)$/i.test(s)) return {time:'19:00'};
+ if(!pending&&/^(?:at )?night$/i.test(s)) return {time:'21:00'};
  const m=s.match(/(?:\bat\s+|^)(\d{1,2}|one|two|three|four|five|six|seven|eight|nine|ten|eleven|twelve)(?::(\d{2}))?\s*(a\.?\s*m\.?|p\.?\s*m\.?|(?:in the )?(?:morning|afternoon|evening))?/i);
  if(!m)return null;let h=num[m[1]]||Number(m[1]);const minute=m[2]||'00';if(h>23||Number(minute)>59)return null;
  if(!m[3]&&h>0&&h<=12)return {pending:{hour:h,minute}};

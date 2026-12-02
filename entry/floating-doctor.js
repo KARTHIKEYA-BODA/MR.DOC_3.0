@@ -11,9 +11,9 @@
   body:has(#upload-confirm-overlay:not([hidden])) .mda { z-index:1190020 !important; }
 
   .mda * { box-sizing:border-box; } .mda [hidden] { display:none!important; }
-  .mda-launcher { position:relative; display:flex; align-items:center; width:212px; height:59px; border:1px solid #b9ddec; border-radius:18px; padding:0 82px 0 46px; background:linear-gradient(135deg,#e7f7ff,#c3eafa); color:#174960; box-shadow:0 9px 28px rgba(21,76,103,.19); cursor:pointer; text-align:left; font:inherit; touch-action:none; user-select:none; -webkit-user-select:none; transition:border-color .2s ease,box-shadow .2s ease,background .2s ease; }
+  .mda-launcher { position:relative; display:flex; align-items:center; width:218px; height:59px; border:1px solid #b9ddec; border-radius:18px; padding:0 82px 0 54px; background:linear-gradient(135deg,#e7f7ff,#c3eafa); color:#174960; box-shadow:0 9px 28px rgba(21,76,103,.19); cursor:pointer; text-align:left; font:inherit; touch-action:none; user-select:none; -webkit-user-select:none; transition:border-color .2s ease,box-shadow .2s ease,background .2s ease; }
   .mda.sleeping .mda-launcher { padding-left:12px; }
-  .mda-voice-btn { position:absolute; left:9px; bottom:13px; z-index:3; display:grid; place-items:center; width:32px; height:32px; padding:0; border:1px solid #a9d5ea; border-radius:50%; background:rgba(255,255,255,.94); color:#166c85; box-shadow:0 2px 8px rgba(21,76,103,.14); cursor:pointer; transition:transform .16s ease,background-color .18s ease,color .18s ease,border-color .18s ease; }
+  .mda-voice-btn { position:absolute; left:8px; bottom:10px; z-index:4; display:grid; place-items:center; width:38px; height:38px; padding:0; border:1px solid #a9d5ea; border-radius:50%; background:rgba(255,255,255,.96); color:#166c85; box-shadow:0 2px 8px rgba(21,76,103,.14); cursor:pointer; transition:transform .16s ease,background-color .18s ease,color .18s ease,border-color .18s ease; }
   .mda-voice-btn:hover { transform:scale(1.07); background:#fff; color:#0f766e; }
   .mda-voice-btn.is-stop { border-color:#155e96; background:linear-gradient(135deg,#1769aa,#125688); color:#fff; border-radius:11px; box-shadow:0 4px 12px rgba(23,105,170,.28); }
   .mda-voice-btn.is-stop:hover { background:linear-gradient(135deg,#1c78c2,#15649e); color:#fff; }
@@ -56,7 +56,7 @@
   .mda-note { padding:0 12px 9px; color:#6e8997; font-size:10px; line-height:1.3; }
   
   body:has(.mda) .ob-orbit img { visibility:hidden; }
-  @media(max-width:600px) {  .mda-launcher { width:188px; height:52px; padding-left:40px; } .mda.sleeping .mda-launcher { width:174px; padding-left:12px; } .mda-voice-btn { left:6px; bottom:10px; width:29px; height:29px; } .mda-character { width:78px;height:113px; } body.sidebar-persistent .mda-panel { width:min(340px,calc(100vw - 32px)); } .mda-panel { height:min(420px,calc(100dvh - 140px)); bottom:110px; } .mda-tip { bottom:110px; width:min(220px,calc(100vw - 32px)); } }
+  @media(max-width:600px) {  .mda-launcher { width:196px; height:52px; padding-left:48px; } .mda.sleeping .mda-launcher { width:174px; padding-left:12px; } .mda-voice-btn { left:8px; bottom:8px; width:36px; height:36px; } .mda-character { width:78px;height:113px; } body.sidebar-persistent .mda-panel { width:min(340px,calc(100vw - 32px)); } .mda-panel { height:min(420px,calc(100dvh - 140px)); bottom:110px; } .mda-tip { bottom:110px; width:min(220px,calc(100vw - 32px)); } }
   .mda.grabbed .mda-head-pose { transform:rotate(var(--head-angle,0deg)) translateY(-1px); }
   .mda.grabbed .mda-launcher { cursor:grabbing; }
   .mda.mda-guiding .mda-tip { pointer-events:none; }
@@ -82,8 +82,13 @@
   const tip=root.querySelector('.mda-tip'), tipMeta=root.querySelector('.mda-guide-meta'), tipBody=root.querySelector('.mda-tip-body'), launcher=root.querySelector('.mda-launcher'), voiceBtn=root.querySelector('.mda-voice-btn');
   const panel = { hidden: true };
   let stopVoiceHandler = null;
-  const openVoiceFromAssistant=()=>{ if(stopVoiceHandler){ stopVoiceHandler(); return; } if(typeof window.MrDocStartVoiceChat!=='function') return; closePanel(); tip.hidden=true; const interrupted = Boolean(window.MrDocIsSpeaking?.()); window.MrDocStartVoiceChat({ interrupted }); };
-  if(landing){ voiceBtn.hidden=true; } else { voiceBtn.addEventListener('click',e=>{e.stopPropagation();openVoiceFromAssistant();}); }
+  let forceMicIconDuringGuide = false;
+  const openVoiceFromAssistant=()=>{ if(stopVoiceHandler){ stopVoiceHandler(); return; } if(typeof window.MrDocStartVoiceChat!=='function') return; closePanel(); tip.hidden=true; window.MrDocStartVoiceChat({ interrupted: false }); };
+  if(landing){ voiceBtn.hidden=true; } else {
+    voiceBtn.addEventListener('pointerdown',e=>{e.stopPropagation();});
+    voiceBtn.addEventListener('mousedown',e=>{e.stopPropagation();});
+    voiceBtn.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openVoiceFromAssistant();});
+  }
   let tipTimer, lastTip=0, pending=false, moved=false, dragging=false, resetTimer, frame, typeTimer, guiding=false;
   const character=root.querySelector('.mda-character');
   let wakeTimer;
@@ -262,12 +267,14 @@
     flowHome() {
       root.style.removeProperty('--head-angle');
     },
-    setVoiceState({ speaking = false, label = "", onStop = null } = {}) {
-      stopVoiceHandler = speaking ? onStop : null;
-      voiceBtn.classList.toggle('is-stop', Boolean(speaking));
-      voiceBtn.innerHTML = speaking ? stopSvg : micSvg;
-      voiceBtn.title = speaking ? 'Stop voice & interrupt' : 'Voice chat with Mr.Doc';
-      voiceBtn.setAttribute('aria-label', speaking ? 'Stop voice and ask Mr.Doc' : 'Start voice chat with Mr.Doc');
+    setVoiceState({ speaking = false, label = "", onStop = null, forceMic = null } = {}) {
+      if (forceMic !== null) forceMicIconDuringGuide = Boolean(forceMic);
+      const showStop = Boolean(speaking) && !forceMicIconDuringGuide;
+      stopVoiceHandler = showStop ? onStop : null;
+      voiceBtn.classList.toggle('is-stop', showStop);
+      voiceBtn.innerHTML = showStop ? stopSvg : micSvg;
+      voiceBtn.title = showStop ? 'Stop audio' : 'Voice chat with Mr.Doc';
+      voiceBtn.setAttribute('aria-label', showStop ? 'Stop audio' : 'Start voice chat with Mr.Doc');
       root.classList.toggle('mda-speaking-voice', Boolean(speaking));
       root.classList.toggle('mda-speaking', Boolean(speaking) || guiding);
       if (!guiding) {

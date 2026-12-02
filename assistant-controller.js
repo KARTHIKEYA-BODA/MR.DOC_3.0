@@ -48,7 +48,12 @@
         check();
         deps.onResults?.(outcomes, context.conversationId);
         let reply = clean(plan.reply);
-        if (outcomes.length) {
+        const needsReportCall = outcomes.length > 0 && (
+          !reply.trim() ||
+          outcomes.some(item => item.status === "failed") ||
+          plan.actions.some(action => action.type === "explain_record")
+        );
+        if (needsReportCall) {
           let report;
           try {
             report = await deps.request({ ...context, phase: "report", message, outcomes,

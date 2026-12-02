@@ -315,6 +315,8 @@ html[data-theme="dark"] .guide-ring {
 }
 .guide-skip { top: auto; bottom: 22px; right: auto; left: calc(50% + 8px); }
 .guide-pause { left: auto; right: calc(50% + 8px); }
+.guide-root.guide-controls-top .guide-skip,
+.guide-root.guide-controls-top .guide-pause { top: 16px; bottom: auto; }
 .guide-pause[hidden] { display: none; }
 .guide-root.guide-leaving .guide-backdrop { opacity: 0; backdrop-filter: blur(0px); -webkit-backdrop-filter: blur(0px); pointer-events: none; }
 .guide-root.guide-leaving .guide-svg, .guide-root.guide-leaving .guide-ring, .guide-root.guide-leaving .guide-skip { visibility: hidden; }

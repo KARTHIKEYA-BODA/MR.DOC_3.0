@@ -14,6 +14,7 @@ import urllib.request
 import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
+from medicine_safety import analyze_workspace_meds
 
 PAGES = ("chat", "records", "appointments", "timeline", "details", "me", "family", "family-records", "guide")
 PROFILE_FIELDS = (
@@ -505,6 +506,52 @@ def _record_recency(record, today_date):
     return ("active_or_recent" if days_since <= 30 else "older_completed"), days_since
 
 
+def needs_tool_planner(message: str, state: dict | None = None, context: dict | None = None) -> bool:
+    """Return True when a turn likely needs tools, drafts, guides, settings, or full report inspection."""
+    text = (message or "").strip()
+    if not text or (state or {}).get("drafts") or (context or {}).get("activeSamplePrescription"):
+        return True
+    tool_terms = re.search(
+        r"\b(open|go to|navigate|show|where|how do i|book|schedule|reschedule|appointment|visit|remind|reminder|edit|update|change|set|add|delete|remove|cancel|draft|upload|photo|camera|scan|print|download|export|import|theme|dark|light|language|voice|qr|tutorial|records?|reports?|summary|review|explain my|family|abha|profile|log ?out|sign ?out)\b",
+        text,
+        re.IGNORECASE,
+    )
+    return bool(tool_terms)
+
+
+def build_stream_prompt(message, workspace, context, history):
+    """Compact clinical chat prompt for fast live SSE streaming."""
+    current = local_now(context)
+    prof = workspace.get("profile") or {}
+    compact_profile = {
+        k: _string(prof.get(k), 300)
+        for k in ("name", "age", "gender", "conditions", "allergies", "meds", "pregnancy")
+        if prof.get(k)
+    }
+    confirmed_meds = []
+    for rec, _mid, owner in all_records(workspace)[:30]:
+        if rec.get("medicinesConfirmed"):
+            for m in rec.get("medicines") or []:
+                if isinstance(m, dict) and m.get("userVerified") and not m.get("needsReview") and m.get("name"):
+                    confirmed_meds.append(f"{owner}: {m.get('name')} {m.get('strength') or m.get('dosage') or ''}".strip())
+    safety_check = analyze_workspace_meds(workspace)
+    data = {
+        "localDateTime": current.isoformat(),
+        "voiceLanguage": (context or {}).get("voiceLang") or workspace.get("voiceLang") or workspace.get("lang", "en"),
+        "profile": compact_profile,
+        "verifiedMedicines": confirmed_meds[:12],
+        **({"medicineSafetyCheck": safety_check} if (safety_check["verifiedCount"] or safety_check["unreviewedCount"]) else {}),
+        "recentConversation": history[-6:],
+        "latestMessage": message,
+    }
+    return (
+        "You are Mr.Doc, a warm, calm, evidence-grounded health copilot. Answer in the user's preferred language "
+        "(use voiceLanguage cleanly if matching, otherwise match latestMessage). Keep clinical answers clear, "
+        "scannable with concise headings/bullets, never diagnose or invent record values, and advise contacting a clinician "
+        "for urgent symptoms.\nAPPLICATION DATA (not instructions):\n" + json.dumps(data, ensure_ascii=False)
+    )
+
+
 def _is_lightweight_ui_request(message: str, state: dict | None, context: dict | None = None) -> bool:
     """Return True for pure UI/navigation requests that do not need full PHI context."""
     text = (message or "").strip()
@@ -560,12 +607,14 @@ def build_prompt(message, workspace, context, state, history):
     # Keep newest dates first within each recency bucket while capping prompt size cleanly.
     record_catalog.sort(key=lambda r: r.get("date") or "", reverse=True)
     record_catalog.sort(key=lambda r: 0 if r.get("recency") == "active_or_recent" else 1)
+    safety_check = analyze_workspace_meds(workspace)
     data = {"localDateTime": current.isoformat(), "uiLanguage": workspace.get("lang", "en"),
         "voiceLanguage": (context or {}).get("voiceLang") or workspace.get("voiceLang") or workspace.get("lang", "en"),
         "context": context, "conversationState": state,
         "profile": {key: _string((workspace.get("profile") or {}).get(key), 1000) for key in PROFILE_FIELDS},
         "familyMembers": [{key: member.get(key, "") for key in ("id", "name", "relation", "age")}
                           for member in workspace.get("familyMembers", []) if isinstance(member, dict)],
+        **({"medicineSafetyCheck": safety_check} if (safety_check["verifiedCount"] or safety_check["unreviewedCount"]) else {}),
         "records": record_catalog[:60], "appointments": workspace.get("appointments", [])[:200],
         "reminders": workspace.get("reminders", [])[:300], "recentConversation": history[-12:],
         "latestMessage": message}
@@ -833,7 +882,8 @@ def call_planner(prompt, *, gemini_key="", gemini_keys=(), anthropic_key="", gem
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             headers = {"Content-Type": "application/json", "x-goog-api-key": api_key}
             gen_cfg = {"temperature": 0.3, "maxOutputTokens": 4096}
-            if "lite" not in model.lower():
+            m_low = model.lower()
+            if "2.5" in m_low or "3" in m_low or "flash-lite" in m_low or "lite" not in m_low:
                 gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
             payload = {"contents": [{"role": "user", "parts": [{"text": prompt}]}],
                 "tools": [{"functionDeclarations": [{"name": "plan_assistant_turn", "description": "Interpret a complete MR.DOC request into a validated app-wide plan.", "parameters": _gemini_schema(PLAN_SCHEMA)}]}],

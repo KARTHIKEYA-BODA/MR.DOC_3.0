@@ -625,6 +625,42 @@ class AssistantHttpIntegrationTests(unittest.TestCase):
                 client.save_workspace("u1", {}, access_token="tok", expected_updated_at="2026-12-02T10:00:00+00:00")
             self.assertEqual(ctx.exception.status_code, 409)
 
+    def test_assistant_stream_endpoint_emits_sse_chunks_for_clinical_questions(self):
+        def fake_stream(prompt, on_chunk, **kwargs):
+            on_chunk("Rest and ")
+            on_chunk("stay hydrated.")
+            return "Rest and stay hydrated."
+
+        raw_body = json.dumps({"guest": True, "conversationId": "c1", "message": "I have a mild headache", "workspace": {"lang": "en"}}).encode("utf-8")
+        head = (
+            f"POST /api/assistant/stream HTTP/1.1\r\n"
+            f"Host: 127.0.0.1:8000\r\n"
+            f"Origin: {self.base}\r\n"
+            f"Content-Type: application/json\r\n"
+            f"Content-Length: {len(raw_body)}\r\n\r\n"
+        ).encode("utf-8")
+        sock = _FakeSocket(head + raw_body)
+        handler = _TestableHandler.__new__(_TestableHandler)
+        handler.rfile = sock.makefile("rb")
+        handler.wfile = sock.makefile("wb")
+        handler.connection = sock
+        handler.client_address = ("127.0.0.1", 54321)
+        handler.server = None
+        handler.close_connection = True
+        handler.directory = str(server.PUBLIC_ROOT)
+        handler.raw_requestline = handler.rfile.readline()
+        handler.parse_request()
+        with patch.object(server, "stream_gemini_sse", side_effect=fake_stream):
+            handler.do_POST()
+        raw_resp = sock._wfile.getvalue().decode("utf-8", errors="replace")
+        header_text, _, sse_text = raw_resp.partition("\r\n\r\n")
+        self.assertIn("200 OK", header_text)
+        self.assertIn("text/event-stream", header_text)
+        self.assertIn("event: chunk", sse_text)
+        self.assertIn("Rest and ", sse_text)
+        self.assertIn("event: done", sse_text)
+        self.assertIn("Rest and stay hydrated.", sse_text)
+
 
 if __name__ == "__main__":
     unittest.main()

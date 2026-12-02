@@ -28,7 +28,7 @@
         }
       })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=20261202b" />
+    <link rel="stylesheet" href="styles.css?v=20261202c" />
     <link rel="stylesheet" href="motion-tokens.css?v=20261128h" />
     <link rel="stylesheet" href="guide-overlay.css?v=20261130d" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -169,7 +169,12 @@
         </button>
       </div>
 
-      <button class="nav-item drawer-new-chat on" data-page="chat" data-guide-id="nav-chat" data-label="New chat" title="New chat" aria-label="New chat">
+      <button class="nav-item drawer-home-btn on" data-page="chat" data-home-nav="1" data-guide-id="nav-home" data-label="Home" title="Home" aria-label="Home">
+        <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H14v-6h-4v6H4.5A1.5 1.5 0 0 1 3 20Z"/></svg>
+        <span class="nav-label">Home</span>
+      </button>
+
+      <button class="nav-item drawer-new-chat" data-page="chat" data-guide-id="nav-chat" data-label="New chat" title="New chat" aria-label="New chat">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H6l-3 2v-8.5a8.5 8.5 0 0 1 8.5-8.5H13"/><path d="M17.5 3.5v6"/><path d="M14.5 6.5h6"/></svg>
         <span class="nav-label" data-i18n="newChat">New chat</span>
         <span class="drawer-new-chat-plus" aria-hidden="true">+</span>
@@ -311,6 +316,7 @@
           <!-- 2x2 suggestion chips appear beneath the empty-state heading and above the input. -->
           <div class="chips-top" id="chips"></div>
           <p id="chat-status" class="chat-status sr-only" role="status"></p>
+          <div id="local-instant-preview" class="local-instant-preview" hidden></div>
 
           <!-- Chat Input Bar -->
           <div class="bar">
@@ -489,6 +495,7 @@
           <h2 id="upload-confirm-title">Ready to upload this report?</h2>
           <button id="upload-confirm-close" type="button" class="btn-icon-close" aria-label="Cancel upload">×</button>
         </div>
+        <p id="upload-confirm-target" class="upload-confirm-target" hidden></p>
         <div class="upload-confirm-preview" id="upload-confirm-preview">
           <img id="upload-confirm-img" alt="Selected medical report preview" hidden>
           <div id="upload-confirm-doc" class="upload-doc-badge" hidden>
@@ -590,6 +597,12 @@
           <label><input type="checkbox" value="1"> Mon</label><label><input type="checkbox" value="2"> Tue</label><label><input type="checkbox" value="3"> Wed</label><label><input type="checkbox" value="4"> Thu</label><label><input type="checkbox" value="5"> Fri</label><label><input type="checkbox" value="6"> Sat</label><label><input type="checkbox" value="0"> Sun</label>
         </fieldset>
         <label>Reminder time</label>
+        <div class="reminder-presets" role="group" aria-label="Quick reminder times">
+          <button type="button" class="reminder-preset-btn" data-reminder-preset="08:00">Morning · 8:00 AM</button>
+          <button type="button" class="reminder-preset-btn" data-reminder-preset="14:00">Afternoon · 2:00 PM</button>
+          <button type="button" class="reminder-preset-btn" data-reminder-preset="19:00">Evening · 7:00 PM</button>
+          <button type="button" class="reminder-preset-btn" data-reminder-preset="22:00">Bedtime · 10:00 PM</button>
+        </div>
         <div class="reminder-time-selects" aria-label="Reminder time">
           <select id="medicine-reminder-hour" required aria-label="Hour"><option value="">Hour</option></select>
           <select id="medicine-reminder-minute" required aria-label="Minute"><option value="">Minute</option></select>
@@ -732,6 +745,16 @@
               <a class="btn-sm btn-sec" href="/entry/index.html">Replay intro</a>
             </div>
           </section>
+          <section class="settings-card settings-danger-card" aria-labelledby="settings-privacy-heading">
+            <h3 id="settings-privacy-heading">Data &amp; privacy</h3>
+            <div class="settings-row settings-row-danger">
+              <div>
+                <span class="settings-label">Clear saved data</span>
+                <small class="settings-sub">Permanently deletes your medical records, chat history, reminders, health progress, and profile details saved in this browser. This action cannot be undone.</small>
+              </div>
+              <button type="button" id="delete-all-records" class="btn-sm btn-danger">Clear all data</button>
+            </div>
+          </section>
         </div>
       </section>
     </div>
@@ -749,8 +772,10 @@
     <script src="guide-engine.js?v=20261202b"></script>
     <script src="voice-tasks.js?v=20261128d"></script>
     <script src="voice-actions.js?v=20261202b"></script>
+    <script src="health-knowledge-pack.js?v=20261202c"></script>
+    <script src="local-intent-resolver.js?v=20261202c"></script>
     <script src="/entry/prescription-demo.js?v=20261130d"></script>
-    <script src="app.js?v=20261202b"></script>
+    <script src="app.js?v=20261202c"></script>
     <script>
       // Keep the illustrated stage as the default. Add ?preview3d=1 when
       // explicitly reviewing the GLB character through a local server.

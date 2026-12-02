@@ -67,7 +67,7 @@
         const timer = setTimeout(() => finish(findTarget(targetId)), timeoutMs);
       });
 
-    function cleanupRun() {
+    function cleanupRun(completed = false) {
       if (!activeRun) return;
       const run = activeRun;
       activeRun = null;
@@ -84,6 +84,9 @@
       overlay.hide();
       deps.stopSpeech();
       deps.setExp("happy");
+      if (completed && typeof run.onDone === "function") {
+        run.onDone();
+      }
     }
 
     function cancel() {
@@ -157,7 +160,7 @@
     async function runStep(run, index) {
       if (run.cancelled) return;
       if (index >= run.steps.length) {
-        cleanupRun();
+        cleanupRun(true);
         return;
       }
 
@@ -170,6 +173,23 @@
         cleanupRun();
         deps.notifyMissing(fallbackMsg);
         return;
+      }
+
+      const activeEnteringView = target.closest?.(".page-view.page-view-entering");
+      if (activeEnteringView && !window.matchMedia?.("(prefers-reduced-motion: reduce)")?.matches) {
+        await new Promise((resolve) => {
+          let settled = false;
+          const finish = () => {
+            if (settled) return;
+            settled = true;
+            activeEnteringView.removeEventListener("animationend", finish);
+            clearTimeout(timer);
+            resolve();
+          };
+          activeEnteringView.addEventListener("animationend", finish, { once: true });
+          const timer = setTimeout(finish, 290);
+        });
+        if (run.cancelled) return;
       }
 
       run.targetEl = target;
@@ -190,7 +210,11 @@
       if (step.focusTarget) target.focus({ preventScroll: true });
 
       const speech = index === 0 && run.speechPrefix ? `${run.speechPrefix} ${stepText}` : stepText;
-      speakStep(run, speech);
+      const isMicStep = step.targetId === "mda-voice-btn";
+      if (isMicStep) window.MrDocAssistant?.setVoiceState?.({ speaking: false, forceMic: true });
+      const speechPromise = speakStep(run, speech).finally(() => {
+        if (isMicStep) window.MrDocAssistant?.setVoiceState?.({ forceMic: false });
+      });
       overlay.setPausable?.(shouldAutoClick);
 
       let advanced = false;
@@ -209,7 +233,7 @@
           // Wait one tick so the real click event fires cleanly on the target before closing overlay
           setTimeout(() => {
             if (!run.cancelled) {
-              cleanupRun();
+              cleanupRun(!step.afterOpenSay);
               if (step.afterOpenSay) {
                 setTimeout(async () => {
                   window.MrDocAssistant?.startGuideVisual?.({
@@ -222,11 +246,13 @@
                     await deps.speak(step.afterOpenSay);
                   } finally {
                     window.MrDocAssistant?.setGuideSpeaking?.(false);
+                    window.MrDocAssistant?.setVoiceState?.({ speaking: false, forceMic: false });
                   }
                   if (step.micHandoff && !activeRun) {
                     const micTarget = findTarget("mda-voice-btn");
                     const handoffLine = step.micHandoffSay || "Tell me what you want to change using your voice — tap the mic here whenever you're ready.";
                     if (micTarget) {
+                      window.MrDocAssistant?.setVoiceState?.({ speaking: false, forceMic: true });
                       overlay.showStep({
                         target: micTarget,
                         say: handoffLine,
@@ -238,17 +264,24 @@
                       const stopHandoff = () => {
                         clearTimeout(handoffTimer);
                         micTarget.removeEventListener("click", stopHandoff, true);
+                        window.MrDocAssistant?.setVoiceState?.({ forceMic: false });
                         overlay.hide();
                         window.MrDocAssistant?.stopGuideVisual?.();
                       };
                       const handoffTimer = setTimeout(stopHandoff, 12000);
                       micTarget.addEventListener("click", stopHandoff, true);
                       window.MrDocAssistant?.setGuideSpeaking?.(true);
-                      try { await deps.speak(handoffLine); } finally { window.MrDocAssistant?.setGuideSpeaking?.(false); }
+                      try { await deps.speak(handoffLine); } finally {
+                        window.MrDocAssistant?.setGuideSpeaking?.(false);
+                        window.MrDocAssistant?.setVoiceState?.({ speaking: false, forceMic: false });
+                      }
                       return;
                     }
                   }
                   setTimeout(() => window.MrDocAssistant?.stopGuideVisual?.(), 1400);
+                  if (!step.micHandoff && run.onDone) {
+                    try { run.onDone(); } catch (_) {}
+                  }
                 }, 220);
               }
             }
@@ -309,6 +342,8 @@
         };
         run.paused = false;
         overlay.setPaused?.(false);
+        await speechPromise;
+        if (run.cancelled || advanced || run.paused) return;
         resume();
       }
     }
@@ -336,6 +371,7 @@
         const run = {
           guideId,
           speechPrefix: options.speechPrefix,
+          onDone: typeof options.onDone === "function" ? options.onDone : null,
           steps: buildSteps(rawSteps, options),
           cancelled: false,
           autoTimer: 0,
@@ -349,7 +385,7 @@
         // Listen for it throughout the guide so a quick Save cannot leave guidance stuck.
         run.endEvent = rawSteps[rawSteps.length - 1].completeEvent;
         if (run.endEvent) {
-          run.endHandler = () => { if (activeRun === run) cleanupRun(); };
+          run.endHandler = () => { if (activeRun === run) cleanupRun(true); };
           document.addEventListener(run.endEvent, run.endHandler, { once: true });
         }
         runStep(run, 0);

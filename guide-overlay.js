@@ -365,6 +365,7 @@
 
       positionTapPill(box);
       positionBubble(box);
+      root.classList.toggle("guide-controls-top", box.bottom > window.innerHeight - 96);
       if (animateReveal) {
         animatePathReveal(`${currentTarget.dataset.guideId || ""}:${Math.round(box.left)}:${Math.round(box.top)}`);
       } else {

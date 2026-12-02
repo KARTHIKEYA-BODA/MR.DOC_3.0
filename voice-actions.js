@@ -1,7 +1,7 @@
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.MrDocVoiceActions=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const profileFields={name:'full name',age:'age',gender:'sex on reports',blood:'blood group',allergies:'allergies',conditions:'conditions',meds:'routine medicines',notes:'health notes'};
-const pageNames={home:'chat',chat:'chat',reports:'records',records:'records','medical records':'records',appointments:'appointments',timeline:'timeline','health timeline':'timeline','body check':'body','full body check':'body','health details':'details',profile:'me','my profile':'me','my health':'me',family:'family','my family':'family','family records':'family-records','family health records':'family-records',guidance:'guide','health guidance':'guide',settings:'settings'};
+const pageNames={home:'chat',chat:'chat',reports:'records',records:'records','medical records':'records',appointments:'appointments',timeline:'timeline','health timeline':'timeline','health details':'details',profile:'me','my profile':'me','my health':'me',family:'family','my family':'family','family records':'family-records','family health records':'family-records',guidance:'guide','health guidance':'guide',settings:'settings'};
 const num={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
 const clean=s=>String(s||'').trim().replace(/[.!?]+$/,'');
 const isSkip=s=>/^(skip|unknown|not sure|i don't know)$/i.test(clean(s));
@@ -43,7 +43,6 @@ function create(options={}){
   {re:/(?:రికార్డులు|రిపోర్టులు|వైద్య\s*రికార్డులు|మెడికల్\s*రికార్డ్స్|రిపోర్ట్|rekardulu|reportlu)/i,out:'open medical records'},
   {re:/(?:అపాయింట్[\u200C\u200D]?మెంట్|డాక్టర్\s*కలవడం|సందర్శనలు|apayintment)/i,out:'open appointments'},
   {re:/(?:టైమ్[\u200C\u200D]?లైన్|ఆరోగ్య\s*చరిత్ర)/i,out:'open timeline'},
-  {re:/(?:బాడీ\s*చెక్|శరీర\s*తనిఖీ|3డీ\s*శరీరం|శరీర\s*భాగాలు)/i,out:'open body check'},
   {re:/(?:ఆరోగ్య\s*వివరాలు|హెల్త్\s*డీటెయిల్స్)/i,out:'open health details'},
   {re:/(?:నా\s*కుటుంబం|కుటుంబం|ఫ్యామిలీ)/i,out:'open my family'},
   {re:/(?:నా\s*ప్రొఫైల్|ప్రొఫైల్|నా\s*ఆరోగ్యం|మై\s*హెల్త్)/i,out:'open my profile'},
@@ -83,7 +82,6 @@ function create(options={}){
    if(/\b(?:upload|add|import)\b/.test(s)&&/\b(?:reports?|records?|prescriptions?|documents?)\b/.test(s)&&!s.includes('family'))guideId='uploadRecord';
    else if(/\b(?:photo|camera)\b/.test(s)&&/\breport/.test(s))guideId='takeRecordPhoto';
    else if(/\b(?:qr|q r|qr code)\b/.test(s))guideId='openHealthQr';
-   else if(/\b(?:full body check|body check)\b/.test(s))guideId='openBodyCheck';
    else if(/\bfamily (?:health )?records\b/.test(s))guideId='openFamilyRecords';
    else if(/\b(?:my family|family setup)\b/.test(s))guideId='manageFamily';
    else if(/\b(?:profile|my health)\b/.test(s))guideId='editProfile';
@@ -99,7 +97,7 @@ function create(options={}){
  if(guideId){reset();return result('guide',{guideId},{handoff:true,reply:'I will show you the way. Follow the highlighted control.'});}
  const nav=s.replace(/^(?:please )?(?:open|go to|show(?: me)?|take me to|find)\s+(?:the\s+)?/,'');
  const navKey=pageNames[nav]?nav:nav.replace(/^my /,'');
- if(nav!==s&&pageNames[navKey]){const guides={chat:'newChat',records:'openRecords',appointments:'openAppointments',timeline:'openTimeline',body:'openBodyCheck',details:'openHealthDetails',me:'editProfile',family:'manageFamily','family-records':'openFamilyRecords',guide:'openGuidance',settings:'openSettings'};reset();return result('guide',{guideId:guides[pageNames[navKey]]},{handoff:true,reply:'I will show you the way. Follow the highlighted control.'});}
+ if(nav!==s&&pageNames[navKey]){const guides={chat:'newChat',records:'openRecords',appointments:'openAppointments',timeline:'openTimeline',details:'openHealthDetails',me:'editProfile',family:'manageFamily','family-records':'openFamilyRecords',guide:'openGuidance',settings:'openSettings'};reset();return result('guide',{guideId:guides[pageNames[navKey]]},{handoff:true,reply:'I will show you the way. Follow the highlighted control.'});}
  if(/^(?:voice help|help me use (?:this|the app)|what can i (?:say|do))$/.test(s))return result('message',{}, {reply:'You can open any section, edit your profile, add a family member, upload or read a report, set a medicine or care reminder, prepare an appointment, fill ABHA card details, change language, or change text size. Tell me which task you want.'});
  if(flow){
    if(flow.kind==='select'){
@@ -160,8 +158,6 @@ function create(options={}){
  }
  if(/\b(?:enable|turn on) notifications?\b/.test(s))return result('notifications',{}, {handoff:true});
  if(/\b(?:connect|set up) (?:a |my )?watch\b/.test(s))return result('watch',{}, {handoff:true});
- if(/^(?:show|open|switch to) (?:the )?(?:bones|skeleton|3d body)$/.test(s))return result('anatomy',{view:/bones|skeleton/.test(s)?'bones':'body'},{reply:'Changing the anatomy view.'});
- if(/^(?:reset|centre|center) (?:the )?(?:body|anatomy)(?: view)?$/.test(s))return result('resetAnatomy',{}, {reply:'Resetting the anatomy view.'});
  if(/\b(?:review|correct|verify)\b/.test(s)&&/\b(?:report|record|prescription)\b/.test(s))return selectFlow('reviewReport',ctx.records||[],'reviewReport','Which report should we review?');
  if(/\b(?:edit|update|fill|change|set)\b/.test(s)&&/\b(?:profile|my name|my age|my blood|my allergies|my conditions|my medicines|my notes)\b/.test(s)){
    flow={kind:'profile',values:{}};

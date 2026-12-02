@@ -2084,6 +2084,7 @@ class Handler(SimpleHTTPRequestHandler):
         public_file = path in (
             f"/{APP_PAGE}",
             "/styles.css",
+            "/motion-tokens.css",
             "/guide-overlay.css",
             "/app.js",
             "/account-session.js",

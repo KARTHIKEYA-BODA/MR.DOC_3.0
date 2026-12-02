@@ -72,7 +72,7 @@ test("sample view, read-along word underline, bottom-right companion, consent ch
   assert.match(app, /activeSamplePrescription:/);
   assert.match(app, /confirmUploadFile/);
   assert.doesNotMatch(app, /<span>Mr\.Doc is thinking…<\/span>/);
-  assert.match(app, /<span>Mr\.Doc is thinking<\/span>/);
+  assert.match(app, /<span class="thinking-phase-label">\$\{esc\(phases\[0\]\)\}<\/span>/);
   assert.match(app, /const isTouring = document\.body\.classList\.contains\("touring"\);/);
 
   const stepsMatch = app.match(/const STEPS = \[([\s\S]*?)\n\s*\];/);

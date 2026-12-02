@@ -40,16 +40,14 @@
 <script src="/entry/navigation-motion.js?v=20261129f"></script>
 </head>
   <body>
-    <script>if(window.matchMedia&&window.matchMedia("(min-width: 300px)").matches){document.body.classList.add("sidebar-persistent");}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("mrdoc-shell-intro");}</script>
+    <script>if(window.matchMedia&&window.matchMedia("(min-width: 768px)").matches){document.body.classList.add("sidebar-persistent");}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("mrdoc-shell-intro");}</script>
 
 <!-- Top Navigation Header -->
     <header class="top-bar">
       <div class="top-left">
         <button type="button" class="top-brand-anchor" id="top-brand-anchor" title="Mr.Doc Home" aria-label="Mr.Doc Home">
-          <span class="app-brand-mark"><img src="assets/mrdoc-medical-plus.svg" width="38" height="38" alt="Mr.Doc"></span>
           <div class="top-brand-copy">
             <span class="brand-title">Mr.Doc</span>
-            <small class="brand-sub">HEALTH COPILOT</small>
           </div>
         </button>
         <!-- Sidebar Expand / Collapse Toggle -->
@@ -57,6 +55,7 @@
           class="burger-btn"
           id="burger-btn"
           data-guide-id="nav-burger"
+          data-tooltip="Toggle sidebar"
           type="button"
           title="Toggle sidebar"
           aria-label="Expand sidebar"
@@ -70,7 +69,7 @@
           </svg>
         </button>
         <!-- Rounded New Chat Button on Mobile -->
-        <button class="round-chat-btn" id="new" title="New Chat" type="button">
+        <button class="round-chat-btn" id="new" data-tooltip="New chat" title="New Chat" type="button">
           <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>
             <line x1="12" y1="8" x2="12" y2="14"/>
@@ -133,7 +132,7 @@
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20.5a7 7 0 0 1 14 0"/></svg>
             <span class="user-meta-single" data-i18n="myHealth">My Health</span><span aria-hidden="true">▾</span>
           </button>
-          <button class="reminder-bell-btn" id="reminders-button" data-guide-id="nav-reminders" type="button" data-open-reminders title="Medicine and appointment reminders" aria-label="Open reminders">
+          <button class="reminder-bell-btn" id="reminders-button" data-guide-id="nav-reminders" type="button" data-open-reminders data-tooltip="Reminders" title="Medicine and appointment reminders" aria-label="Open reminders">
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           </button>
           <div class="profile-mini-menu" id="profile-mini-menu" role="menu" hidden>
@@ -158,10 +157,8 @@
     >
       <div class="drawer-header">
         <button class="brand drawer-brand-anchor" type="button" id="drawer-brand-anchor" data-label="Mr.Doc Home" title="Mr.Doc Home" aria-label="Mr.Doc Home">
-          <span class="drawer-brand-mark"><img src="assets/mrdoc-medical-plus.svg" width="38" height="38" alt="Mr.Doc"></span>
           <div class="drawer-brand-copy">
             <span class="drawer-brand-name">Mr.Doc</span>
-            <small class="drawer-brand-sub">HEALTH COPILOT</small>
           </div>
         </button>
         <button class="drawer-rail-toggle" id="drawer-rail-toggle" data-guide-id="nav-expand-sidebar" type="button" title="Expand sidebar" aria-label="Expand sidebar" aria-expanded="false" data-label="Expand sidebar">
@@ -203,16 +200,11 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.8-6H21"/></svg>
           <span class="nav-label" data-i18n="timeline">Health timeline</span>
         </button>
-        <button class="nav-item body-check-nav" data-nav-order="2" data-page="body" data-guide-id="nav-body" data-label="Full Body Check" title="Full Body Check" aria-label="Full Body Check">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 7V5a2 2 0 0 1 2-2h2M16 3h2a2 2 0 0 1 2 2v2M20 17v2a2 2 0 0 1-2 2h-2M8 21H6a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="7.5" r="2"/><path d="M12 11v4.5M8.5 12.5 12 11l3.5 1.5M12 15.5l-2.2 3.5M12 15.5l2.2 3.5"/></svg>
-          <span class="nav-label" data-i18n="bodyCheck">Full Body Check</span>
-          <small data-i18n="bodyCheckHint">See marked health areas</small>
-        </button>
-        <button class="nav-item" data-nav-order="3" data-page="details" data-guide-id="nav-details" data-label="Health details" title="Health details" aria-label="Health details">
+        <button class="nav-item" data-nav-order="2" data-page="details" data-guide-id="nav-details" data-label="Health details" title="Health details" aria-label="Health details">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 8.5c0 5-7.5 10.5-7.5 10.5S4.5 13.5 4.5 8.5A4.2 4.2 0 0 1 12 6a4.2 4.2 0 0 1 7.5 2.5Z"/><path d="M8.5 11.5h2l1.2-2.5 1.6 4.2 1.2-1.7h1.5"/></svg>
           <span class="nav-label" data-i18n="details">Health details</span>
         </button>
-        <button class="nav-item" data-nav-order="4" data-page="family-records" data-guide-id="nav-family-records" data-label="Family health records" title="Family health records" aria-label="Family health records">
+        <button class="nav-item" data-nav-order="3" data-page="family-records" data-guide-id="nav-family-records" data-label="Family health records" title="Family health records" aria-label="Family health records">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="16.5" cy="9" r="2.2"/><path d="M16.5 14a4.5 4.5 0 0 1 4.5 5.5"/></svg>
           <span class="nav-label">Family health records</span>
         </button>
@@ -230,6 +222,34 @@
         <div class="drawer-more-menu" id="drawer-more-menu" role="region" aria-label="More health tools">
           <div class="drawer-more-head">More sections</div>
           <div class="drawer-more-items" id="drawer-more-items"></div>
+        </div>
+      </div>
+
+      <div class="mobile-drawer-extras" id="mobile-drawer-extras" aria-label="Quick tools and language">
+        <div class="mobile-drawer-subhead">QUICK TOOLS</div>
+        <div class="mobile-drawer-tools-grid">
+          <button type="button" class="mobile-tool-pill" data-mobile-action="guide">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4.2 12.6c.8.6 1.2 1.4 1.2 2.4h6c0-1 .4-1.8 1.2-2.4A7 7 0 0 0 12 2Z"/></svg>
+            <span>Guidance</span>
+          </button>
+          <button type="button" class="mobile-tool-pill" data-mobile-action="appointments">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
+            <span>Visits</span>
+          </button>
+          <button type="button" class="mobile-tool-pill" data-mobile-action="qr">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg>
+            <span>My QR</span>
+          </button>
+          <button type="button" class="mobile-tool-pill" data-mobile-action="tutorial">
+            <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+            <span data-i18n="tutorial">Tutorial</span>
+          </button>
+        </div>
+        <div class="mobile-drawer-lang-row" role="group" aria-label="Language">
+          <button type="button" class="mobile-lang-pill on" data-mobile-lang="en">ENG</button>
+          <button type="button" class="mobile-lang-pill" data-mobile-lang="hi">हिन्दी</button>
+          <button type="button" class="mobile-lang-pill" data-mobile-lang="te">తెలుగు</button>
+          <button type="button" class="mobile-lang-pill" data-mobile-lang="ta">தமிழ்</button>
         </div>
       </div>
 
@@ -332,6 +352,7 @@
               class="orb-mic"
               id="mic"
               data-guide-id="chat-mic"
+              data-tooltip="Speak a message"
               type="button"
               title="Speak a message"
               aria-label="Speak a message"
@@ -341,7 +362,7 @@
             </button>
 
             <!-- Unified Send / Stop Reply / Stop Voice Button -->
-            <button class="ib send" id="go" type="button" data-mode="send" title="Send" aria-label="Send message">
+            <button class="ib send" id="go" type="button" data-mode="send" data-tooltip="Send message" title="Send" aria-label="Send message">
               <span class="go-icon go-icon-send" aria-hidden="true">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
               </span>
@@ -384,9 +405,6 @@
       <div class="page-view" id="view-details">
         <div class="full-page-container" id="page-details-content"></div>
       </div>
-      <div class="page-view" id="view-body">
-        <div class="full-page-container" id="page-body-content"></div>
-      </div>
       <div class="page-view" id="view-appointments">
         <div class="full-page-container" id="page-appointments-content"></div>
       </div>
@@ -421,6 +439,34 @@
         </section>
       </div>
     </main>
+
+    <!-- Floating Pill Bottom Dock (Mobile) -->
+    <nav class="mobile-bottom-dock" id="mobile-bottom-dock" aria-label="Quick navigation">
+      <button type="button" class="mobile-dock-item on" data-dock-page="chat" aria-current="page" aria-label="Home">
+        <span class="mobile-dock-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H14v-6h-4v6H4.5A1.5 1.5 0 0 1 3 20Z"/></svg>
+        </span>
+        <span class="mobile-dock-label">Home</span>
+      </button>
+      <button type="button" class="mobile-dock-item" data-dock-page="records" aria-label="Health records">
+        <span class="mobile-dock-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2.5 2.5 0 0 0-2.5 2.5v13A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5V8.5Z"/><path d="M14 3v5.5h5.5"/><path d="M8.5 13h7"/><path d="M8.5 17h4.5"/></svg>
+        </span>
+        <span class="mobile-dock-label">Records</span>
+      </button>
+      <button type="button" class="mobile-dock-item" data-dock-page="timeline" aria-label="Timeline">
+        <span class="mobile-dock-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.8-6H21"/></svg>
+        </span>
+        <span class="mobile-dock-label">Timeline</span>
+      </button>
+      <button type="button" class="mobile-dock-item" data-dock-page="details" aria-label="Health details">
+        <span class="mobile-dock-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 8.5c0 5-7.5 10.5-7.5 10.5S4.5 13.5 4.5 8.5A4.2 4.2 0 0 1 12 6a4.2 4.2 0 0 1 7.5 2.5Z"/><path d="M8.5 11.5h2l1.2-2.5 1.6 4.2 1.2-1.7h1.5"/></svg>
+        </span>
+        <span class="mobile-dock-label">Details</span>
+      </button>
+    </nav>
 
           <!-- Upload Retry Banner -->
           <div role="status" id="upload-retry-banner" class="upload-retry-banner" hidden>
@@ -705,7 +751,6 @@
     <script src="voice-actions.js?v=20261129j"></script>
     <script src="/entry/prescription-demo.js?v=20261130d"></script>
     <script src="app.js?v=20261130d"></script>
-    <script src="body3d.js?v=body-label-motion-20261025"></script>
     <script>
       // Keep the illustrated stage as the default. Add ?preview3d=1 when
       // explicitly reviewing the GLB character through a local server.

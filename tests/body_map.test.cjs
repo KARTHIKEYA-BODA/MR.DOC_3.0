@@ -6,7 +6,7 @@ const vm = require('node:vm');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 const start = source.indexOf('function hasDocumentedBodySite(record) {');
-const end = source.indexOf('function renderBodyMapPage()', start);
+const end = source.indexOf('function setupReminderTimeChoices(', start);
 assert.ok(start >= 0 && end > start, 'Body map helpers are present');
 
 const context = vm.createContext({

@@ -13,7 +13,8 @@ test("HTML places unified brand lockup in top-left, keeps all sections in #drawe
   const burgerIds = html.match(/id="burger-btn"/g) || [];
   assert.equal(burgerIds.length, 1);
   assert.match(html, /id="top-brand-anchor"/);
-  assert.match(html, /class="top-brand-copy"[\s\S]*class="brand-title">Mr\.Doc<[\s\S]*class="brand-sub">HEALTH COPILOT</);
+  assert.match(html, /class="top-brand-copy"[\s\S]*class="brand-title">Mr\.Doc</);
+  assert.doesNotMatch(html, /class="brand-sub">|mrdoc-medical-plus\.svg/);
   assert.match(html, /id="drawer-brand-anchor"/);
   assert.match(html, /class="drawer-more-sec" id="drawer-more-sec" hidden/);
   assert.match(html, /id="drawer-more-toggle"[^>]*data-guide-id="nav-more"/);
@@ -21,7 +22,7 @@ test("HTML places unified brand lockup in top-left, keeps all sections in #drawe
 
   const navMatch = html.match(/<div class="drawer-nav" id="drawer-nav">([\s\S]*?)<\/div>/);
   assert.ok(navMatch, "Expected #drawer-nav container");
-  for (const page of ["records", "timeline", "body", "details", "family-records"]) {
+  for (const page of ["records", "timeline", "details", "family-records"]) {
     assert.match(navMatch[1], new RegExp(`data-page="${page}"`));
   }
   assert.match(html, /id="settings-overlay"[\s\S]*href="\/entry\/index\.html"/);
@@ -75,7 +76,7 @@ test("Guide engine prepends More (...) tap ONLY when target has overflowed into 
   const doc = new EventTarget();
   doc.body = {};
   doc.querySelector = (sel) => {
-    if (sel.includes('data-guide-id="nav-body"')) return bodyBtn;
+    if (sel.includes('data-guide-id="nav-details"')) return bodyBtn;
     if (sel.includes('data-guide-id="nav-more"')) return moreToggle;
     return null;
   };
@@ -90,7 +91,7 @@ test("Guide engine prepends More (...) tap ONLY when target has overflowed into 
         AUTO_CLICK_MS: 6000,
         TARGET_WAIT_MS: 3200,
         FINAL_IDLE_MS: 20000,
-        GUIDES: { openBodyCheck: [{ targetId: "nav-body", route: "body", say: "Tap Full Body Check.", final: true }] },
+        GUIDES: { openHealthDetails: [{ targetId: "nav-details", route: "details", say: "Tap Health details.", final: true }] },
       },
       MrDocGuideOverlay: {
         createGuideOverlay: () => ({
@@ -124,14 +125,14 @@ test("Guide engine prepends More (...) tap ONLY when target has overflowed into 
     isDrawerOpenForSidebarTarget: () => true,
   });
 
-  guide.startGuide("openBodyCheck");
+  guide.startGuide("openHealthDetails");
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(shownTarget, moreToggle);
   guide.cancel();
 
   overflowed = false;
   shownTarget = null;
-  guide.startGuide("openBodyCheck");
+  guide.startGuide("openHealthDetails");
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(shownTarget, bodyBtn);
   guide.cancel();

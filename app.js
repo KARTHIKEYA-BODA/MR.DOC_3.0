@@ -218,7 +218,10 @@
           $("#drawer-chats-toggle").setAttribute("aria-label", chatsLabel);
         }
         const input = $("#inp");
-        if (input) input.placeholder = ({ en: "Ask Mr.Doc about symptoms or medical records…", hi: "लक्षणों या मेडिकल रिकॉर्ड के बारे में पूछें…", te: "లక్షణాలు లేదా వైద్య రికార్డుల గురించి అడగండి…", ta: "அறிகுறிகள் அல்லது மருத்துவ பதிவுகள் பற்றி கேளுங்கள்…" })[S.lang];
+        const isMobileViewport = window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
+        if (input) input.placeholder = isMobileViewport
+          ? ({ en: "Ask Mr.Doc…", hi: "Mr.Doc से पूछें…", te: "Mr.Doc ను అడగండి…", ta: "Mr.Doc-இடம் கேளுங்கள்…" })[S.lang] || "Ask Mr.Doc…"
+          : ({ en: "Ask Mr.Doc about symptoms or medical records…", hi: "लक्षणों या मेडिकल रिकॉर्ड के बारे में पूछें…", te: "లక్షణాలు లేదా వైద్య రికార్డుల గురించి అడగండి…", ta: "அறிகுறிகள் அல்லது மருத்துவ பதிவுகள் பற்றி கேளுங்கள்…" })[S.lang];
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         let node;
         while ((node = walker.nextNode())) {
@@ -1448,14 +1451,120 @@
         if (stack.children.length) container.append(stack);
       }
 
+      function appendChatMarker(text, variant = "separator", options = {}) {
+        const msgsEl = $("#msgs");
+        if (!msgsEl) return null;
+        const marker = document.createElement("div");
+        marker.className = `chat-marker chat-marker--${variant}`;
+        if (variant === "status") {
+          marker.setAttribute("role", "status");
+          marker.setAttribute("aria-live", "polite");
+          marker.innerHTML = `<span class="chat-marker-spinner" aria-hidden="true"></span><span>${esc(text)}</span>`;
+        } else {
+          marker.textContent = text;
+        }
+        if (options.id) marker.id = options.id;
+        msgsEl.appendChild(marker);
+        return marker;
+      }
+
+      const COPY_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/></svg>';
+      const CHECK_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+      const LISTEN_ICON_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>';
+
+      function attachAssistantExtras(element, text, options = {}) {
+        if (!element || element.dataset.extrasAttached === "1") return;
+        const cleanText = String(text || "").trim();
+        if (!cleanText) return;
+        element.dataset.extrasAttached = "1";
+
+        const isErrorOrShortGreeting =
+          /unreadable response|unavailable|could not connect|please try again/i.test(cleanText) ||
+          (cleanText.length < 140 && !/(medicine|dose|tablet|prescription|lab|report|sugar|cholesterol|bp|record|symptom|care)/i.test(cleanText));
+
+        const steps = [];
+        if (!isErrorOrShortGreeting) {
+          if (S.records && personalRecords().length) {
+            steps.push(`Checked ${personalRecords().length} saved personal record${personalRecords().length > 1 ? "s" : ""}`);
+          }
+          if (Array.isArray(options.uiCards) && options.uiCards.length) {
+            steps.push(`Prepared ${options.uiCards.length} action card${options.uiCards.length > 1 ? "s" : ""}`);
+          }
+          if (/(medicine|dose|tablet|prescription|lab|reference range|mg\/dl|mmol\/l|when to get care)/i.test(cleanText)) {
+            steps.push("Verified safety boundaries and plain-language summary");
+          }
+        }
+        if (steps.length) {
+          const trace = document.createElement("details");
+          trace.className = "chat-trace";
+          const label = S.records && personalRecords().length ? "Checked health context" : "Context & safety checks";
+          trace.innerHTML = `<summary><span>${esc(label)}</span><svg class="chat-trace-chevron" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary><ul class="chat-trace-list">${steps.map((s) => `<li class="chat-trace-step"><span class="chat-trace-dot" aria-hidden="true"></span><span>${esc(s)}</span></li>`).join("")}</ul>`;
+          element.prepend(trace);
+        }
+
+        element.classList.add("has-actions");
+        const actions = document.createElement("div");
+        actions.className = "m-actions";
+
+        const listenBtn = document.createElement("button");
+        listenBtn.type = "button";
+        listenBtn.className = "m-action-btn m-action-listen";
+        listenBtn.innerHTML = LISTEN_ICON_SVG;
+        listenBtn.setAttribute("aria-label", "Listen to reply");
+        listenBtn.setAttribute("data-tooltip", "Listen");
+        listenBtn.onclick = () => {
+          if (element.classList.contains("is-speaking")) {
+            stopSpeech();
+            return;
+          }
+          speakText(cleanText, "", true, { bubbleEl: element });
+        };
+
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "m-action-btn m-action-copy";
+        copyBtn.innerHTML = COPY_ICON_SVG;
+        copyBtn.setAttribute("aria-label", "Copy reply");
+        copyBtn.setAttribute("data-tooltip", "Copy");
+        copyBtn.onclick = async () => {
+          try {
+            await navigator.clipboard?.writeText(cleanText);
+            copyBtn.innerHTML = CHECK_ICON_SVG;
+            copyBtn.classList.add("is-active");
+            copyBtn.setAttribute("data-tooltip", "Copied");
+            setTimeout(() => {
+              copyBtn.innerHTML = COPY_ICON_SVG;
+              copyBtn.classList.remove("is-active");
+              copyBtn.setAttribute("data-tooltip", "Copy");
+            }, 1500);
+          } catch (_) {
+            notify("Copy is unavailable in this browser.");
+          }
+        };
+        actions.append(copyBtn, listenBtn);
+        element.append(actions);
+      }
+
+      function renderEmptyStateHtml({ title, description, iconSvg = "", actionId = "", actionLabel = "" }) {
+        const icon = iconSvg || `<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M14 3H7a2.5 2.5 0 0 0-2.5 2.5v13A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5V8.5Z"/><path d="M14 3v5.5h5.5"/></svg>`;
+        return `<div class="ui-empty"><div class="ui-empty-media">${icon}</div><h3 class="ui-empty-title">${esc(title)}</h3><p class="ui-empty-desc">${esc(description)}</p>${actionId && actionLabel ? `<div class="ui-empty-actions"><button type="button" class="btn-sm btn-pri" id="${esc(actionId)}">${esc(actionLabel)}</button></div>` : ""}</div>`;
+      }
+
       function bubble(role, text, recordId, options = {}) {
+        const msgsEl = $("#msgs");
+        const prevMsg = msgsEl?.lastElementChild;
         const element = document.createElement("div");
-        element.className = "m " + (role === "user" ? "u" : "a");
+        const roleClass = role === "user" ? "u" : "a";
+        element.className = "m " + roleClass;
+        if (prevMsg && prevMsg.classList?.contains("m") && prevMsg.classList.contains(roleClass)) {
+          element.classList.add("m-group-cont");
+        }
         if (role === "assistant") {
           renderAssistantReply(element, text);
           if (Array.isArray(options.uiCards) && options.uiCards.length) {
             renderUiCards(element, options.uiCards);
           }
+          attachAssistantExtras(element, text, options);
         } else {
           element.textContent = text;
         }
@@ -1470,32 +1579,56 @@
           element.classList.add("motion-reveal");
           element.style.setProperty("--motion-index", Math.min(document.querySelectorAll("#msgs .m").length, 8));
         }
-        $("#msgs").appendChild(element);
+        msgsEl.appendChild(element);
         if (options.live) scrollMsgsToBottom(true);
-        else $("#msgs").scrollTop = $("#msgs").scrollHeight;
+        else msgsEl.scrollTop = msgsEl.scrollHeight;
         return element;
       }
 
       function removeEmptyAndChipsForLiveChat() {
         $("#msgs")?.querySelector(".chat-empty-state")?.remove();
+        if ($("#msgs") && !$("#msgs").querySelector(".chat-marker--separator")) {
+          appendChatMarker("Conversation", "separator");
+        }
         const ch = $("#chips");
         if (ch && ch.children.length) ch.innerHTML = "";
+        document.body.classList.add("chat-has-messages");
+      }
+
+      let thinkingPhaseTimer = 0;
+      function stopThinkingPhaseTimer() {
+        if (thinkingPhaseTimer) {
+          clearInterval(thinkingPhaseTimer);
+          thinkingPhaseTimer = 0;
+        }
       }
 
       function showThinkingBubble() {
         const msgsEl = $("#msgs");
         if (!msgsEl) return null;
         removeThinkingBubble();
+        const phases = personalRecords().length
+          ? ["Checking your health context…", "Reviewing saved records…", "Preparing clear guidance…"]
+          : ["Checking context…", "Preparing clear guidance…"];
         const el = document.createElement("div");
         el.id = "mrdoc-thinking-bubble";
         el.className = "m a is-thinking msg-enter";
-        el.innerHTML = '<div class="thinking-pill"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span>Mr.Doc is thinking</span></div>';
+        el.innerHTML = `<div class="thinking-pill"><span class="thinking-dots" aria-hidden="true"><i></i><i></i><i></i></span><span class="thinking-phase-label">${esc(phases[0])}</span></div>`;
+        let phaseIndex = 0;
+        thinkingPhaseTimer = setInterval(() => {
+          const label = el.querySelector(".thinking-phase-label");
+          if (!label || !el.isConnected) { stopThinkingPhaseTimer(); return; }
+          phaseIndex = Math.min(phaseIndex + 1, phases.length - 1);
+          label.textContent = phases[phaseIndex];
+          if (phaseIndex >= phases.length - 1) stopThinkingPhaseTimer();
+        }, 900);
         msgsEl.appendChild(el);
         scrollMsgsToBottom(true);
         return el;
       }
 
       function removeThinkingBubble() {
+        stopThinkingPhaseTimer();
         $("#mrdoc-thinking-bubble")?.remove();
       }
 
@@ -1508,6 +1641,7 @@
       }
 
       function streamAssistantReplyToBubble(bubbleEl, text, uiCards = []) {
+        stopThinkingPhaseTimer();
         finishActiveTextStream();
         if (!bubbleEl) return null;
         bubbleEl.removeAttribute("id");
@@ -1520,6 +1654,7 @@
           bubbleEl.innerHTML = "";
           renderAssistantReply(bubbleEl, raw);
           if (Array.isArray(uiCards) && uiCards.length) renderUiCards(bubbleEl, uiCards);
+          attachAssistantExtras(bubbleEl, raw, { uiCards });
           scrollMsgsToBottom(true);
           return null;
         }
@@ -1544,6 +1679,7 @@
           bubbleEl.innerHTML = "";
           renderAssistantReply(bubbleEl, raw);
           if (Array.isArray(uiCards) && uiCards.length) renderUiCards(bubbleEl, uiCards);
+          attachAssistantExtras(bubbleEl, raw, { uiCards });
           scrollMsgsToBottom(true);
           return null;
         }
@@ -1584,6 +1720,7 @@
           blocks.forEach(revealBlock);
           cursor.remove();
           if (Array.isArray(uiCards) && uiCards.length) renderUiCards(bubbleEl, uiCards);
+          attachAssistantExtras(bubbleEl, raw, { uiCards });
           syncBubbleVoiceStates();
           if (isMsgsNearBottom()) scrollMsgsToBottom(true);
           if (activeTextStream === controller) activeTextStream = null;
@@ -1729,6 +1866,7 @@
         window.dispatchEvent(new Event("mrdoc:conversation-updated"));
         const isTouring = document.body.classList.contains("touring");
         const c = isTouring ? null : cur();
+        document.body.classList.toggle("chat-has-messages", Boolean(c && c.msgs && c.msgs.length));
         $("#msgs").innerHTML = "";
 
         if (!c || !c.msgs.length) {
@@ -1739,7 +1877,8 @@
         }
 
         // Keep the welcome prompt separate from the conversation history.
-        if (c && c.msgs) {
+        if (c && c.msgs && c.msgs.length) {
+          appendChatMarker("Conversation", "separator");
           c.msgs.forEach((m) => bubble(m.role, m.text, m.recordId, { uiCards: m.uiCards }));
         }
         if (!isTouring) renderPrescriptionDemoMessage();
@@ -1908,7 +2047,8 @@
             if (!item.title) item.title = item.textContent.trim().replace(/\s+/g, " ");
           });
           renderDrawerChats();
-          $("#drawer-close").focus();
+          const firstFocusTarget = $("#drawer-close")?.offsetParent ? $("#drawer-close") : $(".drawer .drawer-new-chat");
+          firstFocusTarget?.focus();
           requestAnimationFrame(syncDrawerNavPill);
         } else if ($("#drawer").contains(document.activeElement))
           $("#burger-btn").focus();
@@ -1950,24 +2090,51 @@
         overlay.hidden = false;
         $("#health-qr-close")?.focus();
       }
+      const PAGE_TRANSITION_ORDER = ["chat", "records", "timeline", "details", "family-records", "appointments", "guide", "me", "family", "prescription-demo"];
+      function syncReminderBadge() {
+        const bell = $("#reminders-button");
+        if (bell) bell.classList.toggle("has-reminders", Boolean((S.reminders || []).length));
+      }
       function switchPage(page, options = {}) {
         if (!$(`#view-${page}`)) return;
+        const prevPage = activePage;
         if (activePage === "prescription-demo" && page !== activePage) {
           stopPrescriptionNarration();
         }
-        if (activePage === "body" && page !== "body") window.MrDocAnatomy?.dispose();
         if (!options.assistant) cancelPendingChat();
         stopSpeech();
         if (page !== activePage && !options.fromBack) returnPage = activePage;
         activePage = page;
         if (!document.body.classList.contains("sidebar-persistent")) openDrawer(false);
 
-        // Toggle main views
+        const prevIdx = PAGE_TRANSITION_ORDER.indexOf(prevPage);
+        const nextIdx = PAGE_TRANSITION_ORDER.indexOf(page);
+        const transitionDir = prevPage === page ? "" : (prevIdx >= 0 && nextIdx >= 0 ? (nextIdx > prevIdx ? "forward" : "back") : "");
+
+        // Toggle main views with smooth enter transition
         document
           .querySelectorAll(".page-view")
-          .forEach((v) => v.classList.remove("active"));
+          .forEach((v) => {
+            v.classList.remove("active", "page-view-entering");
+            delete v.dataset.dir;
+          });
         const targetView = $(`#view-${page}`);
-        if (targetView) targetView.classList.add("active");
+        if (targetView) {
+          targetView.classList.add("active");
+          if (transitionDir) targetView.dataset.dir = transitionDir;
+          void targetView.offsetWidth;
+          targetView.classList.add("page-view-entering");
+        }
+        syncReminderBadge();
+
+        // Update mobile bottom dock active tab
+        const dockPage = page === "prescription-demo" ? "records" : page;
+        document.querySelectorAll("#mobile-bottom-dock .mobile-dock-item").forEach((btn) => {
+          const isCurrent = btn.dataset.dockPage === dockPage;
+          btn.classList.toggle("on", isCurrent);
+          if (isCurrent) btn.setAttribute("aria-current", "page");
+          else btn.removeAttribute("aria-current");
+        });
 
         // Toggle top back button (reserve slot so top-bar actions never shift)
         const topNav = $("#top-page-nav");
@@ -2110,7 +2277,6 @@
         else if (activePage === "family-records") renderFamilyRecordsPage();
         else if (activePage === "guide") renderGuidePage();
         else if (activePage === "details") renderHealthDetailsPage();
-        else if (activePage === "body") renderBodyMapPage();
         applyInterfaceLanguage();
         if (typeof syncSettingsUI === "function") syncSettingsUI();
       }
@@ -2186,16 +2352,27 @@
           if (diffDays > 1) return `<span class="health-source-tag">In ${diffDays} days</span>`;
           return "";
         };
+        const localDateOffset = (daysOffset) => {
+          const d = new Date(Date.now() - new Date().getTimezoneOffset() * 60000 + daysOffset * 86400000);
+          return d.toISOString().slice(0, 10);
+        };
+        const presetDates = [
+          { label: "Today", value: today },
+          { label: "Tomorrow", value: localDateOffset(1) },
+          { label: "In 3 days", value: localDateOffset(3) },
+          { label: "Next week", value: localDateOffset(7) },
+        ];
         el.innerHTML = `<header class="feature-page-head"><div><span class="body-check-eyebrow">CARE PLANNER</span><h1>Upcoming appointments</h1><p>Add your visit details and generate a tailored visit guide for any saved appointment.</p></div>${upcoming.some((u) => u.emailStatus === "sent" || u.clinicEmail) ? '<button class="btn-sm btn-sec" type="button" id="btn-check-clinic-replies">Check clinic replies</button>' : ""}</header>
           <section class="appointment-layout">
             <form class="feature-card appointment-form" id="appointment-form"><h2>Add appointment</h2>
-              <div class="feature-form-grid appointment-fields"><label>Date<input required type="date" name="date" min="${today}"></label><label>Time<input required type="time" name="time"></label></div>
-              <div class="feature-form-grid appointment-fields"><label>Doctor or department<select name="clinician" id="appointment-clinician"><option value="">Select a specialty</option>${specialties.map((value) => `<option>${value}</option>`).join("")}</select><input name="customClinician" id="appointment-custom-clinician" maxlength="100" placeholder="Enter doctor or department" hidden></label><label>Hospital or clinic<input name="facility" maxlength="120" placeholder="Hospital or clinic name"></label></div>
-              <label>Upcoming tests<textarea name="tests" rows="1" maxlength="500" placeholder="e.g. Blood sugar test, ECG, CBC"></textarea></label>
-              <label>Appointment reminder<select name="reminderMinutes"><option value="0">No reminder</option><option value="60">1 hour before</option><option value="120">2 hours before</option></select><small>Alerts run while Mr.Doc is open.</small></label>
+              <div class="ui-date-presets" role="group" aria-label="Quick appointment dates">${presetDates.map((p) => `<button type="button" class="ui-date-chip" data-date-preset="${p.value}">${p.label}</button>`).join("")}</div>
+              <div class="feature-form-grid appointment-fields"><label class="ui-field">Date<input required type="date" name="date" min="${today}"></label><label class="ui-field" id="appointment-time-field">Time<input required type="time" name="time"><span class="ui-field-error" id="appointment-time-error" hidden></span></label></div>
+              <div class="feature-form-grid appointment-fields"><label class="ui-field">Doctor or department<select name="clinician" id="appointment-clinician"><option value="">Select a specialty</option>${specialties.map((value) => `<option>${value}</option>`).join("")}</select><input name="customClinician" id="appointment-custom-clinician" maxlength="100" placeholder="Enter doctor or department" hidden></label><label class="ui-field">Hospital or clinic<input name="facility" maxlength="120" placeholder="Hospital or clinic name"></label></div>
+              <label class="ui-field">Upcoming tests<textarea name="tests" rows="1" maxlength="500" placeholder="e.g. Blood sugar test, ECG, CBC"></textarea></label>
+              <label class="ui-field">Appointment reminder<select name="reminderMinutes"><option value="0">No reminder</option><option value="60">1 hour before</option><option value="120">2 hours before</option></select><small class="ui-field-desc">Alerts run while Mr.Doc is open.</small></label>
               <button class="btn-sm btn-pri" id="btn-save-appointment" data-guide-id="btn-save-appointment" type="submit">Save appointment</button>
             </form>
-            <section class="feature-card"><h2>Next visits</h2><div class="appointment-list">${upcoming.length ? upcoming.map((item, idx) => `<article class="appointment-item${item.id === lastSavedAppointmentId ? " appointment-item-saved" : ""}" data-appointment-id="${esc(item.id)}" tabindex="-1">${item.id === lastSavedAppointmentId ? '<strong class="appointment-saved-label">Saved to your planner</strong>' : ""}${item.emailStatus === "confirmed" ? `<strong class="appointment-saved-label">Confirmed by clinic</strong>` : item.emailStatus === "sent" ? `<strong class="appointment-saved-label">Request emailed (${esc(item.clinicEmail || "")})</strong>` : ""}<div class="appointment-card-top"><time>${esc(item.date ? formatDisplayDate(item.date, { includeWeekday: true }) : "Date not added")}${item.time ? ` · ${esc(formatDisplayTime(item.time))}` : ""}</time>${appointmentDayBadge(item.date)}</div><h3>${esc(item.clinician || "Appointment")}</h3><p>${esc(item.facility || "Location not added")}</p>${stringValue(item.tests).trim() ? `<div><b>Visit reason:</b> ${esc(item.tests)}</div>` : ""}${item.confirmationNote ? `<div><b>Clinic reply:</b> ${esc(item.confirmationNote)}</div>` : ""}<div><b>Reminder:</b> ${item.reminderMinutes ? `${item.reminderMinutes / 60} hour${item.reminderMinutes === 120 ? "s" : ""} before · while Mr.Doc is open` : "None"}</div><div class="appointment-item-actions"><button class="btn-sm btn-pri" type="button" data-visit-guide="${esc(item.id)}"${idx === 0 ? ' data-guide-id="btn-visit-questions"' : ""}>Generate guide</button><button class="btn-sm btn-sec" type="button" data-delete-appointment="${esc(item.id)}">Remove</button></div></article>`).join("") : `<p class="feature-empty">No upcoming appointments saved yet. Add one on the left to generate a tailored visit guide.</p>`}</div></section>
+            <section class="feature-card"><h2>Next visits</h2><div class="appointment-list">${upcoming.length ? upcoming.map((item, idx) => `<article class="appointment-item${item.id === lastSavedAppointmentId ? " appointment-item-saved" : ""}" data-appointment-id="${esc(item.id)}" tabindex="-1">${item.id === lastSavedAppointmentId ? '<strong class="appointment-saved-label">Saved to your planner</strong>' : ""}${item.emailStatus === "confirmed" ? `<strong class="appointment-saved-label">Confirmed by clinic</strong>` : item.emailStatus === "sent" ? `<strong class="appointment-saved-label">Request emailed (${esc(item.clinicEmail || "")})</strong>` : ""}<div class="appointment-card-top"><time>${esc(item.date ? formatDisplayDate(item.date, { includeWeekday: true }) : "Date not added")}${item.time ? ` · ${esc(formatDisplayTime(item.time))}` : ""}</time>${appointmentDayBadge(item.date)}</div><h3>${esc(item.clinician || "Appointment")}</h3><p>${esc(item.facility || "Location not added")}</p>${stringValue(item.tests).trim() ? `<div><b>Visit reason:</b> ${esc(item.tests)}</div>` : ""}${item.confirmationNote ? `<div><b>Clinic reply:</b> ${esc(item.confirmationNote)}</div>` : ""}<div><b>Reminder:</b> ${item.reminderMinutes ? `${item.reminderMinutes / 60} hour${item.reminderMinutes === 120 ? "s" : ""} before · while Mr.Doc is open` : "None"}</div><div class="appointment-item-actions"><button class="btn-sm btn-pri" type="button" data-visit-guide="${esc(item.id)}"${idx === 0 ? ' data-guide-id="btn-visit-questions"' : ""}>Generate guide</button><button class="btn-sm btn-sec" type="button" data-delete-appointment="${esc(item.id)}">Remove</button></div></article>`).join("") : renderEmptyStateHtml({ title: "No upcoming appointments", description: "Add a date above or pick Today / Tomorrow to prepare a visit guide.", iconSvg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="3"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>' })}</div></section>
           </section>`;
         el.querySelector("#btn-check-clinic-replies")?.addEventListener("click", async () => {
           const count = await checkAppointmentEmailReplies(true);
@@ -2204,10 +2381,33 @@
         const form = el.querySelector("#appointment-form");
         const clinician = form.elements.clinician;
         const customClinician = form.elements.customClinician;
+        const timeField = el.querySelector("#appointment-time-field");
+        const timeError = el.querySelector("#appointment-time-error");
+        const syncDatePresetChips = () => {
+          const curVal = form.elements.date.value;
+          el.querySelectorAll("[data-date-preset]").forEach((btn) => {
+            btn.classList.toggle("active", btn.dataset.datePreset === curVal);
+          });
+        };
+        el.querySelectorAll("[data-date-preset]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            form.elements.date.value = btn.dataset.datePreset;
+            syncDatePresetChips();
+            validateAppointmentTime();
+          });
+        });
         const validateAppointmentTime = () => {
           const day = form.elements.date.value, time = form.elements.time.value;
           const when = day && time ? new Date(`${day}T${time}:00`).getTime() : NaN;
-          form.elements.time.setCustomValidity(Number.isFinite(when) && when <= Date.now() ? "Choose a future appointment time." : "");
+          const isPast = Number.isFinite(when) && when <= Date.now();
+          const msg = isPast ? "Choose a future appointment time." : "";
+          form.elements.time.setCustomValidity(msg);
+          if (timeField) timeField.dataset.invalid = isPast ? "true" : "false";
+          if (timeError) {
+            timeError.textContent = msg;
+            timeError.hidden = !isPast;
+          }
+          syncDatePresetChips();
         };
         form.elements.date.addEventListener("change", validateAppointmentTime);
         form.elements.time.addEventListener("change", validateAppointmentTime);
@@ -2621,7 +2821,7 @@
         el.innerHTML = `<header class="health-details-header"><h1 class="page-title">Health details &amp; progress</h1><p class="page-desc">A place to understand what your records say and keep your own progress notes. Document findings are shown separately from details you add.</p></header>
           ${record ? `<section class="health-record-summary"><div><span class="health-source-tag">From your selected record · ${esc(record.date ? formatDisplayDate(record.date) : "date not shown")}</span><h2>${esc(record.title || record.recordType)}</h2><p>${esc(record.summary || "No plain-language summary was extracted.")}</p>${record.diagnoses?.length ? `<p><b>Condition or diagnosis written in record:</b> ${esc(dedupeConditions(record.diagnoses).join(" · "))}</p>` : `<p><b>No diagnosis was clearly extracted.</b> This app will not guess the condition from an unclear document.</p>`}${record.bodySite ? `<p><b>Body area stated in the document:</b> ${esc(record.bodySite)}</p>` : ""}${record.injuryDescription ? `<p><b>Symptom or area described in the document:</b> ${esc(record.injuryDescription)}</p>` : ""}${record.cause ? `<p><b>Cause stated in the document:</b> ${esc(record.cause)}</p>` : ""}${record.abnormalExplanation ? `<details><summary>What the report says about results</summary><p>${esc(record.abnormalExplanation)}</p><small>Lab reference ranges can vary and results need your clinician’s context.</small></details>` : ""}<button class="btn-sm btn-pri" type="button" id="ask-record-guidance">Help me understand this</button></div><button class="btn-sm btn-sec" type="button" id="details-view-record">View original record</button></section>` : `<section class="health-record-summary"><div><h2>Choose a report for its details</h2><p>Upload or open a medical record to see the extracted information here.</p></div><button class="btn-sm btn-pri" type="button" id="details-go-records">Open records</button></section>`}
           <section class="health-tracker-section"><div class="health-section-head"><div><h2>Conditions &amp; findings from your uploads</h2><p>This tracker uses details explicitly stated in your records. Missing dates, areas, and severity stay blank rather than being guessed or requested again.</p></div></div>
-            <div class="health-items-list">${itemCards || `<p class="empty-health-tracker">No conditions or body-area details found in your uploaded records yet.</p>`}</div>
+            <div class="health-items-list">${itemCards || renderEmptyStateHtml({ title: "No documented conditions yet", description: "Upload a medical report or prescription in Records to track stated conditions and progress.", iconSvg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M19.5 8.5c0 5-7.5 10.5-7.5 10.5S4.5 13.5 4.5 8.5A4.2 4.2 0 0 1 12 6a4.2 4.2 0 0 1 7.5 2.5Z"/><path d="M8.5 11.5h2l1.2-2.5 1.6 4.2 1.2-1.7h1.5"/></svg>' })}</div>
           </section>
           ${visitSummaryHtml}
           <p class="health-safety-note">Mr.Doc helps organize information; it cannot confirm a diagnosis, judge injury severity, or replace your clinician. For urgent symptoms or a serious injury, contact local medical services.</p>`;
@@ -2705,85 +2905,6 @@
           ? `<span class="anatomy-marker" style="--marker-x:${bodyMarkerX(record, 0.5)}%;--marker-y:${location.y}%" aria-label="Recorded area: ${esc(record.bodySite || record.injuryDescription)}"></span>`
           : "";
         return `<figure class="anatomy-figure${marker ? " has-location" : " systemic"}"><div class="anatomy-image-wrap"><img src="${src}" alt="${alt}">${marker}</div><figcaption>${marker ? esc(record.bodySite || record.injuryDescription) : `${esc(tr("wholeBody"))} · health illustration · no location recorded`}</figcaption></figure>`;
-      }
-
-      function renderBodyMapPage() {
-        const el = $("#page-body-content");
-        if (!el) return;
-        const records = personalRecords().filter((record) => hasDocumentedBodySite(record) || record.diagnoses?.length || record.injuryDescription);
-        const locatedRecords = records.filter(hasDocumentedBodySite);
-        const hasMarkers = locatedRecords.length > 0;
-        const threeDMarkers = locatedRecords.map((record) => ({
-          id: record.id,
-          site: `${record.bodySite || ""} ${record.injuryDescription || ""}`.trim(),
-          y: bodyLocation(record).y,
-        }));
-        const labelMatcher = [
-          ["head", "Head", "label-left part-head", /head|face|neck/i],
-          ["shoulder", "Shoulder", "label-left part-shoulder", /shoulder/i],
-          ["chest", "Chest", "label-right part-chest", /chest|heart|lung|thorax/i],
-          ["arm", "Arm", "label-left part-arm", /\barm|elbow|forearm/i],
-          ["hand", "Hand", "label-left part-hand", /hand|finger|wrist/i],
-          ["abdomen", "Abdomen", "label-right part-abdomen", /abdomen|stomach|belly|liver|kidney|waist/i],
-          ["hip", "Hip", "label-left part-hip", /hip|groin|pelvis/i],
-          ["thigh", "Thigh", "label-right part-thigh", /thigh/i],
-          ["knee", "Knee", "label-left part-knee", /knee/i],
-          ["leg", "Lower leg", "label-right part-leg", /\bleg|calf|shin|ankle/i],
-          ["foot", "Foot", "label-left part-foot", /foot|feet|heel|toe|sole|plantar/i],
-        ];
-        const recordedBodyLabels = labelMatcher.filter(([, , , rx]) =>
-          locatedRecords.some((r) => rx.test(`${r.bodySite || ""} ${r.injuryDescription || ""}`)),
-        );
-        const neutralConditionVisual = `<div class="body-neutral-visual" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="M9 12h6M9 16h4"/></svg><span>${esc(tr("wholeBody"))}</span></div>`;
-        const cards = records.map((record) => {
-          const located = hasDocumentedBodySite(record);
-          const heading = record.injuryDescription || dedupeConditions(record.diagnoses).join(" · ") || record.title || "Health record";
-          return `<article class="body-finding-card">
-          ${located ? anatomyImage(record) : neutralConditionVisual}
-          <div><span class="health-source-tag">${esc(tr("recordSource"))} · ${esc(record.date ? formatDisplayDate(record.date) : "—")}</span><h3>${esc(heading)}</h3><p>${esc(record.bodySite || tr("locationUnknown"))}</p><button class="btn-sm btn-sec" data-body-record="${esc(record.id)}" type="button">${esc(tr("openRecord"))}</button></div>
-        </article>`;
-        }).join("");
-        const systemicList = dedupeConditions(records.filter((record) => !hasDocumentedBodySite(record)).flatMap((record) => record.diagnoses || []));
-        el.innerHTML = `<header class="body-check-header"><div><span class="body-check-eyebrow">${esc(tr("myHealth"))}</span><h1>${esc(tr("bodyTitle"))}</h1><p>${esc(tr("bodyIntro"))}</p></div><button class="btn-sm btn-sec" type="button" data-go-health="me">← ${esc(tr("myHealth"))}</button></header>
-          <section class="full-body-overview" aria-labelledby="full-body-overview-title">
-            <div class="body-viewer-toolbar"><div><h2 id="full-body-overview-title">3D body</h2><p id="anatomy-view-hint">Drag to rotate · scroll or pinch to zoom</p></div><div class="anatomy-controls"><div class="anatomy-view-switch" role="group" aria-label="Choose anatomy view"><button type="button" class="on" data-anatomy-view="body" aria-pressed="true">3D</button><button type="button" data-anatomy-view="bones" aria-pressed="false">Bones</button></div><button type="button" class="anatomy-reset" data-body-reset aria-label="${esc(tr("resetView"))}" title="${esc(tr("resetView"))}">↺</button></div></div>
-            <div class="full-body-viewport" id="full-body-viewport"><div class="body3d-stage" id="body3d-stage">
-              <div class="body3d-layer" id="body3d-layer"><canvas id="body3d-canvas" tabindex="0" aria-label="Interactive 3D body. Drag to rotate; scroll or pinch to zoom."></canvas>${recordedBodyLabels.length ? `<div class="body-part-labels"><svg class="body-label-connectors"><g fill="none" stroke="currentColor" stroke-width="1.5">${recordedBodyLabels.map(([name]) => `<line data-anatomy-line="${name}" />`).join("")}</g></svg>${recordedBodyLabels.map(([name, text, cls]) => `<span data-anatomy-label="${name}" class="${cls}">${text}</span>`).join("")}</div>` : ""}<p class="body3d-status" id="body3d-status" role="status" aria-live="polite">Loading 3D anatomy…</p></div>
-              <div class="body3d-layer" id="bones3d-layer" hidden><canvas id="bones3d-canvas" tabindex="0" aria-label="Interactive labeled bones model. Drag to rotate; scroll or pinch to zoom."></canvas><div class="body-part-labels"><svg class="body-label-connectors"><g fill="none" stroke="currentColor" stroke-width="1.5">${["skull","clavicle","chest-bones","spine","humerus","forearm","hand-bones","pelvis","femur","patella","tibia","foot-bones"].map((name) => `<line data-anatomy-line="${name}" />`).join("")}</g></svg><span data-anatomy-label="skull" class="label-left bone-skull">Skull</span><span data-anatomy-label="clavicle" class="label-left bone-clavicle">Clavicle &amp; scapula</span><span data-anatomy-label="chest-bones" class="label-right bone-chest">Sternum &amp; ribs</span><span data-anatomy-label="spine" class="label-right bone-spine">Vertebrae</span><span data-anatomy-label="humerus" class="label-left bone-humerus">Humerus</span><span data-anatomy-label="forearm" class="label-left bone-forearm">Radius &amp; ulna</span><span data-anatomy-label="hand-bones" class="label-left bone-hand">Carpals · metacarpals · phalanges</span><span data-anatomy-label="pelvis" class="label-left bone-pelvis">Pelvis</span><span data-anatomy-label="femur" class="label-right bone-femur">Femur</span><span data-anatomy-label="patella" class="label-left bone-patella">Patella</span><span data-anatomy-label="tibia" class="label-right bone-tibia">Tibia &amp; fibula</span><span data-anatomy-label="foot-bones" class="label-left bone-foot">Tarsals · metatarsals · phalanges</span></div><p class="body3d-status" id="bones3d-status" role="status" aria-live="polite">Loading bones…</p></div>
-            </div>${hasMarkers ? `<div class="body-marker-key">${locatedRecords.map((record, index) => `<button type="button" data-body-record="${esc(record.id)}"><span>${index + 1}</span>${esc(record.bodySite || record.injuryDescription)}</button>`).join("")}</div>` : ""}<p class="bone-model-note">Anatomy and bone names are illustrative. They do not identify an injury or diagnosis.</p></div>
-          </section>
-            ${records.some((record) => !hasDocumentedBodySite(record)) ? `<p class="systemic-condition-note"><span></span>${esc(tr("wholeBody"))}: ${esc(systemicList.join(" · ") || tr("locationUnknown"))}</p>` : ""}
-          </section>
-          <section class="body-findings"><h2>Conditions &amp; findings</h2>${cards || `<p class="body-empty">${esc(tr("noBody"))}</p>`}</section>`;
-        window.MrDocAnatomy?.mount({
-          canvas: el.querySelector("#body3d-canvas"),
-          status: el.querySelector("#body3d-status"),
-          modelUrl: "assets/anatomy/human-xray-preview.glb",
-          modelPart: "body",
-          markers: threeDMarkers,
-          onRecord: (recordId) => {
-            S.curRecord = recordId;
-            save();
-            switchPage("records");
-          },
-        });
-        window.MrDocAnatomy?.mount({ canvas: el.querySelector("#bones3d-canvas"), status: el.querySelector("#bones3d-status"), modelUrl: "assets/anatomy/human-xray-preview.glb", modelPart: "bones" });
-        el.querySelectorAll("[data-anatomy-view]").forEach((button) => button.addEventListener("click", () => {
-          const showBones = button.dataset.anatomyView === "bones";
-          el.querySelectorAll("[data-anatomy-view]").forEach((choice) => { const active = choice === button; choice.classList.toggle("on", active); choice.setAttribute("aria-pressed", String(active)); });
-          el.querySelector("#body3d-layer").hidden = showBones;
-          el.querySelector("#bones3d-layer").hidden = !showBones;
-          el.querySelector("#full-body-overview-title").textContent = showBones ? "Bones" : "3D body";
-          el.querySelector("#anatomy-view-hint").textContent = showBones ? "Bone names are labeled on the model · drag to rotate" : "Body parts are labeled on the model · drag to rotate";
-          window.MrDocAnatomy?.resize(showBones ? el.querySelector("#bones3d-canvas") : el.querySelector("#body3d-canvas"));
-        }));
-        el.querySelectorAll("[data-body-record]").forEach((button) => button.onclick = () => {
-          S.curRecord = button.dataset.bodyRecord;
-          save();
-          switchPage("records");
-        });
-        el.querySelector("[data-body-reset]")?.addEventListener("click", () => window.MrDocAnatomy?.reset(el.querySelector("#bones3d-layer").hidden ? el.querySelector("#body3d-canvas") : el.querySelector("#bones3d-canvas")));
-        el.querySelector("[data-go-health]")?.addEventListener("click", () => switchPage("me", { fromBack: true }));
       }
 
       function setupReminderTimeChoices(value = "") {
@@ -3141,9 +3262,9 @@
         const el = $("#page-records-content");
         if (!el) return;
 
-        const personalRecords = S.records.filter((record) => !isDemo(record));
+        const userRecords = personalRecords();
         const selected =
-          personalRecords.find((r) => r.id === S.curRecord) || personalRecords[0];
+          userRecords.find((r) => r.id === S.curRecord) || userRecords[0];
         const curR = selected ? htmlData(selected) : null;
         const t =
           (curR && curR.translations && curR.translations[S.lang]) || {};
@@ -3367,7 +3488,10 @@
                     return `
                 <div class="med-pill">
                   <div class="mh-med-title"><b>${m.name || "Medicine text unclear"}</b>${m.strength || m.dosage ? `<span>(${m.strength || m.dosage})</span>` : ""}${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}</div>
-                  <small style="color:var(--mut)"><b>Schedule:</b> ${[formatScheduleFreq(m.frequency) || "Not clear in image", m.timing, m.duration].filter(Boolean).join(" · ")}${m.instructions ? `<br><b>Advice:</b> ${m.instructions}` : ""}</small>
+                  <div class="med-detail-list">
+                    <div class="med-detail-row"><span class="med-detail-label">Schedule</span><span class="med-detail-val">${[formatScheduleFreq(m.frequency) || "Not clear in image", m.timing, m.duration].filter(Boolean).join(" · ")}</span></div>
+                    ${m.instructions ? `<div class="med-detail-row"><span class="med-detail-label">Advice</span><span class="med-detail-val">${m.instructions}</span></div>` : ""}
+                  </div>
                   ${m.sourceText ? `<div class="ocr-source-line"><b>As written:</b> ${m.sourceText}</div>` : ""}
                   ${m.needsReview ? '<small class="ocr-field-review">Please verify this entry from the original.</small>' : ""}
                   ${reviewedForReminder ? `<div class="medicine-reminder-actions"><button class="btn-sm btn-sec" type="button" data-open-med-reminder="${esc(selected.id)}:${medicineIndex}">${existingReminders.length ? "Add or change reminder" : "＋ Add reminder"}</button>${existingReminders.length ? `<span>${existingReminders.length} reminder${existingReminders.length === 1 ? "" : "s"} saved</span>` : ""}</div>` : `<small class="reminder-caveat">Review and confirm medicine details before adding a reminder.</small>`}
@@ -3433,7 +3557,11 @@
         }
       </div>
     `
-        : `<div class="card-box note">Select or upload a record above to view detailed clinical analysis.</div>`
+        : renderEmptyStateHtml({
+            title: "No record selected yet",
+            description: "Upload a prescription or lab report above to see medicines, schedule rows, and clear explanations.",
+            iconSvg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M14 3H7a2.5 2.5 0 0 0-2.5 2.5v13A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5V8.5Z"/><path d="M14 3v5.5h5.5"/><path d="M8.5 13h7"/><path d="M8.5 17h4.5"/></svg>',
+          })
     }
     <section class="record-data-controls" aria-labelledby="clear-data-title">
       <div>
@@ -3487,7 +3615,13 @@
         };
         el.querySelector("#delete-all-records")?.addEventListener("click", async () => {
           if (uploading) return notify("Please wait until the current file finishes before clearing saved data.");
-          if (!window.confirm("Clear all Mr.Doc data saved in your account and browser? This permanently deletes your medical records, chat history, reminders, health progress, and profile details. This cannot be undone.")) return;
+          const confirmed = await confirmAction({
+            title: "Clear all saved health data?",
+            message: "This permanently deletes your medical records, chat history, reminders, health progress, and profile details saved in your account and browser. This cannot be undone.",
+            confirmLabel: "Clear all data",
+            cancelLabel: "Keep data",
+          });
+          if (!confirmed) return;
           if (cloudAuth) {
             S = hydrateWorkspaceState({ lang: S.lang, voice: S.voice, readerMode: S.readerMode });
             try { await syncAccountWorkspace(); } catch (_) {}
@@ -3768,11 +3902,11 @@
 
     ${
       !recs.length
-        ? `
-      <div class="clinical-empty-state">
-        No clinical records found matching this filter criteria.
-      </div>
-    `
+        ? renderEmptyStateHtml({
+            title: "No clinical records match this filter",
+            description: "Switch filters above or upload a prescription or lab report to build your timeline.",
+            iconSvg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.8-6H21"/></svg>',
+          })
         : `
       <div class="clinical-timeline-list">
         ${recs
@@ -4062,7 +4196,6 @@
       <button type="button" class="btn-sm btn-pri" data-go="chat">Ask Mr.Doc</button>
       <button type="button" class="btn-sm btn-sec" data-go="records">Upload reports</button>
       <button type="button" class="btn-sm btn-sec" data-go="timeline">View timeline</button>
-      <button type="button" class="btn-sm btn-sec body-check-action" data-go="body">${esc(tr("bodyCheck"))}</button>
     </nav>
 
     <div class="mh-grid">
@@ -4983,15 +5116,23 @@
       });
       $("#demo-choice-full")?.addEventListener("click", () => void narratePrescriptionDemo(0));
 
+      function renderAttachmentCardHtml({ name, sub, state = "ready", isPdf = false }) {
+        const mediaIcon = isPdf
+          ? '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>'
+          : '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2.5"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="m21 15-4.5-4.5L9 18"/></svg>';
+        return `<div class="ui-attachment ui-attachment--${esc(state)}"><span class="ui-attachment-media">${mediaIcon}</span><div class="ui-attachment-meta"><span class="ui-attachment-title">${esc(name)}</span><span class="ui-attachment-sub">${esc(sub)}</span></div></div>`;
+      }
       function updateUploadUI() {
         for (const selector of ["#rec-up", "#browse-record", "#rec-take", "#take-record", "#upload-retry-btn", "#scan-abha", "#import-health"]) {
           const button = $(selector);
           if (button) button.disabled = uploading;
         }
-        if ($("#upload-status"))
-          $("#upload-status").textContent = uploading
-            ? "Reading your report…"
+        const statusEl = $("#upload-status");
+        if (statusEl) {
+          statusEl.innerHTML = uploading
+            ? renderAttachmentCardHtml({ name: lastUploadFile?.name || "Medical report", sub: "Reading your report…", state: "uploading", isPdf: /\.pdf$/i.test(lastUploadFile?.name || "") })
             : "";
+        }
       }
       async function loadSampleRecord(sampleId) {
         if (uploading) return;
@@ -5053,7 +5194,12 @@
           : `${Math.max(1, Math.round(file.size / 1024))} KB`;
         const duplicatePool = familyMemberId ? (S.familyMembers.find((m) => m.id === familyMemberId)?.records || []) : personalRecords();
         const duplicateFile = duplicatePool.some((r) => r.fileName && file.name && r.fileName.trim().toLowerCase() === file.name.trim().toLowerCase());
-        meta.textContent = `${file.name} · ${sizeLabel}${duplicateFile ? " · Possible duplicate" : ""}`;
+        meta.innerHTML = renderAttachmentCardHtml({
+          name: file.name,
+          sub: `${sizeLabel}${duplicateFile ? " · Possible duplicate" : ""}`,
+          state: "ready",
+          isPdf: mime === "application/pdf",
+        });
         const cleanup = () => {
           modal.hidden = true;
           if (objectUrl) { URL.revokeObjectURL?.(objectUrl); objectUrl = ""; }
@@ -6554,7 +6700,6 @@
           return manual(v.target,"Your changes are filled in. Check them carefully against the original information, then use the highlighted Save control.",v.event);
         }
         if (task.action === "notifications" || task.action === "watch") { switchPage("me"); return manual(task.action === "notifications"?"#enable-notifications":"#connect-watch",task.action === "notifications"?"Tap Enable notifications, then choose whether to allow them in your browser.":"Tap Connect a watch to read the setup information. This prototype does not receive watch data."); }
-        if (task.action === "anatomy" || task.action === "resetAnatomy") { if(activePage!=="body")switchPage("body");document.querySelector(task.action === "anatomy"?`[data-anatomy-view="${v.view}"]`:'[data-body-reset]')?.click(); return task.reply; }
         if (task.action === "reviewReport") { const record=S.records.find(r=>r.id===v.id);if(!record)return "That report is no longer available.";S.curRecord=record.id;switchPage("records");openOcrReview(record);return "The report review is open. Compare the original, then say fill this form to correct fields by voice. Save corrections only after checking them."; }
         if (task.action === "profileDraft") {
           switchPage("me"); document.querySelector("#mh-profile-edit").hidden=false;
@@ -6806,7 +6951,6 @@
         if (["export_backup", "import_backup"].includes(action.type)) { navigate("me"); return assistantBrowserControl(action.type === "export_backup" ? "Download health backup" : "Choose a health file to import", () => document.querySelector(action.type === "export_backup" ? "#download-health" : "#import-health")?.click()); }
         if (action.type === "visit_guide") { navigate("appointments"); const button = document.querySelector(`[data-visit-guide="${CSS.escape(v.appointmentId || "")}"]`); if (!button) throw new Error("That saved appointment is no longer available."); button.click(); return { status: "opened", message: "Your saved appointment's visit guide is open." }; }
         if (action.type === "visit_questions") { const button = document.querySelector(v.direction === "previous" ? "#guide-prev-page" : v.direction === "more" ? "#guide-more-btn" : "#guide-next-page"); if (!button || button.disabled || document.querySelector("#appointment-guide-overlay")?.hidden) throw new Error("Open a saved appointment's visit guide first."); button.click(); return { status: "opened", message: v.direction === "more" ? "Requested another set of visit questions; generation may take a moment." : "Changed the visit-guide page." }; }
-        if (action.type === "anatomy") { navigate("body"); const button = document.querySelector(`[data-anatomy-view="${CSS.escape(v.value || "body")}"]`); if (!button) throw new Error("That anatomy view is not available."); button.click(); return { status: "opened", message: "Changed the anatomy view." }; }
         throw new Error("That action is not available in this version of Mr.Doc.");
       }
       const assistantController = window.MrDocAssistantController.create({
@@ -7216,6 +7360,32 @@
           switchPage(btn.dataset.page);
         };
       });
+
+      // Mobile Floating Bottom Dock & Quick Tools inside Mobile Dropdown
+      document.querySelectorAll("#mobile-bottom-dock .mobile-dock-item").forEach((btn) => {
+        btn.onclick = () => {
+          const targetPage = btn.dataset.dockPage;
+          if (!targetPage) return;
+          switchPage(targetPage);
+        };
+      });
+      document.querySelectorAll("[data-mobile-action]").forEach((btn) => {
+        btn.onclick = () => {
+          const act = btn.dataset.mobileAction;
+          if (!document.body.classList.contains("sidebar-persistent")) openDrawer(false);
+          if (act === "guide") switchPage("guide");
+          else if (act === "appointments") switchPage("appointments");
+          else if (act === "qr") openHealthQr();
+          else if (act === "tutorial") $("#top-tutorial-btn")?.click();
+        };
+      });
+      const chatInputEl = $("#inp");
+      if (chatInputEl) {
+        chatInputEl.addEventListener("focus", () => document.body.classList.add("mobile-input-focused"));
+        chatInputEl.addEventListener("blur", () => {
+          setTimeout(() => document.body.classList.remove("mobile-input-focused"), 120);
+        });
+      }
       $("#subtle-guide-btn").onclick = () => switchPage("guide");
       $("#top-appointments-btn").onclick = () => switchPage("appointments");
       $("#top-qr-btn").onclick = openHealthQr;
@@ -7343,10 +7513,28 @@
             b.classList.toggle("on", b.dataset.lang === S.lang);
           });
         }
+        document.querySelectorAll("[data-mobile-lang]").forEach((b) => {
+          b.classList.toggle("on", b.dataset.mobileLang === S.lang);
+        });
         applyInterfaceLanguage();
         if (typeof syncSettingsUI === "function") syncSettingsUI();
       }
       updateLangUI();
+
+      document.querySelectorAll("[data-mobile-lang]").forEach((b) => {
+        b.onclick = async () => {
+          const l = b.dataset.mobileLang;
+          if (!l) return;
+          stopSpeech();
+          S.lang = l;
+          save();
+          updateLangUI();
+          renderChat();
+          if (activePage !== "chat") renderActivePage();
+          await ensureRecordTranslations(l);
+          if (activePage !== "chat") renderActivePage();
+        };
+      });
 
       if (langBtn && langMenu) {
         langBtn.onclick = (e) => {
@@ -8804,7 +8992,7 @@
       );
 
       function syncSidebarPresentation() {
-        const docked = window.matchMedia("(min-width: 300px)").matches &&
+        const docked = window.matchMedia("(min-width: 768px)").matches &&
           !document.body.classList.contains("touring");
         const drawer = $("#drawer");
         document.body.classList.toggle("sidebar-persistent", docked);
@@ -8847,8 +9035,10 @@
           layoutSidebarNavigation();
         }
       }
-      window.addEventListener("resize", syncSidebarPresentation, { passive: true });
+      window.addEventListener("resize", () => { syncSidebarPresentation(); applyInterfaceLanguage(); }, { passive: true });
       syncSidebarPresentation();
+      applyInterfaceLanguage();
+      syncReminderBadge();
       document.fonts?.ready?.then?.(() => layoutSidebarNavigation());
       if (document.documentElement.classList.contains("mrdoc-shell-intro")) {
         setTimeout(() => {
@@ -8894,7 +9084,7 @@
             drawer: true,
             place: "right",
             title: "Your health sections",
-            text: "Switch between New chat, Medical records, Health timeline, Body check, Family records, and Settings.",
+            text: "Switch between New chat, Medical records, Health timeline, Health details, Family records, and Settings.",
           },
           {
             sel: "#records-dropzone",

@@ -144,17 +144,6 @@
         final: true,
       },
     ],
-    openBodyCheck: [
-      {
-        targetId: "nav-body",
-        route: "body",
-        say: "Tap Full Body Check to explore marked health areas.",
-        afterOpenSay: "This is Full Body Check. Here you can see which body areas are marked in your health records and tap any area for details.",
-        micHandoff: true,
-        micHandoffSay: "Tell me which body area you want to inspect using your voice.",
-        final: true,
-      },
-    ],
     openHealthDetails: [
       {
         targetId: "nav-details",

@@ -603,6 +603,28 @@ class AssistantHttpIntegrationTests(unittest.TestCase):
         self.assertEqual(rec["vitalsOrMetrics"], "eGFR: 28")
         self.assertEqual(rec["followUp"], "Review after 2 weeks")
 
+    def test_appointment_email_endpoints_allowed_and_lightweight_ui_prompt_skips_phi(self):
+        status, payload = self._req("/api/appointments/check-email-replies", {"appointments": []})
+        self.assertEqual(status, 200)
+        self.assertTrue(payload["success"])
+        workspace = {
+            "lang": "en",
+            "profile": {"name": "Hidden Patient"},
+            "records": [{"id": "rec-secret", "title": "Lab", "summary": "Secret medical text", "medicines": []}],
+        }
+        prompt = assistant_service.build_prompt("How do I open dark mode?", workspace, {"page": "chat"}, {}, [])
+        self.assertNotIn("Hidden Patient", prompt)
+        self.assertNotIn("rec-secret", prompt)
+
+    def test_save_workspace_rejects_stale_expected_updated_at(self):
+        from supabase_client import SupabaseClient, SupabaseConfig, SupabaseError
+
+        client = SupabaseClient(SupabaseConfig(url="https://example.supabase.co", publishable_key="k", secret_key="s", public_url="http://localhost:8000"))
+        with patch.object(client, "_rest_select", return_value=[{"updated_at": "2026-12-02T12:00:00+00:00"}]):
+            with self.assertRaises(SupabaseError) as ctx:
+                client.save_workspace("u1", {}, access_token="tok", expected_updated_at="2026-12-02T10:00:00+00:00")
+            self.assertEqual(ctx.exception.status_code, 409)
+
 
 if __name__ == "__main__":
     unittest.main()

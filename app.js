@@ -766,7 +766,7 @@
         window.MrDocAssistant?.render();
       }
 
-      function syncAccountWorkspace() {
+      function syncAccountWorkspace(options = {}) {
         if (!cloudAuth) return Promise.resolve(false);
         if (checkCrossTabAccountState()) return Promise.resolve(false);
         if (cloudSavePromise) { cloudSaveQueued = true; return cloudSavePromise; }
@@ -780,13 +780,17 @@
               return false;
             }
             try {
+              const expectedUpdatedAt = options.force ? "" : (localStorage.getItem("mrdoc_cloud_updated_at") || "");
               const response = await window.MrDocAccount.fetch("/api/account/data", {
                 method: "POST",
                 headers: { "Content-Type": "application/json", "X-CSRF-Token": cloudAuth.csrfToken },
                 credentials: "same-origin",
-                body: JSON.stringify({ data: JSON.parse(snapshot) }),
+                body: JSON.stringify({ data: JSON.parse(snapshot), ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}), ...(options.force ? { force: true } : {}) }),
               });
               const result = await response.json();
+              if (response.status === 409) {
+                throw new Error(result.error || "Newer changes were saved in another tab or device. Reload before syncing so newer records are not lost.");
+              }
               if (!response.ok || !result.success) throw new Error(result.error || "Your workspace could not be synced.");
               if (localStorage.getItem("carely") === snapshot) {
                 localStorage.setItem("mrdoc_cloud_dirty", "0");
@@ -2957,18 +2961,33 @@
         if (activePage === "records") renderRecordsPage();
         notify("Marked as taken.");
       }
+      function claimReminderLock(lockKey) {
+        try {
+          if (localStorage.getItem(lockKey) === "1") return false;
+          localStorage.setItem(lockKey, "1");
+          return true;
+        } catch (_) {
+          return true;
+        }
+      }
       function checkMedicineReminders() {
         if (!Array.isArray(S.reminders)) return;
         const now = new Date();
         const day = now.toLocaleDateString("en-CA");
-        const time = `${String(now.getHours()).padStart(2,"0")}:${String(now.getMinutes()).padStart(2,"0")}`;
+        const nowMinutes = now.getHours() * 60 + now.getMinutes();
         for (const reminder of S.reminders) {
           const dueAt = reminder.scheduledAt ? Date.parse(reminder.scheduledAt) : NaN;
           const oneTimeDue = Number.isFinite(dueAt) && dueAt <= now.getTime() && !reminder.firedAt;
           const withinDateRange = (!reminder.startDate || day >= reminder.startDate) && (!reminder.endDate || day <= reminder.endDate);
           const selectedDay = !Array.isArray(reminder.days) || !reminder.days.length || reminder.days.includes(now.getDay());
-          const dailyDue = !reminder.scheduledAt && withinDateRange && selectedDay && reminder.time === time && reminder.lastFired !== day;
+          const [remHour, remMin] = String(reminder.time || "").split(":").map(Number);
+          const scheduledMinutes = Number.isFinite(remHour) && Number.isFinite(remMin) ? remHour * 60 + remMin : -1;
+          const inCatchUpWindow = scheduledMinutes >= 0 && nowMinutes >= scheduledMinutes && nowMinutes <= scheduledMinutes + 30;
+          const alreadyTakenToday = Array.isArray(reminder.takenDates) && reminder.takenDates.includes(day);
+          const dailyDue = !reminder.scheduledAt && withinDateRange && selectedDay && inCatchUpWindow && reminder.lastFired !== day && !alreadyTakenToday;
           if (!oneTimeDue && !dailyDue) continue;
+          const lockKey = `mrdoc_rem_${reminder.id}_${oneTimeDue ? "once" : day}`;
+          if (!claimReminderLock(lockKey)) continue;
           const record = workspaceRecord(reminder.recordId);
           const careRecord = reminder.type === "care" && record && !isDemo(record) && !isUnavailable(record) ? record : null;
           const med = reminder.type === "care" ? null : record?.medicines?.[reminder.medicineIndex];
@@ -3130,8 +3149,9 @@
         list.insertAdjacentHTML("beforeend", appointments.map(item => {
           const at = new Date(`${item.date}T${item.time}:00`), alertAt = new Date(at.getTime() - item.reminderMinutes * 60000);
           const status = item.reminderFiredAt ? "Alert shown" : at.getTime() <= Date.now() ? "Appointment time passed" : "Upcoming";
+          const alertDateStr = `${alertAt.getFullYear()}-${String(alertAt.getMonth() + 1).padStart(2, "0")}-${String(alertAt.getDate()).padStart(2, "0")}`;
           const alertTimeStr = `${String(alertAt.getHours()).padStart(2, "0")}:${String(alertAt.getMinutes()).padStart(2, "0")}`;
-          const alertLabel = `${formatDisplayDate(alertAt.toISOString().slice(0, 10))} · ${formatDisplayTime(alertTimeStr)}`;
+          const alertLabel = `${formatDisplayDate(alertDateStr)} · ${formatDisplayTime(alertTimeStr)}`;
           const apptLabel = `Appointment${item.facility ? ` · ${item.facility}` : ""}`;
           return `<article class="reminder-center-item" role="listitem"><div><b>${esc(apptLabel)}</b><small>Alert: ${esc(alertLabel)}</small><small>${esc(status)} · while Mr.Doc is open</small></div><button class="btn-sm btn-sec reminder-trash-btn" type="button" data-remove-appointment-reminder="${esc(item.id)}" data-reminder-name="${esc(apptLabel)}" aria-label="Remove reminder for ${esc(apptLabel)}" title="Remove reminder">${trashSvg}</button></article>`;
         }).join(""));
@@ -3201,7 +3221,8 @@
             if (activePage === "appointments") renderAppointmentsPage();
           }
           return matches.length;
-        } catch (_) {
+        } catch (error) {
+          if (manual) notify(error?.message || "Could not check clinic replies right now.", true);
           return 0;
         } finally {
           checkingReplies = false;
@@ -3370,7 +3391,7 @@
               <div class="ocr-review-layout">
                 ${previewUrl ? `<figure class="ocr-original"><figcaption>Uploaded document</figcaption><img src="${esc(previewUrl)}" alt="Uploaded prescription or report"></figure>` : ""}
                 <div class="ocr-transcription-copy">
-                  <pre>${esc(curR.verbatimTranscription || (selected.importedFromFile ? "Imported as structured clinical data. A source document image was not included in this file." : "No readable text was returned. Please try a clearer, well-lit image."))}</pre>
+                  <pre>${curR.verbatimTranscription || (selected.importedFromFile ? "Imported as structured clinical data. A source document image was not included in this file." : "No readable text was returned. Please try a clearer, well-lit image.")}</pre>
                   <p>Handwriting and image quality can affect OCR. Confirm important details with the original document.</p>
                 </div>
               </div>
@@ -3413,7 +3434,7 @@
                       : `Model estimate ${confidence}%`;
                   return `
                   <article class="medicine-review-row" data-med-review="${index}">
-                    <div class="medicine-review-row-head"><b>${esc(m.name && m.name.toLowerCase() !== "illegible" ? m.name : `Medicine ${index + 1}`)}</b>${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}<span class="confidence-badge ${confidenceClass}">${confidenceLabel}</span></div>
+                    <div class="medicine-review-row-head"><b>${m.name && m.name.toLowerCase() !== "illegible" ? m.name : `Medicine ${index + 1}`}</b>${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}<span class="confidence-badge ${confidenceClass}">${confidenceLabel}</span></div>
                     <div class="medicine-review-fields">
                       <label>Medicine name<input data-med-field="name" value="${m.name || ""}" autocomplete="off"></label>
                       <label>Strength / dose<input data-med-field="strength" value="${m.strength || m.dosage || ""}" autocomplete="off"></label>
@@ -3623,12 +3644,38 @@
           });
           if (!confirmed) return;
           if (cloudAuth) {
+            const priorState = S;
+            try {
+              const filesRes = await window.MrDocAccount.fetch("/api/files/list", { credentials: "same-origin" });
+              if (filesRes.ok) {
+                const filesPayload = await filesRes.json();
+                for (const f of (filesPayload.files || [])) {
+                  if (!f?.id) continue;
+                  await window.MrDocAccount.fetch("/api/files/delete", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json", "X-CSRF-Token": cloudAuth.csrfToken },
+                    credentials: "same-origin",
+                    body: JSON.stringify({ fileId: f.id }),
+                  });
+                }
+              }
+            } catch (_) {
+              notify("Uploaded cloud files could not be deleted right now. Please try again while connected.", true);
+              return;
+            }
             S = hydrateWorkspaceState({ lang: S.lang, voice: S.voice, readerMode: S.readerMode });
-            try { await syncAccountWorkspace(); } catch (_) {}
+            const cleared = await syncAccountWorkspace({ force: true });
+            if (!cleared) {
+              S = priorState;
+              notify("Cloud data could not be cleared. Your records are still kept so nothing gets out of sync.", true);
+              return;
+            }
           }
           try {
             localStorage.removeItem("carely");
             localStorage.removeItem("mrdoc_tour_done_v2");
+            localStorage.removeItem("mrdoc_cloud_updated_at");
+            localStorage.setItem("mrdoc_cloud_dirty", "0");
           } catch (_) {
             notify("Browser storage could not be cleared. Please try again.", true);
             return;
@@ -3676,6 +3723,11 @@
             };
           });
           confirmMeds.onclick = () => {
+            if (!confirmAck.checked) {
+              notify("Please confirm you checked the details against the original document first.", true);
+              return;
+            }
+            const priorSnapshot = JSON.parse(JSON.stringify(selected));
             selected.medicines = selected.medicines.map((medicine, index) => {
               const row = el.querySelector(`[data-med-review="${index}"]`);
               if (!row) return medicine;
@@ -3684,19 +3736,21 @@
                   .querySelector(`[data-med-field="${field}"]`)
                   ?.value.trim() || "";
               const name = value("name");
+              const strengthVal = value("strength");
+              const verified = Boolean(name) && name.toLowerCase() !== "illegible";
               return {
                 ...medicine,
                 name,
-                strength: value("strength"),
-                dosage: value("strength"),
+                strength: strengthVal,
+                dosage: medicine.dosage || strengthVal,
                 form: value("form"),
                 frequency: value("frequency"),
                 timing: value("timing"),
                 duration: value("duration"),
                 instructions: value("instructions"),
-                userVerified: !!name && name.toLowerCase() !== "illegible",
-                needsReview: !name || name.toLowerCase() === "illegible",
-                reviewReason: name && name.toLowerCase() !== "illegible" ? "" : medicine.reviewReason,
+                userVerified: verified,
+                needsReview: !verified,
+                reviewReason: verified ? "" : medicine.reviewReason,
               };
             });
             const diagnoses = el.querySelector("#review-diagnoses")?.value || "";
@@ -3705,17 +3759,24 @@
             selected.injuryDescription = el.querySelector("#review-injury-description")?.value.trim() || "";
             selected.cause = el.querySelector("#review-cause")?.value.trim() || "";
             selected.documentReviewed = true;
-            if (selected.medicines.length) selected.medicinesConfirmed = true;
+            selected.medicinesConfirmed = selected.medicines.length > 0 && selected.medicines.every((medicine) => medicine.userVerified && !medicine.needsReview);
             selected.reviewRequired = selected.reviewItems.length > 0 || selected.medicines.some((medicine) => medicine.needsReview) || selected.labTests.some((test) => test.needsReview);
             syncReviewedRecordBundle(selected);
             syncAutoReminders(selected);
             selected.confirmedByUserAt = new Date().toISOString();
-            save();
+            if (!save()) {
+              Object.assign(selected, priorSnapshot);
+              syncAutoReminders(selected);
+              notify("Your browser storage is full, so these corrections could not be saved yet.", true);
+              return;
+            }
             renderRecordsPage();
             renderTimelinePage();
             renderProfilePage();
             notify(
-              "Your corrections are saved to this record.",
+              selected.reviewRequired
+                ? "Saved. Any remaining unverified items stay marked for review."
+                : "Your corrections are saved to this record.",
             );
           };
         }
@@ -5637,11 +5698,6 @@
           );
         const resolvedPreview = previewUrl || (record.fileUrl && !/pdf$/i.test(record.fileMimeType || "") ? record.fileUrl : "");
         if (resolvedPreview) recordPreviews.set(record.id, resolvedPreview);
-        if (record.id.startsWith("REC-OCR-") && record.medicines.length) {
-          const clearMedicines = record.medicines.every((medicine) => !medicine.needsReview && medicine.name && medicine.name.toLowerCase() !== "illegible");
-          record.medicinesConfirmed = clearMedicines;
-          if (record.medicinesConfirmed) record.medicines.forEach((medicine) => { medicine.userVerified = true; });
-        }
         if (familyMemberId) {
           const familyMember = S.familyMembers.find((member) => member.id === familyMemberId);
           if (!familyMember) throw new Error("The family profile could not be found. Your report was not added.");
@@ -5663,6 +5719,11 @@
           setExp("supportive", 1600);
           return;
         }
+        const prevRecords = [...S.records];
+        const prevCurRecord = S.curRecord;
+        const prevProfileName = S.profile.name;
+        const chat = cur() || newChat();
+        const prevMsgsLen = chat.msgs.length;
         const index = S.records.findIndex((r) => r.id === record.id);
         const possibleDup = index < 0 ? findDuplicateRecord(record, S.records) : null;
         if (index < 0) S.records.unshift(record);
@@ -5670,7 +5731,6 @@
         syncAutoReminders(record);
         if (!S.profile.name && record.patientName && !record.reviewItems.some(item => item.field === "patientName")) S.profile.name = record.patientName;
         S.curRecord = record.id;
-        const chat = cur() || newChat();
         chat.msgs.push({
           role: "assistant",
           text: isDemo(record)
@@ -5678,7 +5738,13 @@
             : "Your report is ready. Here are the key details:",
           recordId: record.id,
         });
-        save();
+        if (!save()) {
+          S.records = prevRecords;
+          S.curRecord = prevCurRecord;
+          S.profile.name = prevProfileName;
+          chat.msgs.length = prevMsgsLen;
+          throw new Error("This report could not be saved. Free some browser storage and try again.");
+        }
         const reportReadyMessages = {
           en: `${record.title || "Your report"} is ready in Mr.Doc.`,
           hi: `${record.title || "आपकी रिपोर्ट"} Mr.Doc में तैयार है।`,
@@ -6699,7 +6765,8 @@
           Object.entries(v.changes).forEach(([selector,value]) => voiceField(selector,value));
           return manual(v.target,"Your changes are filled in. Check them carefully against the original information, then use the highlighted Save control.",v.event);
         }
-        if (task.action === "notifications" || task.action === "watch") { switchPage("me"); return manual(task.action === "notifications"?"#enable-notifications":"#connect-watch",task.action === "notifications"?"Tap Enable notifications, then choose whether to allow them in your browser.":"Tap Connect a watch to read the setup information. This prototype does not receive watch data."); }
+        if (task.action === "notifications") { switchPage("me"); return manual("#enable-notifications","Tap Enable notifications, then choose whether to allow them in your browser."); }
+        if (task.action === "watch") { switchPage("me"); return "Wearable provider sync is coming soon and is not active in this version yet."; }
         if (task.action === "reviewReport") { const record=S.records.find(r=>r.id===v.id);if(!record)return "That report is no longer available.";S.curRecord=record.id;switchPage("records");openOcrReview(record);return "The report review is open. Compare the original, then say fill this form to correct fields by voice. Save corrections only after checking them."; }
         if (task.action === "profileDraft") {
           switchPage("me"); document.querySelector("#mh-profile-edit").hidden=false;
@@ -6898,11 +6965,15 @@
             throw new Error("Choose a supported profile field to highlight.");
           }
           if (!window.MrDocGuides?.GUIDES?.[guideId]) throw new Error("That guided walkthrough is not available.");
-          pendingGuideStartId = guideId;
-          pendingGuideOptions = {
+          const gOpts = {
             ...(Array.isArray(v.stepPrompts) && v.stepPrompts.length ? { stepPrompts: v.stepPrompts } : {}),
             ...(typeof v.micHandoff === "string" && v.micHandoff.trim() ? { micHandoff: v.micHandoff.trim() } : {}),
           };
+          pendingGuideQueue.push({ id: guideId, options: gOpts });
+          if (!pendingGuideStartId) {
+            pendingGuideStartId = guideId;
+            pendingGuideOptions = gOpts;
+          }
           return { status: "awaiting_user", message: "Follow the on-screen highlights to find the control you requested." };
         }
         if (action.type === "prepare_draft") {
@@ -6912,7 +6983,11 @@
         }
         if (action.type === "cancel_draft") { visibleAssistantDraftId = ""; return { status: "draft_cancelled", message: "Draft discarded. No saved record was deleted." }; }
         if (action.type === "review_draft") { const draft = state.drafts.find(item => item.id === action.draftId); previewAssistantDraft(draft); assistantUi.focus(draft?.id); return { status: "needs_review", message: "Your draft is open for review. It is not saved yet." }; }
-        if (action.type === "navigate") { navigate(v.page); return { status: "opened", message: "Opened " + v.page.replaceAll("-", " ") + "." }; }
+        if (action.type === "navigate") {
+          if (!$(`#view-${v.page}`)) throw new Error("That section is not available in this version of Mr.Doc.");
+          navigate(v.page);
+          return { status: "opened", message: "Opened " + v.page.replaceAll("-", " ") + "." };
+        }
         if (["show_record", "explain_record", "review_record", "print_record"].includes(action.type)) {
           const record = workspaceRecord(v.recordId); if (!record) throw new Error("That report is no longer available.");
           const member = S.familyMembers.find(member => member.records.some(item => item.id === record.id));
@@ -6959,7 +7034,8 @@
           if (checkCrossTabAccountState()) throw new Error(ACCOUNT_CONFLICT_MSG);
           if (cloudAuth && localStorage.getItem("mrdoc_cloud_dirty") === "1") {
             clearTimeout(cloudSaveTimer);
-            if (!await syncAccountWorkspace()) throw new Error("Your request is saved on this device. Account sync needs attention before I can use your current account information. Please retry after reconnecting.");
+            const synced = await syncAccountWorkspace();
+            if (!synced) notify("Account sync is temporarily unavailable; answering with your last synced account state.", true);
           }
         },
         getContext: () => ({ conversationId: cur()?.id, accountId: cloudAuth?.user.id || "", guest: !cloudAuth,
@@ -6998,15 +7074,17 @@
       let pendingChat = null;
       let pendingGuideStartId = "";
       let pendingGuideOptions = {};
+      let pendingGuideQueue = [];
       function matchStandaloneGuideCommand(text) {
         const trimmed = String(text || "").trim();
         // Let multi-part conversational questions go through the AI so reply & stepPrompts match what the user asked.
-        if (!trimmed || /\b(?:and|also|then|plus|where|how|why|what|show|can you|please|log\s*out|sign\s*out)\b|[;?,]/i.test(trimmed)) return null;
+        if (!trimmed || /\b(?:and|also|then|plus|why|what|log\s*out|sign\s*out)\b|[;,]/i.test(trimmed)) return null;
         if (/(?:మరియు|అలాగే|తర్వాత|ఎందుకు|ఏమిటి|అంటే\s*ఏమి)/.test(trimmed)) return null;
         if (/\b(?:demo|example|simulate|hypothetical|what happens|how (?:will|would) you)\b/i.test(trimmed)) return null;
         if (!window.MrDocVoiceActions?.create || voiceTasks?.isActive()) return null;
         const statelessTask = window.MrDocVoiceActions.create({ getContext: voiceActionContext }).handle(trimmed);
         if (!statelessTask || statelessTask.type !== "action") return null;
+        if (/\b(?:where|how|show|can you|please)\b|\?/i.test(trimmed) && statelessTask.action !== "guide") return null;
         if (!["guide", "theme", "language", "reader", "reminders", "qr", "upload", "camera", "close", "tutorial"].includes(statelessTask.action)) return null;
         return statelessTask;
       }
@@ -7038,6 +7116,7 @@
         const request = { chatId: chat.id, controller: new AbortController() };
         pendingChat = request;
         pendingGuideStartId = "";
+        pendingGuideQueue = [];
         stopSpeech();
         finishActiveTextStream();
         assistantChoices = []; assistantControls = [];
@@ -7066,6 +7145,13 @@
           renderDrawerChats();
           renderAssistantWorkspace();
           window.dispatchEvent(new Event("mrdoc:conversation-updated"));
+          if (options.fromVoiceOverlay) {
+            if (["guide", "tutorial", "close"].includes(standaloneGuide.action)) {
+              if (standaloneGuide.action === "close") window.MrDocCloseVoice?.();
+              return { reply, handoff: true, audio: "" };
+            }
+            return { reply, handoff: false, audio: "" };
+          }
           if (voice && options.speak !== false && standaloneGuide.action !== "guide" && standaloneGuide.action !== "tutorial") {
             speakText(reply, "", true, { bubbleEl: replyBubble });
           }
@@ -7078,13 +7164,18 @@
           const result = await assistantController.turn(text, { signal: request.controller.signal });
           if (pendingChat !== request || S.active !== chat.id) {
             pendingGuideStartId = "";
+            pendingGuideQueue = [];
             removeThinkingBubble();
             return null;
           }
-          const guideToStart = pendingGuideStartId;
-          const guideOptions = pendingGuideOptions || {};
+          const guideQueue = pendingGuideQueue.length
+            ? [...pendingGuideQueue]
+            : (pendingGuideStartId ? [{ id: pendingGuideStartId, options: pendingGuideOptions || {} }] : []);
+          const guideToStart = guideQueue[0]?.id || "";
+          const guideOptions = guideQueue[0]?.options || {};
           pendingGuideStartId = "";
           pendingGuideOptions = {};
+          pendingGuideQueue = [];
           assistantChoices = result.choices;
           assistantSpeechLanguage = result.replyLanguage || "";
           const replyCards = Array.isArray(result.uiCards) ? result.uiCards : [];
@@ -8019,6 +8110,10 @@
                     if (!session.vadSpeaking && session.vadHighFrames >= 4) {
                       session.vadSpeaking = true;
                       clearTimeout(session.silenceTimer);
+                      clearTimeout(session.vadMaxTimer);
+                      session.vadMaxTimer = setTimeout(() => {
+                        if (session.alive && session.vadSpeaking) session.vadFinishTurn?.();
+                      }, 14000);
                       syncVoiceChrome(session.current, true);
                       setVoiceStatusText(voiceCopy().hearing, { user: true });
                     }
@@ -8028,7 +8123,7 @@
                         if (session.alive && session.vadActive && session.vadSpeaking) {
                           session.vadFinishTurn?.();
                         }
-                      }, 1800);
+                      }, 2400);
                     }
                   } else {
                     session.vadHighFrames = 0;
@@ -8269,12 +8364,24 @@
           const voiceCommandHelp = document.querySelector("#voice-command-help");
           if (voiceCommandHelp) voiceCommandHelp.onclick = () => { if (session.alive) handleTranscript("voice help"); };
 
+          const retryOrCloseVoice = async (promptText) => {
+            if (!session.alive) return;
+            session.idlePrompts += 1;
+            if (session.idlePrompts >= 2) {
+              closeVoiceOverlay();
+              return;
+            }
+            if (promptText) await speak(promptText);
+            if (session.alive) listen({ keepStatus: true });
+          };
+
           // 3) Listen using adaptive VAD + MediaRecorder -> /api/transcribe (with SpeechRecognition fallback)
           const listenWithBrowserSR = ({ keepStatus = false } = {}) => {
             if (!session.alive) return;
             stopCapture(session);
             if (!SR) {
-              setVoiceState(session, "listening", "Voice transcription needs a Sarvam or Gemini API key, or browser speech support.");
+              notify("Voice transcription needs a Sarvam or Gemini API key, or browser speech support.", true);
+              closeVoiceOverlay();
               return;
             }
             setVoiceState(session, "listening", keepStatus ? undefined : voiceCopy().listening);
@@ -8389,19 +8496,16 @@
             };
             session.vadFinishTurn = finishTurn;
 
-            session.silenceTimer = setTimeout(async () => {
+            session.silenceTimer = setTimeout(() => {
               if (!session.alive || finished || session.vadSpeaking) return;
               finished = true;
               stopCapture(session);
-              session.idlePrompts += 1;
-              if (session.idlePrompts >= 2) { closeVoiceOverlay(); return; }
-              await speak(voiceCopy().retry);
-              if (session.alive) listen({ keepStatus: true });
+              void retryOrCloseVoice(voiceCopy().retry);
             }, VOICE_SILENCE_MS);
 
             session.vadMaxTimer = setTimeout(() => {
               if (session.vadSpeaking) finishTurn();
-            }, 12000);
+            }, 14000);
 
             recorder.ondataavailable = (e) => {
               if (e.data?.size) chunks.push(e.data);
@@ -8409,13 +8513,12 @@
             recorder.onstop = async () => {
               if (!session.alive || !session.vadSpeaking) return;
               if (session.vadSpeechFrames < 4 || session.vadPeakRms < 0.02) {
-                await speak(voiceCopy().retry);
-                if (session.alive) listen({ keepStatus: true });
+                await retryOrCloseVoice(voiceCopy().retry);
                 return;
               }
               const blob = new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" });
               if (!blob.size) {
-                listen({ keepStatus: true });
+                await retryOrCloseVoice(voiceCopy().retry);
                 return;
               }
               setVoiceState(session, "transcribing", voiceCopy().transcribing);
@@ -8439,8 +8542,7 @@
                   if (!session.alive) return;
                   await handleTranscript(transcript);
                 } else {
-                  await speak(voiceCopy().noWordsRetry);
-                  if (session.alive) listen({ keepStatus: true });
+                  await retryOrCloseVoice(voiceCopy().noWordsRetry);
                 }
               } catch (err) {
                 if (!session.alive) return;
@@ -8450,8 +8552,7 @@
                   listenWithBrowserSR({ keepStatus });
                   return;
                 }
-                await speak(voiceCopy().serviceErrRetry);
-                if (session.alive) listen({ keepStatus: true });
+                await retryOrCloseVoice(voiceCopy().serviceErrRetry);
               }
             };
             recorder.start(150);
@@ -8903,7 +9004,15 @@
           try {
             clearTimeout(cloudSaveTimer);
             const saved = await syncAccountWorkspace();
-            if (!saved) throw new Error("Your latest changes could not be confirmed as saved. Stay signed in and try again before signing out.");
+            if (!saved) {
+              const forceSignOut = await confirmAction({
+                title: "Sign out without finishing cloud sync?",
+                message: "Your latest changes on this device could not be synced right now. Stay signed in to retry, or sign out anyway.",
+                confirmLabel: "Sign out anyway",
+                cancelLabel: "Stay signed in",
+              });
+              if (!forceSignOut) return;
+            }
             const response = await window.MrDocAccount.fetch("/api/auth/logout", {
               method: "POST",
               credentials: "same-origin",

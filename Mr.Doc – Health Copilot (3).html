@@ -28,7 +28,7 @@
         }
       })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=20261130d" />
+    <link rel="stylesheet" href="styles.css?v=20261202b" />
     <link rel="stylesheet" href="motion-tokens.css?v=20261128h" />
     <link rel="stylesheet" href="guide-overlay.css?v=20261130d" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -228,19 +228,19 @@
       <div class="mobile-drawer-extras" id="mobile-drawer-extras" aria-label="Quick tools and language">
         <div class="mobile-drawer-subhead">QUICK TOOLS</div>
         <div class="mobile-drawer-tools-grid">
-          <button type="button" class="mobile-tool-pill" data-mobile-action="guide">
+          <button type="button" class="mobile-tool-pill" data-mobile-action="guide" data-mobile-guide-id="nav-guidance">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4.2 12.6c.8.6 1.2 1.4 1.2 2.4h6c0-1 .4-1.8 1.2-2.4A7 7 0 0 0 12 2Z"/></svg>
             <span>Guidance</span>
           </button>
-          <button type="button" class="mobile-tool-pill" data-mobile-action="appointments">
+          <button type="button" class="mobile-tool-pill" data-mobile-action="appointments" data-mobile-guide-id="nav-appointments">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
             <span>Visits</span>
           </button>
-          <button type="button" class="mobile-tool-pill" data-mobile-action="qr">
+          <button type="button" class="mobile-tool-pill" data-mobile-action="qr" data-mobile-guide-id="nav-qr">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg>
             <span>My QR</span>
           </button>
-          <button type="button" class="mobile-tool-pill" data-mobile-action="tutorial">
+          <button type="button" class="mobile-tool-pill" data-mobile-action="tutorial" data-mobile-guide-id="nav-tutorial">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             <span data-i18n="tutorial">Tutorial</span>
           </button>
@@ -442,25 +442,25 @@
 
     <!-- Floating Pill Bottom Dock (Mobile) -->
     <nav class="mobile-bottom-dock" id="mobile-bottom-dock" aria-label="Quick navigation">
-      <button type="button" class="mobile-dock-item on" data-dock-page="chat" aria-current="page" aria-label="Home">
+      <button type="button" class="mobile-dock-item on" data-dock-page="chat" data-mobile-guide-id="nav-chat" aria-current="page" aria-label="Home">
         <span class="mobile-dock-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H14v-6h-4v6H4.5A1.5 1.5 0 0 1 3 20Z"/></svg>
         </span>
         <span class="mobile-dock-label">Home</span>
       </button>
-      <button type="button" class="mobile-dock-item" data-dock-page="records" aria-label="Health records">
+      <button type="button" class="mobile-dock-item" data-dock-page="records" data-mobile-guide-id="nav-records" aria-label="Health records">
         <span class="mobile-dock-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 3H7a2.5 2.5 0 0 0-2.5 2.5v13A2.5 2.5 0 0 0 7 21h10a2.5 2.5 0 0 0 2.5-2.5V8.5Z"/><path d="M14 3v5.5h5.5"/><path d="M8.5 13h7"/><path d="M8.5 17h4.5"/></svg>
         </span>
         <span class="mobile-dock-label">Records</span>
       </button>
-      <button type="button" class="mobile-dock-item" data-dock-page="timeline" aria-label="Timeline">
+      <button type="button" class="mobile-dock-item" data-dock-page="timeline" data-mobile-guide-id="nav-timeline" aria-label="Timeline">
         <span class="mobile-dock-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.8-6H21"/></svg>
         </span>
         <span class="mobile-dock-label">Timeline</span>
       </button>
-      <button type="button" class="mobile-dock-item" data-dock-page="details" aria-label="Health details">
+      <button type="button" class="mobile-dock-item" data-dock-page="details" data-mobile-guide-id="nav-details" aria-label="Health details">
         <span class="mobile-dock-icon">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 8.5c0 5-7.5 10.5-7.5 10.5S4.5 13.5 4.5 8.5A4.2 4.2 0 0 1 12 6a4.2 4.2 0 0 1 7.5 2.5Z"/><path d="M8.5 11.5h2l1.2-2.5 1.6 4.2 1.2-1.7h1.5"/></svg>
         </span>
@@ -744,13 +744,13 @@
     <script src="assets/vendor/qrcode.min.js"></script>
     <script src="health-data.js"></script>
     <script src="/entry/floating-doctor.js?v=20261130d"></script>
-    <script src="guides-registry.js?v=20261130d"></script>
-    <script src="guide-overlay.js?v=20261130d"></script>
-    <script src="guide-engine.js?v=20261130d"></script>
+    <script src="guides-registry.js?v=20261202b"></script>
+    <script src="guide-overlay.js?v=20261202b"></script>
+    <script src="guide-engine.js?v=20261202b"></script>
     <script src="voice-tasks.js?v=20261128d"></script>
-    <script src="voice-actions.js?v=20261129j"></script>
+    <script src="voice-actions.js?v=20261202b"></script>
     <script src="/entry/prescription-demo.js?v=20261130d"></script>
-    <script src="app.js?v=20261130d"></script>
+    <script src="app.js?v=20261202b"></script>
     <script>
       // Keep the illustrated stage as the default. Add ?preview3d=1 when
       // explicitly reviewing the GLB character through a local server.

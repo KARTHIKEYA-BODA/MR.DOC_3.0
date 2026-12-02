@@ -25,18 +25,24 @@
 
     let activeRun = null;
 
-    const findTarget = (targetId) => {
-      const el = /** @type {HTMLElement | null} */ (document.querySelector(`[data-guide-id="${CSS.escape(targetId)}"]`));
-      if (!el || el.hidden || el.offsetParent === null) {
-        // Fixed elements (like drawer or top bar) can have null offsetParent if fixed; check rect
-        if (el && !el.hidden) {
-          const r = el.getBoundingClientRect();
-          if (r.width > 0 && r.height > 0) return el;
-        }
-        return null;
-      }
+    const isTargetVisible = (el) => {
+      if (!el || el.hidden) return false;
       const r = el.getBoundingClientRect();
-      return r.width > 0 && r.height > 0 ? el : null;
+      if (!(r.width > 0 && r.height > 0)) return false;
+      if (typeof window !== "undefined" && typeof window.getComputedStyle === "function") {
+        const cs = window.getComputedStyle(el);
+        if (cs.display === "none" || cs.visibility === "hidden") return false;
+      }
+      return true;
+    };
+
+    const findTarget = (targetId) => {
+      const sel = `[data-guide-id="${CSS.escape(targetId)}"]`;
+      const primary = /** @type {HTMLElement | null} */ (document.querySelector(sel));
+      if (isTargetVisible(primary)) return primary;
+      const mobileFallback = /** @type {HTMLElement | null} */ (document.querySelector(`[data-mobile-guide-id="${CSS.escape(targetId)}"]`));
+      if (isTargetVisible(mobileFallback)) return mobileFallback;
+      return null;
     };
 
     const waitForTarget = (targetId, timeoutMs = registry.TARGET_WAIT_MS) =>
@@ -123,10 +129,13 @@
         }
         return next;
       });
-      const sidebarIds = new Set(["nav-chat", "nav-records", "nav-timeline", "nav-more", "nav-body", "nav-details", "nav-family-records", "nav-settings", "nav-signout", "nav-chats-history", "nav-expand-sidebar", "theme-light", "theme-dark"]);
-      const moreIds = new Set(["nav-body", "nav-details", "nav-family-records"]);
-      if (steps.length && moreIds.has(steps[0].targetId)) {
-        const target = document.querySelector(`[data-guide-id="${steps[0].targetId}"]`);
+      const sidebarIds = new Set(["nav-chat", "nav-records", "nav-timeline", "nav-more", "nav-details", "nav-family-records", "nav-settings", "nav-signout", "nav-chats-history", "nav-expand-sidebar", "theme-light", "theme-dark"]);
+      const drawerMobileIds = new Set(["nav-guidance", "nav-appointments", "nav-qr", "nav-tutorial"]);
+      const moreIds = new Set(["nav-details", "nav-family-records"]);
+      const firstId = steps.length ? steps[0].targetId : "";
+      const mobileDockAlreadyVisible = Boolean(firstId && isTargetVisible(document.querySelector(`.mobile-bottom-dock [data-mobile-guide-id="${CSS.escape(firstId)}"]`)));
+      if (!mobileDockAlreadyVisible && steps.length && moreIds.has(firstId)) {
+        const target = document.querySelector(`[data-guide-id="${firstId}"]`);
         const moreSec = target?.closest?.(".drawer-more-sec");
         if (moreSec && !moreSec.classList.contains("show")) {
           steps.unshift({
@@ -135,7 +144,8 @@
           });
         }
       }
-      if (steps.length && sidebarIds.has(steps[0].targetId) && !deps.isDrawerOpenForSidebarTarget()) {
+      const needsDrawerForMobileTool = Boolean(firstId && drawerMobileIds.has(firstId) && !isTargetVisible(document.querySelector(`[data-guide-id="${CSS.escape(firstId)}"]`)));
+      if (!mobileDockAlreadyVisible && steps.length && (sidebarIds.has(firstId) || needsDrawerForMobileTool) && !deps.isDrawerOpenForSidebarTarget()) {
         steps.unshift({
           targetId: "nav-burger",
           say: "Tap the menu button to open the sidebar.",
@@ -316,7 +326,7 @@
 
       const launch = () => {
         // Close any open modal overlay (e.g. QR or Reminders) so cross-section navigation works cleanly
-        ["qr-overlay", "reminders-overlay"].forEach((id) => {
+        ["health-qr-overlay", "qr-overlay", "reminders-overlay"].forEach((id) => {
           const modal = document.getElementById(id);
           if (modal && !modal.hidden) {
             modal.querySelector("[id$='-close'], .close-btn, button[aria-label*='Close']")?.click();

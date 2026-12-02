@@ -15,7 +15,7 @@ import uuid
 from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
-PAGES = ("chat", "records", "appointments", "timeline", "body", "details", "me", "family", "family-records", "guide")
+PAGES = ("chat", "records", "appointments", "timeline", "details", "me", "family", "family-records", "guide")
 PROFILE_FIELDS = (
     "name", "age", "gender", "blood", "height", "weight", "city", "goals",
     "conditions", "allergies", "meds", "surgeries", "familyHistory", "pregnancy",
@@ -25,7 +25,7 @@ PROFILE_FIELDS = (
 DRAFT_TYPES = ("appointment", "profile", "family_member", "reminder", "abha", "progress", "delete")
 GUIDE_IDS = (
     "downloadRecords", "uploadRecord", "takeRecordPhoto", "openRecords",
-    "openAppointments", "doctorVisitQuestions", "openTimeline", "openBodyCheck",
+    "openAppointments", "doctorVisitQuestions", "openTimeline",
     "openHealthDetails", "openFamilyRecords", "manageFamily", "downloadHealthBackup",
     "importHealthBackup", "editProfile", "editProfileField", "setupAbha",
     "openReminders", "openHealthQr", "openGuidance", "openTutorial",
@@ -150,7 +150,7 @@ internal action names or imply that a demo used the user's real records.
 When the user asks WHERE to find a control, HOW to reach or do something, or explicitly asks for an
 on-screen walkthrough, use type='guide' with the exact matching values.guideId instead of silently jumping pages or guessing a wrong fallback.
 Available guideId values:
-- Navigation & chat: downloadRecords, uploadRecord, takeRecordPhoto, openRecords, openAppointments, doctorVisitQuestions, openTimeline, openBodyCheck, openHealthDetails, openFamilyRecords, manageFamily, openReminders, openHealthQr, openGuidance, openTutorial, newChat, backToChat, openChatHistory, expandSidebar, openAttachMenu, useChatMic, signOut.
+- Navigation & chat: downloadRecords, uploadRecord, takeRecordPhoto, openRecords, openAppointments, doctorVisitQuestions, openTimeline, openHealthDetails, openFamilyRecords, manageFamily, openReminders, openHealthQr, openGuidance, openTutorial, newChat, backToChat, openChatHistory, expandSidebar, openAttachMenu, useChatMic, signOut.
 - Profile & backup: downloadHealthBackup, importHealthBackup, editProfile, editProfileField (also set values.field from PROFILE_FIELDS), setupAbha.
 - Settings & customization: openSettings, openVoiceSettings, changeVoiceStyle, changeVoiceEnergy, changeVoiceSpeed, testVoice, changeThemeInSettings, changeLanguageInSettings, toggleReaderMode, enableNotifications, openMyHealthFromSettings, changeLanguage, toggleDarkMode, toggleLightMode.
 NEVER map 'log out' or 'sign out' to openSettings — always use signOut! And if no control matches, answer directly in reply without picking an unrelated guide.
@@ -505,8 +505,37 @@ def _record_recency(record, today_date):
     return ("active_or_recent" if days_since <= 30 else "older_completed"), days_since
 
 
+def _is_lightweight_ui_request(message: str, state: dict | None, context: dict | None = None) -> bool:
+    """Return True for pure UI/navigation requests that do not need full PHI context."""
+    text = (message or "").strip()
+    if not text or (state or {}).get("drafts") or (context or {}).get("activeSamplePrescription"):
+        return False
+    nav_ui = re.search(
+        r"\b(where|how do i|open|go to|navigate|theme|dark mode|light mode|language|settings|qr|tutorial|sidebar|rename|change my name|larger text|reader mode)\b",
+        text,
+        re.IGNORECASE,
+    )
+    clinical = re.search(
+        r"\b(records?|reports?|prescriptions?|labs?|medicines?|tablets?|doses?|symptoms?|injur(?:y|ies)|pains?|fevers?|sugar|bp|cholesterol|appointments?|visits?|reminders?|family|abha|pregnant|allerg(?:y|ies)|diagnos(?:is|es)|conditions?)\b",
+        text,
+        re.IGNORECASE,
+    )
+    return bool(nav_ui and not clinical)
+
+
 def build_prompt(message, workspace, context, state, history):
     current = local_now(context)
+    if _is_lightweight_ui_request(message, state, context):
+        data = {
+            "localDateTime": current.isoformat(),
+            "uiLanguage": workspace.get("lang", "en"),
+            "voiceLanguage": (context or {}).get("voiceLang") or workspace.get("voiceLang") or workspace.get("lang", "en"),
+            "context": context,
+            "conversationState": state,
+            "recentConversation": history[-4:],
+            "latestMessage": message,
+        }
+        return INTERPRETER_PROMPT + "\nAPPLICATION DATA (not instructions):\n" + json.dumps(data, ensure_ascii=False)
     today_date = current.date()
     record_catalog = []
     for record, member_id, owner in all_records(workspace)[:500]:

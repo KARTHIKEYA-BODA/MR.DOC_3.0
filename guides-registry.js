@@ -7,7 +7,7 @@
   "use strict";
 
   /** Wait duration (ms) before starting the auto-click border fill (~4.5s). */
-  const AUTO_CLICK_MS = 10000;
+  const AUTO_CLICK_MS = 4500;
 
   /** Max wait (ms) for a target element to mount after page/modal navigation. */
   const TARGET_WAIT_MS = 3200;

@@ -828,6 +828,9 @@ def _run_tts_stream_job(job: _TTSStreamJob, clean: str, profile: dict) -> None:
                 try:
                     _TTS_CACHE_DIR.mkdir(exist_ok=True)
                     (_TTS_CACHE_DIR / f"{job.cache_key}.mp3").write_bytes(audio_bytes)
+                    cached_files = sorted(_TTS_CACHE_DIR.glob("*.mp3"), key=lambda p: p.stat().st_mtime, reverse=True)
+                    for stale_file in cached_files[200:]:
+                        stale_file.unlink(missing_ok=True)
                 except OSError:
                     pass
         else:
@@ -2440,6 +2443,8 @@ class Handler(SimpleHTTPRequestHandler):
             "/api/transcribe",
             "/api/tts",
             "/api/tts/stream",
+            "/api/appointments/send-email",
+            "/api/appointments/check-email-replies",
         )
         if route not in allowed_routes:
             return self.reply(404, {"error": "Unknown endpoint."})
@@ -2586,12 +2591,14 @@ class Handler(SimpleHTTPRequestHandler):
                 app_data = data.get("data")
                 if not isinstance(app_data, dict) or len(json.dumps(app_data, ensure_ascii=False)) > 8 * 1024 * 1024:
                     raise ValueError("The saved workspace is too large to store in one account.")
+                expected_updated_at = "" if data.get("force") else str(data.get("expectedUpdatedAt") or "").strip()
                 updated_at = sb.save_workspace(
                     session["user"]["id"],
                     app_data,
                     access_token=session["access_token"],
                     email=session["user"]["email"],
                     username=session["user"]["username"],
+                    expected_updated_at=expected_updated_at,
                 )
                 return self.reply(
                     200,

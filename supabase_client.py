@@ -743,8 +743,18 @@ class SupabaseClient:
         use_secret: bool = False,
         email: str = "",
         username: str = "",
+        expected_updated_at: str = "",
     ) -> str:
         """Persist the full workspace state into normalized Postgres tables + user_data."""
+        if expected_updated_at:
+            current_rows = self._rest_select("user_data", {"user_id": f"eq.{user_id}"}, access_token=access_token, use_secret=use_secret)
+            current_updated_at = str((current_rows[0] if current_rows else {}).get("updated_at") or "")
+            if current_updated_at and current_updated_at != expected_updated_at:
+                raise SupabaseError(
+                    "Newer workspace changes exist on another tab or device. Reload to avoid overwriting newer records.",
+                    status_code=409,
+                    code="workspace_conflict",
+                )
         now_iso = datetime.now(timezone.utc).isoformat()
         lang = data.get("lang") if data.get("lang") in ("en", "hi", "te", "ta") else "en"
         onboarding_status = data.get("onboardingStatus") if data.get("onboardingStatus") in ("", "deferred", "complete") else ""

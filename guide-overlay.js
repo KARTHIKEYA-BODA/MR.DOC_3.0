@@ -274,6 +274,19 @@
       } else {
         if (top + bh > window.innerHeight - 16) top = box.top - bh - margin;
       }
+      if (!tapPill.hidden) {
+        const ptTop = parseFloat(tapPill.style.top || "0");
+        const ptH = tapPill.offsetHeight || 28;
+        const ptBottom = ptTop + ptH;
+        const ptLeft = parseFloat(tapPill.style.left || "0");
+        const ptW = tapPill.offsetWidth || 104;
+        const overlapsH = left < ptLeft + ptW + 8 && left + bw > ptLeft - 8;
+        const overlapsV = top < ptBottom + 8 && top + bh > ptTop - 8;
+        if (overlapsH && overlapsV) {
+          if (ptBottom + 10 + bh <= window.innerHeight - 14) top = ptBottom + 10;
+          else if (ptTop - 10 - bh >= 14) top = ptTop - 10 - bh;
+        }
+      }
       left = Math.max(14, Math.min(window.innerWidth - bw - 14, left));
       top = Math.max(14, Math.min(window.innerHeight - bh - 14, top));
       bubble.style.left = `${Math.round(left)}px`;

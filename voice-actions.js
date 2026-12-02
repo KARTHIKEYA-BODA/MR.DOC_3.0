@@ -157,7 +157,7 @@ function create(options={}){
    flow={kind:'form',fields:form.fields,values:{changes:{},target:form.target,event:form.event||''}};return ask('Which field should I fill? '+form.fields.map((f,i)=>`${i+1}: ${f.label}`).join('; '));
  }
  if(/\b(?:enable|turn on) notifications?\b/.test(s))return result('notifications',{}, {handoff:true});
- if(/\b(?:connect|set up) (?:a |my )?watch\b/.test(s))return result('watch',{}, {handoff:true});
+ if(/\b(?:connect|set up) (?:a |my )?watch\b/.test(s))return {type:'action',action:'watch',values:{},reply:'Wearable provider sync is coming soon and is not active in this version yet.',handoff:false};
  if(/\b(?:review|correct|verify)\b/.test(s)&&/\b(?:report|record|prescription)\b/.test(s))return selectFlow('reviewReport',ctx.records||[],'reviewReport','Which report should we review?');
  if(/\b(?:edit|update|fill|change|set)\b/.test(s)&&/\b(?:profile|my name|my age|my blood|my allergies|my conditions|my medicines|my notes)\b/.test(s)){
    flow={kind:'profile',values:{}};

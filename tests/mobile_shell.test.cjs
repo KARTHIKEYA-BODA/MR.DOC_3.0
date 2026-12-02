@@ -64,4 +64,10 @@ test("Mobile CSS and JS preserve typography, 44px targets, hidden mobile foot, d
   assert.match(appJs, /function attachAssistantExtras/);
   assert.match(appJs, /function renderEmptyStateHtml/);
   assert.match(appJs, /ui-date-presets/);
+  const guideEngineJs = fs.readFileSync(path.join(root, "guide-engine.js"), "utf8");
+  assert.match(guideEngineJs, /data-mobile-guide-id=/);
+  assert.match(guideEngineJs, /"health-qr-overlay"/);
+  assert.match(appJs, /alertAt\.getFullYear\(\)/);
+  assert.doesNotMatch(appJs, /alertAt\.toISOString\(\)\.slice\(0,\s*10\)/);
+  assert.doesNotMatch(appJs, /if\s*\(record\.medicinesConfirmed\)\s*record\.medicines\.forEach/);
 });

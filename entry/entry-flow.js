@@ -7,6 +7,13 @@
   const resetCompForm = $("auth-reset-complete-form");
   const statusEl = $("auth-status");
   let signup = false, startTutorial = false, activeSession = null;
+  const apiUrl = path => (window.MrDocAccount?.apiUrl ? window.MrDocAccount.apiUrl(path) : path);
+  const isRemoteApi = () => Boolean(window.MrDocAccount?.isRemoteApi?.());
+  const isNativeApp = () => Boolean(window.Capacitor?.isNativePlatform?.());
+  const apiFetch = (path, options = {}) => {
+    if (window.MrDocAccount?.fetch) return window.MrDocAccount.fetch(path, options);
+    return fetch(apiUrl(path), { credentials: "same-origin", ...options });
+  };
 
   function setStatus(message, isInfo = false) {
     statusEl.textContent = message || "";
@@ -221,8 +228,13 @@
     });
   }
 
-  async function hydrateAuthenticatedUser(user, csrfToken, isNewSignup = false) {
-    activeSession = { user, csrfToken };
+  async function hydrateAuthenticatedUser(user, csrfToken, isNewSignup = false, tokens = null) {
+    activeSession = {
+      user,
+      csrfToken,
+      ...(tokens?.accessToken ? { accessToken: tokens.accessToken } : {}),
+      ...(tokens?.refreshToken ? { refreshToken: tokens.refreshToken } : {}),
+    };
     window.MrDocAccount.acceptSession(activeSession);
     localStorage.removeItem("mrdoc_guest_mode");
     localStorage.removeItem("mrdoc_has_signed_out");
@@ -230,7 +242,7 @@
     localStorage.setItem("mrdoc_auth_email", user.email || "");
     localStorage.setItem("mrdoc_auth_username", user.username || "");
     localStorage.setItem("mrdoc_auth_completed", "1");
-    const dataResp = await fetch("/api/account/data", { credentials: "same-origin", cache: "no-store" });
+    const dataResp = await apiFetch("/api/account/data", { cache: "no-store" });
     const dataJson = await dataResp.json();
     if (!dataResp.ok || !dataJson.success) {
       throw new Error(dataJson.error || "Could not load your saved workspace.");
@@ -399,14 +411,13 @@
     setStatus("Connecting securely via Supabase Auth...", true);
     try {
       const initialData = signup ? { profile: { name: username } } : {};
-      const resp = await fetch(signup ? "/api/auth/register" : "/api/auth/login", {
+      const resp = await apiFetch(signup ? "/api/auth/register" : "/api/auth/login", {
         method: "POST",
-        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(
           signup
-            ? { username, email, password: pwd, remember: true, initialData }
-            : { email, password: pwd, remember }
+            ? { username, email, password: pwd, remember: true, initialData, ...(isRemoteApi() ? { clientMode: "bearer" } : {}) }
+            : { email, password: pwd, remember, ...(isRemoteApi() ? { clientMode: "bearer" } : {}) }
         ),
       });
       const result = await resp.json();
@@ -420,7 +431,10 @@
         setStatus(result.message || "Account created! Please check your email to confirm your account, then sign in.", true);
         return;
       }
-      await hydrateAuthenticatedUser(result.user, result.csrfToken, signup);
+      await hydrateAuthenticatedUser(result.user, result.csrfToken, signup, {
+        accessToken: result.accessToken || "",
+        refreshToken: result.refreshToken || "",
+      });
     } catch (error) {
       setStatus(error.message || "Could not sign in. Please try again.");
     } finally {
@@ -429,18 +443,28 @@
     }
   });
 
-  $("auth-google-btn")?.addEventListener("click", () => {
-    setStatus("Redirecting to Google sign-in...", true);
-    window.location.href = "/api/auth/oauth?provider=google";
-  });
-  $("auth-github-btn")?.addEventListener("click", () => {
-    setStatus("Redirecting to GitHub sign-in...", true);
-    window.location.href = "/api/auth/oauth?provider=github";
-  });
-  $("auth-x-btn")?.addEventListener("click", () => {
-    setStatus("Redirecting to X sign-in...", true);
-    window.location.href = "/api/auth/oauth?provider=twitter";
-  });
+  function startOAuthSignIn(provider, label) {
+    setStatus(`Redirecting to ${label} sign-in...`, true);
+    if (isNativeApp()) {
+      const oauthUrl = apiUrl(
+        `/api/auth/oauth?provider=${encodeURIComponent(provider)}&app_redirect=${encodeURIComponent("com.myapp.app://auth/callback")}`
+      );
+      const browserPlugin = window.Capacitor?.Plugins?.Browser;
+      if (browserPlugin?.open) {
+        browserPlugin.open({ url: oauthUrl }).catch(() => {
+          window.open(oauthUrl, "_system");
+        });
+        return;
+      }
+      window.open(oauthUrl, "_system");
+      return;
+    }
+    window.location.href = apiUrl(`/api/auth/oauth?provider=${encodeURIComponent(provider)}`);
+  }
+
+  $("auth-google-btn")?.addEventListener("click", () => startOAuthSignIn("google", "Google"));
+  $("auth-github-btn")?.addEventListener("click", () => startOAuthSignIn("github", "GitHub"));
+  $("auth-x-btn")?.addEventListener("click", () => startOAuthSignIn("twitter", "X"));
 
   resetReqForm?.addEventListener("submit", async event => {
     event.preventDefault();
@@ -451,9 +475,8 @@
     btn.textContent = "Sending...";
     setStatus("Sending password reset email...", true);
     try {
-      const resp = await fetch("/api/auth/request-reset", {
+      const resp = await apiFetch("/api/auth/request-reset", {
         method: "POST",
-        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ email }),
       });
@@ -480,9 +503,8 @@
     setStatus("Updating your password...", true);
     try {
       const token = sessionStorage.getItem("mrdoc_recovery_token") || "";
-      const resp = await fetch("/api/auth/reset-password", {
+      const resp = await apiFetch("/api/auth/reset-password", {
         method: "POST",
-        credentials: "same-origin",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ token, password: pwd }),
       });
@@ -537,13 +559,19 @@
       if (openAuth) {
         showAuth(false);
       }
-      const resp = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
+      const resp = await apiFetch("/api/auth/session", { cache: "no-store" });
       const sess = await resp.json();
       if (resp.ok && sess.authenticated && sess.user) {
-        activeSession = { user: sess.user, csrfToken: sess.csrfToken };
+        activeSession = {
+          user: sess.user,
+          csrfToken: sess.csrfToken,
+          ...(sess.accessToken ? { accessToken: sess.accessToken } : {}),
+        };
         window.MrDocAccount.acceptSession(activeSession);
         if (oauthDone) {
-          await hydrateAuthenticatedUser(sess.user, sess.csrfToken, false);
+          await hydrateAuthenticatedUser(sess.user, sess.csrfToken, false, {
+            accessToken: sess.accessToken || "",
+          });
         }
       }
     } catch (_) {
@@ -551,6 +579,47 @@
       document.documentElement.classList.remove("oauth-resuming");
     }
   })();
+
+  if (isNativeApp() && window.Capacitor?.Plugins?.App?.addListener) {
+    window.Capacitor.Plugins.App.addListener("appUrlOpen", async ({ url }) => {
+      if (!url || !url.startsWith("com.myapp.app://auth/callback")) return;
+      try { await window.Capacitor?.Plugins?.Browser?.close?.(); } catch (_) {}
+      try {
+        const parsed = new URL(url);
+        const query = parsed.searchParams;
+        const hash = new URLSearchParams((parsed.hash || "").replace(/^#/, ""));
+        const authError = query.get("auth_error") || hash.get("auth_error") || "";
+        if (authError) {
+          showAuth(false);
+          setStatus(authError);
+          return;
+        }
+        const accessToken = hash.get("access_token") || query.get("access_token") || "";
+        const refreshToken = hash.get("refresh_token") || query.get("refresh_token") || "";
+        if (!accessToken) return;
+        showAuth(false);
+        setStatus("Completing Google sign-in...", true);
+        const sessResp = await fetch(apiUrl("/api/auth/session"), {
+          cache: "no-store",
+          headers: {
+            Authorization: `Bearer ${accessToken}`,
+            "X-MrDoc-Client": "capacitor",
+          },
+        });
+        const sess = await sessResp.json();
+        if (!sessResp.ok || !sess.authenticated || !sess.user) {
+          throw new Error("Could not verify your sign-in session. Please try again.");
+        }
+        await hydrateAuthenticatedUser(sess.user, sess.csrfToken, false, {
+          accessToken,
+          refreshToken,
+        });
+      } catch (error) {
+        showAuth(false);
+        setStatus(error?.message || "Google sign-in failed. Please try again.");
+      }
+    });
+  }
   window.addEventListener("mrdoc:account-session", event => {
     if (event.detail?.user?.id === activeSession?.user?.id) activeSession = event.detail;
   });

@@ -2255,8 +2255,27 @@ def auth_rate_limited(key: str, limit: int = 12, window: int = 900) -> bool:
         return False
 
 
-def _oauth_callback_html() -> bytes:
-    return b"""<!doctype html>
+def _cors_allowed_origins() -> set[str]:
+    raw = os.environ.get("CORS_ALLOWED_ORIGINS", "")
+    return {item.strip().rstrip("/").casefold() for item in raw.split(",") if item.strip()}
+
+
+def _oauth_allowed_app_redirects() -> set[str]:
+    raw = os.environ.get("OAUTH_APP_REDIRECTS", "com.myapp.app://auth/callback")
+    return {item.strip() for item in raw.split(",") if item.strip()}
+
+
+def _validate_app_redirect(value: str) -> str:
+    candidate = str(value or "").strip()
+    if candidate and candidate in _oauth_allowed_app_redirects():
+        return candidate
+    return ""
+
+
+def _oauth_callback_html(app_redirect: str = "") -> bytes:
+    validated_redirect = _validate_app_redirect(app_redirect)
+    app_redirect_json = json.dumps(validated_redirect)
+    html = """<!doctype html>
 <html lang="en">
 <head>
   <meta charset="utf-8" />
@@ -2276,10 +2295,15 @@ def _oauth_callback_html() -> bytes:
   <script>
     (async function () {
       var statusEl = document.getElementById("status");
+      var appRedirect = __APP_REDIRECT_JSON__;
       var query = new URLSearchParams(window.location.search);
       var hash = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
       var err = query.get("error_description") || hash.get("error_description") || query.get("error") || hash.get("error");
       if (err) {
+        if (appRedirect) {
+          window.location.replace(appRedirect + "?auth_error=" + encodeURIComponent(err));
+          return;
+        }
         window.location.replace("/entry/index.html?auth_error=" + encodeURIComponent(err));
         return;
       }
@@ -2310,7 +2334,12 @@ def _oauth_callback_html() -> bytes:
         }
       }
       if (!code && !accessToken) {
-        window.location.replace("/entry/index.html?auth_error=" + encodeURIComponent("Sign-in could not be completed. Please try again."));
+        var missingMsg = "Sign-in could not be completed. Please try again.";
+        if (appRedirect) {
+          window.location.replace(appRedirect + "?auth_error=" + encodeURIComponent(missingMsg));
+          return;
+        }
+        window.location.replace("/entry/index.html?auth_error=" + encodeURIComponent(missingMsg));
         return;
       }
       try {
@@ -2318,23 +2347,42 @@ def _oauth_callback_html() -> bytes:
           method: "POST",
           credentials: "same-origin",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ code: code, access_token: accessToken, refresh_token: refreshToken })
+          body: JSON.stringify({
+            code: code,
+            access_token: accessToken,
+            refresh_token: refreshToken,
+            clientMode: appRedirect ? "bearer" : "cookie"
+          })
         });
         var result = await resp.json();
         if (!resp.ok || !result.success) {
           throw new Error(result.error || "Sign-in could not be completed.");
         }
+        if (appRedirect && result.accessToken) {
+          var appParams = new URLSearchParams();
+          appParams.set("access_token", result.accessToken);
+          if (result.refreshToken) appParams.set("refresh_token", result.refreshToken);
+          if (result.csrfToken) appParams.set("csrf_token", result.csrfToken);
+          window.location.replace(appRedirect + "#" + appParams.toString());
+          return;
+        }
         window.location.replace("/entry/index.html?oauth=success");
       } catch (error) {
         statusEl.textContent = error.message || "Authentication failed.";
         setTimeout(function () {
-          window.location.replace("/entry/index.html?auth_error=" + encodeURIComponent(error.message || "Authentication failed."));
+          var msg = error.message || "Authentication failed.";
+          if (appRedirect) {
+            window.location.replace(appRedirect + "?auth_error=" + encodeURIComponent(msg));
+            return;
+          }
+          window.location.replace("/entry/index.html?auth_error=" + encodeURIComponent(msg));
         }, 1200);
       }
     })();
   </script>
 </body>
 </html>"""
+    return html.replace("__APP_REDIRECT_JSON__", app_redirect_json).encode("utf-8")
 
 
 class Handler(SimpleHTTPRequestHandler):
@@ -2400,13 +2448,30 @@ class Handler(SimpleHTTPRequestHandler):
 
     def end_headers(self):
         session = getattr(self, "_resolved_session", None)
-        if session and session.get("auth_mode") == "cookie":
+        if session and session.get("auth_mode") in ("cookie", "bearer"):
             self.send_header("X-CSRF-Token", session["csrf_token"])
             self.send_header("X-MrDoc-Account", session["user"]["id"])
+        cors_origin = self.cors_allowed_origin()
+        if cors_origin:
+            self.send_header("Access-Control-Allow-Origin", cors_origin)
+            self.send_header("Access-Control-Allow-Credentials", "true")
+            self.send_header("Access-Control-Expose-Headers", "X-CSRF-Token, X-MrDoc-Account")
+            self.send_header("Vary", "Origin")
         self.send_header("X-Content-Type-Options", "nosniff")
         self.send_header("Referrer-Policy", "same-origin")
         self.send_header("Cache-Control", "no-cache")
         super().end_headers()
+
+    def do_OPTIONS(self):
+        self.send_response(204)
+        self.send_header("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
+        self.send_header(
+            "Access-Control-Allow-Headers",
+            "Content-Type, Authorization, X-CSRF-Token, X-MrDoc-Account, X-MrDoc-Client",
+        )
+        self.send_header("Access-Control-Max-Age", "600")
+        self.send_header("Content-Length", "0")
+        self.end_headers()
 
     def do_GET(self):
         route = urlsplit(self.path).path
@@ -2417,7 +2482,9 @@ class Handler(SimpleHTTPRequestHandler):
             self.end_headers()
             return
         if route == "/auth/callback":
-            body = _oauth_callback_html()
+            qs = parse_qs(urlsplit(self.path).query)
+            app_redirect = _validate_app_redirect((qs.get("app_redirect") or [""])[0])
+            body = _oauth_callback_html(app_redirect=app_redirect)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
@@ -2441,9 +2508,12 @@ class Handler(SimpleHTTPRequestHandler):
             provider = str((qs.get("provider") or ["google"])[0]).strip().lower()
             if provider not in OAUTH_ALLOWED_PROVIDERS:
                 return self.reply(400, {"success": False, "error": "Unsupported sign-in provider."})
+            app_redirect = _validate_app_redirect((qs.get("app_redirect") or [""])[0])
             sb = self.get_supabase()
             verifier, challenge = generate_pkce_pair()
             redirect_to = f"{self.request_public_origin(sb)}/auth/callback"
+            if app_redirect:
+                redirect_to += f"?app_redirect={quote(app_redirect, safe='')}"
             try:
                 auth_url = sb.get_oauth_authorize_url(provider, redirect_to=redirect_to, code_challenge=challenge)
             except SupabaseError as err:
@@ -2458,13 +2528,16 @@ class Handler(SimpleHTTPRequestHandler):
             session = self.current_session()
             if not session:
                 return self.reply(200, {"authenticated": False}, cookies=getattr(self, "_pending_cookies", None))
+            payload = {
+                "authenticated": True,
+                "user": session["user"],
+                "csrfToken": session["csrf_token"],
+            }
+            if self.is_bearer_client_request() and session.get("access_token"):
+                payload["accessToken"] = session["access_token"]
             return self.reply(
                 200,
-                {
-                    "authenticated": True,
-                    "user": session["user"],
-                    "csrfToken": session["csrf_token"],
-                },
+                payload,
                 cookies=getattr(self, "_pending_cookies", None),
             )
         if route == "/api/account/data":
@@ -2574,11 +2647,30 @@ class Handler(SimpleHTTPRequestHandler):
                 cookies[name.strip()] = unquote(val.strip())
         return cookies
 
+    def cors_allowed_origin(self) -> str:
+        origin = self.headers.get("Origin", "").strip()
+        if not origin:
+            return ""
+        normalized = origin.rstrip("/").casefold()
+        if normalized in _cors_allowed_origins():
+            return origin
+        return ""
+
+    def is_bearer_client_request(self, data=None) -> bool:
+        client_hdr = self.headers.get("X-MrDoc-Client", "").strip().lower()
+        if client_hdr in ("capacitor", "native", "bearer"):
+            return True
+        if isinstance(data, dict) and str(data.get("clientMode") or "").strip().lower() == "bearer":
+            return True
+        return False
+
     def request_origin_is_same(self) -> bool:
         origin = self.headers.get("Origin", "")
         host = self.headers.get("Host", "")
         if not origin or not host:
             return False
+        if self.cors_allowed_origin():
+            return True
         parsed = urlsplit(origin)
         return parsed.scheme in ("http", "https") and parsed.netloc.casefold() == host.casefold()
 
@@ -2591,19 +2683,26 @@ class Handler(SimpleHTTPRequestHandler):
         remember: bool = True,
     ) -> list[str]:
         secure = "; Secure" if self.use_secure_cookies() else ""
+        samesite = os.environ.get("AUTH_COOKIE_SAMESITE", "Lax").strip() or "Lax"
+        if samesite.casefold() == "none" and not self.use_secure_cookies():
+            samesite = "Lax"
+        elif samesite.casefold() not in ("lax", "strict", "none"):
+            samesite = "Lax"
+        else:
+            samesite = samesite.capitalize()
         if clear:
             return [
-                f"mrdoc_access_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{secure}",
-                f"mrdoc_refresh_token=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{secure}",
+                f"mrdoc_access_token=; Path=/; Max-Age=0; HttpOnly; SameSite={samesite}{secure}",
+                f"mrdoc_refresh_token=; Path=/; Max-Age=0; HttpOnly; SameSite={samesite}{secure}",
             ]
         max_age_access = f"; Max-Age={AUTH_SESSION_DAYS * 86400}" if remember else ""
         max_age_refresh = f"; Max-Age={AUTH_SESSION_DAYS * 86400}" if remember else ""
         out = [
-            f"mrdoc_access_token={quote(access_token, safe='')}; Path=/{max_age_access}; HttpOnly; SameSite=Lax{secure}"
+            f"mrdoc_access_token={quote(access_token, safe='')}; Path=/{max_age_access}; HttpOnly; SameSite={samesite}{secure}"
         ]
         if refresh_token:
             out.append(
-                f"mrdoc_refresh_token={quote(refresh_token, safe='')}; Path=/{max_age_refresh}; HttpOnly; SameSite=Lax{secure}"
+                f"mrdoc_refresh_token={quote(refresh_token, safe='')}; Path=/{max_age_refresh}; HttpOnly; SameSite={samesite}{secure}"
             )
         return out
 
@@ -2820,6 +2919,7 @@ class Handler(SimpleHTTPRequestHandler):
             "/api/auth/register",
             "/api/auth/login",
             "/api/auth/logout",
+            "/api/auth/refresh",
             "/api/auth/oauth/callback",
             "/api/auth/request-reset",
             "/api/auth/reset-password",
@@ -2848,6 +2948,33 @@ class Handler(SimpleHTTPRequestHandler):
             data = self.read_json()
             sb = self.get_supabase()
 
+            if route == "/api/auth/refresh":
+                if self.headers.get("Origin") and not self.request_origin_is_same():
+                    return self.reply(403, {"success": False, "error": "This request could not be verified. Reload the page and try again."})
+                refresh_token = str(data.get("refresh_token") or data.get("refreshToken") or "").strip()
+                if not refresh_token:
+                    refresh_token = self.parse_cookies().get("mrdoc_refresh_token", "")
+                if not refresh_token:
+                    return self.reply(401, {"success": False, "error": "Sign in again to continue."})
+                refreshed = sb.refresh_session(refresh_token)
+                sess = refreshed.get("session") or {}
+                new_access = str(sess.get("access_token") or "")
+                new_refresh = str(sess.get("refresh_token") or refresh_token)
+                user = refreshed["user"]
+                if not new_access or not user.get("id"):
+                    return self.reply(401, {"success": False, "error": "Your session expired. Sign in again."})
+                csrf = csrf_token_for_access_token(new_access, sb.config.secret_key)
+                payload = {"success": True, "authenticated": True, "user": user, "csrfToken": csrf}
+                if self.is_bearer_client_request(data) or data.get("refresh_token") or data.get("refreshToken"):
+                    payload["accessToken"] = new_access
+                    if new_refresh:
+                        payload["refreshToken"] = new_refresh
+                return self.reply(
+                    200,
+                    payload,
+                    cookies=self.build_session_cookies(new_access, new_refresh),
+                )
+
             if route == "/api/auth/oauth/callback":
                 code = str(data.get("code") or "").strip()
                 access_token = str(data.get("access_token") or "").strip()
@@ -2875,7 +3002,12 @@ class Handler(SimpleHTTPRequestHandler):
                 secure = "; Secure" if self.use_secure_cookies() else ""
                 cookies.append(f"mrdoc_pkce_verifier=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{secure}")
                 csrf = csrf_token_for_access_token(access_token, sb.config.secret_key)
-                return self.reply(200, {"success": True, "authenticated": True, "user": user, "csrfToken": csrf}, cookies=cookies)
+                payload = {"success": True, "authenticated": True, "user": user, "csrfToken": csrf}
+                if self.is_bearer_client_request(data):
+                    payload["accessToken"] = access_token
+                    if refresh_token:
+                        payload["refreshToken"] = refresh_token
+                return self.reply(200, payload, cookies=cookies)
 
             if route == "/api/auth/request-reset":
                 if self.headers.get("Origin") and not self.request_origin_is_same():
@@ -2951,9 +3083,14 @@ class Handler(SimpleHTTPRequestHandler):
                     if isinstance(initial_data, dict) and initial_data:
                         sb.save_workspace(user["id"], {**initial_data, "firstVisitWelcome": False}, access_token=access_token, email=user["email"], username=user["username"])
                     csrf = csrf_token_for_access_token(access_token, sb.config.secret_key)
+                    payload = {"success": True, "authenticated": True, "requiresConfirmation": False, "user": user, "csrfToken": csrf}
+                    if self.is_bearer_client_request(data):
+                        payload["accessToken"] = access_token
+                        if refresh_token:
+                            payload["refreshToken"] = refresh_token
                     return self.reply(
                         201,
-                        {"success": True, "authenticated": True, "requiresConfirmation": False, "user": user, "csrfToken": csrf},
+                        payload,
                         cookies=self.build_session_cookies(access_token, refresh_token, remember=remember),
                     )
                 else:
@@ -2964,9 +3101,14 @@ class Handler(SimpleHTTPRequestHandler):
                     user = auth_res["user"]
                     sb.ensure_profile(user["id"], user["email"], user["username"], access_token=access_token)
                     csrf = csrf_token_for_access_token(access_token, sb.config.secret_key)
+                    payload = {"success": True, "authenticated": True, "user": user, "csrfToken": csrf}
+                    if self.is_bearer_client_request(data):
+                        payload["accessToken"] = access_token
+                        if refresh_token:
+                            payload["refreshToken"] = refresh_token
                     return self.reply(
                         200,
-                        {"success": True, "authenticated": True, "user": user, "csrfToken": csrf},
+                        payload,
                         cookies=self.build_session_cookies(access_token, refresh_token, remember=remember),
                     )
 

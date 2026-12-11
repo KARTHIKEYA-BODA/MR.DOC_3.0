@@ -78,6 +78,48 @@ test('response owned by another account immediately rejects on read', async () =
   assert.equal(conflicts, 1);
 });
 
+test('remote Render apiBase rewrites /api paths, sends Bearer token, and refreshes on 401', async () => {
+  const store = new Map();
+  const calls = [];
+  const transport = createAccountTransport({
+    apiBase: 'https://mrdoc-backend.onrender.com/',
+    storage: {
+      getItem: k => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, v),
+      removeItem: k => store.delete(k),
+    },
+    onSession: () => {},
+    fetch: async (url, options = {}) => {
+      calls.push({ url, headers: options.headers || {}, method: options.method || 'GET' });
+      if (url === 'https://mrdoc-backend.onrender.com/api/auth/refresh') {
+        return fakeResponse(200, {
+          success: true,
+          authenticated: true,
+          user: { id: 'user-1' },
+          csrfToken: 'csrf-2',
+          accessToken: 'tok-new',
+          refreshToken: 'ref-new',
+        });
+      }
+      if (calls.filter(c => c.url.endsWith('/api/account/data')).length === 1) {
+        return fakeResponse(401, { success: false, error: 'expired' });
+      }
+      return fakeResponse(200, { success: true, data: {} });
+    },
+  });
+  assert.equal(transport.apiUrl('/api/chat'), 'https://mrdoc-backend.onrender.com/api/chat');
+  assert.equal(transport.apiUrl('assets/logo.png'), 'assets/logo.png');
+  transport.acceptSession({ user: { id: 'user-1' }, csrfToken: 'csrf-1', accessToken: 'tok-old', refreshToken: 'ref-old' });
+  const res = await transport.fetch('/api/account/data', { method: 'POST', body: '{}' });
+  assert.equal(res.status, 200);
+  assert.equal(calls[0].headers.Authorization, 'Bearer tok-old');
+  assert.equal(calls[0].headers['X-MrDoc-Client'], 'capacitor');
+  assert.equal(calls[2].headers.Authorization, 'Bearer tok-new');
+  assert.equal(store.get('mrdoc_bearer_token'), 'tok-new');
+  transport.acceptSession(null);
+  assert.equal(store.has('mrdoc_bearer_token'), false);
+});
+
 test('claude proxy route sends CSRF and account isolation headers', async () => {
   const sent = [];
   const transport = createAccountTransport({

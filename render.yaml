@@ -1,0 +1,52 @@
+services:
+  - type: web
+    name: mrdoc-backend
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    plan: free
+    healthCheckPath: /api/auth/session
+    envVars:
+      - key: HOST
+        value: "0.0.0.0"
+      - key: AUTH_COOKIE_SECURE
+        value: "true"
+      - key: AUTH_COOKIE_SAMESITE
+        value: "None"
+      - key: CORS_ALLOWED_ORIGINS
+        value: "https://localhost,http://localhost,capacitor://localhost"
+      - key: OAUTH_APP_REDIRECTS
+        value: "com.myapp.app://auth/callback"
+      - key: MRDOC_PUBLIC_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_PUBLISHABLE_KEY
+        sync: false
+      - key: SUPABASE_SECRET_KEY
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: "gemini-3.1-flash-lite"
+      - key: GEMINI_TTS_MODEL
+        value: "gemini-3.8-flash-tts"
+      - key: GEMINI_TTS_VOICE
+        value: "Puck"
+      - key: SARVAM_API_KEY
+        sync: false
+      - key: SARVAM_VOICE_ID
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: SMTP_HOST
+        sync: false
+      - key: SMTP_PORT
+        value: "587"
+      - key: SMTP_USERNAME
+        sync: false
+      - key: SMTP_PASSWORD
+        sync: false
+      - key: SMTP_FROM
+        sync: false
+      - key: SMTP_USE_SSL
+        value: "false"

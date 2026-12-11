@@ -4,6 +4,7 @@ from __future__ import annotations
 import base64
 import io
 import json
+import os
 import sqlite3
 import tempfile
 import unittest
@@ -227,6 +228,8 @@ class SupabaseHttpIntegrationTests(unittest.TestCase):
             handler.do_GET()
         elif method == "POST":
             handler.do_POST()
+        elif method == "OPTIONS":
+            handler.do_OPTIONS()
         raw_resp = sock._wfile.getvalue()
         header_bytes, _, resp_body = raw_resp.partition(b"\r\n\r\n")
         header_lines = header_bytes.decode("latin1").split("\r\n")
@@ -376,6 +379,75 @@ class SupabaseHttpIntegrationTests(unittest.TestCase):
         self.assertTrue(cb_json["authenticated"])
         self.assertEqual(cb_json["user"]["email"], "google.user@example.com")
         self.assertTrue(any("mrdoc_access_token=" in c for c in cb_cookies))
+
+    def test_cors_and_bearer_auth_for_capacitor_apk(self):
+        orig_cors = os.environ.get("CORS_ALLOWED_ORIGINS")
+        os.environ["CORS_ALLOWED_ORIGINS"] = "https://localhost,capacitor://localhost"
+        try:
+            opt_status, _, opt_hdrs, _ = self._req(
+                "OPTIONS",
+                "/api/auth/login",
+                headers={"Origin": "https://localhost"},
+            )
+            self.assertEqual(opt_status, 204)
+            self.assertEqual(opt_hdrs.get("Access-Control-Allow-Origin"), "https://localhost")
+            self.assertEqual(opt_hdrs.get("Access-Control-Allow-Credentials"), "true")
+
+            reg_status, reg_raw, reg_hdrs, _ = self._req(
+                "POST",
+                "/api/auth/register",
+                {
+                    "email": "apk@example.com",
+                    "password": "password123",
+                    "username": "ApkUser",
+                    "clientMode": "bearer",
+                },
+                headers={"Origin": "https://localhost", "X-MrDoc-Client": "capacitor"},
+            )
+            self.assertEqual(reg_status, 201)
+            self.assertEqual(reg_hdrs.get("Access-Control-Allow-Origin"), "https://localhost")
+            reg = json.loads(reg_raw)
+            self.assertTrue(reg["accessToken"])
+            self.assertTrue(reg["refreshToken"])
+
+            bad_status, _, _, _ = self._req(
+                "POST",
+                "/api/auth/login",
+                {"email": "apk@example.com", "password": "password123"},
+                headers={"Origin": "https://evil.example"},
+            )
+            self.assertEqual(bad_status, 403)
+
+            ref_status, ref_raw, _, _ = self._req(
+                "POST",
+                "/api/auth/refresh",
+                {"refresh_token": reg["refreshToken"], "clientMode": "bearer"},
+                headers={"Origin": "https://localhost", "X-MrDoc-Client": "capacitor"},
+            )
+            self.assertEqual(ref_status, 200)
+            ref = json.loads(ref_raw)
+            self.assertTrue(ref["authenticated"])
+            self.assertTrue(ref["accessToken"])
+        finally:
+            if orig_cors is None:
+                os.environ.pop("CORS_ALLOWED_ORIGINS", None)
+            else:
+                os.environ["CORS_ALLOWED_ORIGINS"] = orig_cors
+
+    def test_oauth_app_redirect_allowlist(self):
+        ok_status, _, ok_hdrs, _ = self._req(
+            "GET",
+            "/api/auth/oauth?provider=google&app_redirect=com.myapp.app%3A%2F%2Fauth%2Fcallback",
+        )
+        self.assertEqual(ok_status, 302)
+        self.assertIn("app_redirect%3Dcom.myapp.app", ok_hdrs.get("Location", ""))
+
+        bad_status, _, bad_hdrs, _ = self._req(
+            "GET",
+            "/api/auth/oauth?provider=google&app_redirect=https%3A%2F%2Fevil.example%2Fsteal",
+        )
+        self.assertEqual(bad_status, 302)
+        self.assertNotIn("evil.example", bad_hdrs.get("Location", ""))
 
 
 class SqliteToSupabaseMigrationTests(unittest.TestCase):

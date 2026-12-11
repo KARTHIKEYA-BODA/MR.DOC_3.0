@@ -8,25 +8,26 @@
    - Character design & animations 100% intact
 */
 
+      const apiUrl = (path) => (window.MrDocAccount?.apiUrl ? window.MrDocAccount.apiUrl(path) : path);
       const CONFIG = {
-        assistantEndpoint: "/api/assistant",
-        assistantStreamEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/assistant/stream" : "/api/assistant/stream",
+        assistantEndpoint: apiUrl("/api/assistant"),
+        assistantStreamEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/assistant/stream" : apiUrl("/api/assistant/stream"),
         endpoint:
           window.location.protocol === "file:"
             ? "http://localhost:8000/api/chat"
-            : "/api/chat",
-        transcribeEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/transcribe" : "/api/transcribe",
-        ttsEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/tts" : "/api/tts",
-        ttsStreamEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/tts/stream" : "/api/tts/stream",
-        authConfigEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/auth/config" : "/api/auth/config",
+            : apiUrl("/api/chat"),
+        transcribeEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/transcribe" : apiUrl("/api/transcribe"),
+        ttsEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/tts" : apiUrl("/api/tts"),
+        ttsStreamEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/tts/stream" : apiUrl("/api/tts/stream"),
+        authConfigEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/auth/config" : apiUrl("/api/auth/config"),
         ocrEndpoint:
           window.location.protocol === "file:"
             ? "http://localhost:8000/api/analyze-record"
-            : "/api/analyze-record",
-        abhaCardEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/analyze-abha" : "/api/analyze-abha",
-        translateEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/translate-record" : "/api/translate-record",
-        sendAppointmentEmailEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/appointments/send-email" : "/api/appointments/send-email",
-        checkAppointmentRepliesEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/appointments/check-email-replies" : "/api/appointments/check-email-replies",
+            : apiUrl("/api/analyze-record"),
+        abhaCardEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/analyze-abha" : apiUrl("/api/analyze-abha"),
+        translateEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/translate-record" : apiUrl("/api/translate-record"),
+        sendAppointmentEmailEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/appointments/send-email" : apiUrl("/api/appointments/send-email"),
+        checkAppointmentRepliesEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/appointments/check-email-replies" : apiUrl("/api/appointments/check-email-replies"),
       };
 
       async function requestJson(url, payload, signal, timeoutMs = 150000) {
@@ -669,9 +670,16 @@
         storageWarning =
           "Saved data could not be read. Changes will stay in this session if browser storage is unavailable.";
       }
-      const isStoredPhotoUrl = (value) =>
-        typeof value === "string" &&
-        (value.startsWith("data:image/") || value.startsWith("/api/files/download"));
+      const resolveStoredFileUrl = (value) => {
+        const raw = typeof value === "string" ? value : "";
+        if (!raw) return "";
+        return raw.startsWith("/api/files/download") ? apiUrl(raw) : raw;
+      };
+      const isStoredPhotoUrl = (value) => {
+        if (typeof value !== "string") return false;
+        const downloadBase = apiUrl("/api/files/download");
+        return value.startsWith("data:image/") || value.startsWith("/api/files/download") || (downloadBase !== "/api/files/download" && value.startsWith(downloadBase));
+      };
 
       const DISPLAY_DATE_FMT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
       const DISPLAY_WEEKDAY_DATE_FMT = new Intl.DateTimeFormat("en-IN", { weekday: "short", day: "numeric", month: "short", year: "numeric" });
@@ -2987,7 +2995,7 @@
       }
 
       function renderMemberAvatarHtml(photo, name, fallbackLabel = "M") {
-        if (photo) return `<img src="${esc(photo)}" alt="">`;
+        if (photo) return `<img src="${esc(resolveStoredFileUrl(photo))}" alt="">`;
         return `<span class="family-avatar-initials" aria-hidden="true">${esc(memberInitials(name, fallbackLabel))}</span>`;
       }
 
@@ -3394,7 +3402,7 @@
                     ${selectedRecord.medicines?.length ? `<details open><summary>Medicines listed (${selectedRecord.medicines.length})</summary><ul>${selectedRecord.medicines.map((medicine) => `<li><b>${esc(medicine.name || "Medicine")}</b>${medicine.dosage ? ` · ${esc(medicine.dosage)}` : ""}${medicine.frequency ? ` · ${esc(formatScheduleFreq(medicine.frequency))}` : ""}</li>`).join("")}</ul></details>` : ""}
                     ${selectedRecord.verbatimTranscription ? `<details><summary>View extracted report text</summary><pre>${esc(selectedRecord.verbatimTranscription)}</pre></details>` : ""}
                     ${selectedRecord.selfCareTips?.length ? `<details><summary>Care suggestions from this report</summary><ul>${[...new Set(selectedRecord.selfCareTips)].map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul></details>` : ""}
-                    ${selectedRecord.fileUrl ? `<p><a class="btn-sm btn-sec" href="${esc(selectedRecord.fileUrl)}&download=1" download="${esc(selectedRecord.fileName || "family-record")}">Download original file</a></p>` : ""}
+                    ${selectedRecord.fileUrl ? `<p><a class="btn-sm btn-sec" href="${esc(resolveStoredFileUrl(selectedRecord.fileUrl))}&download=1" download="${esc(selectedRecord.fileName || "family-record")}">Download original file</a></p>` : ""}
                     <small>Report details are extracted from the uploaded document. Confirm medical instructions with ${esc(memberName)}’s clinician.</small>
                   </article>` : ""}
                 </div>
@@ -4069,9 +4077,9 @@
           .filter(Boolean);
         const needsOcrUpdate = isOcrRecord && selected.ocrVersion < 2;
         const previewUrl = selected
-          ? (recordPreviews.get(selected.id) || (selected.fileUrl && !/pdf$/i.test(selected.fileMimeType || "") ? selected.fileUrl : ""))
+          ? (recordPreviews.get(selected.id) || (selected.fileUrl && !/pdf$/i.test(selected.fileMimeType || "") ? resolveStoredFileUrl(selected.fileUrl) : ""))
           : "";
-        const storedFileUrl = selected?.fileUrl || "";
+        const storedFileUrl = resolveStoredFileUrl(selected?.fileUrl || "");
         const recordProgress = selected ? S.healthItems.find((item) => item.recordId === selected.id) : null;
         const injuryStarted = curR?.injuryStartDate || "";
         const injuryStartTime = injuryStarted ? new Date(`${injuryStarted}T12:00:00`).getTime() : NaN;
@@ -6585,7 +6593,7 @@
           }, uploadAbort?.signal);
           progress.setAttribute("aria-valuenow", "100"); progress.setAttribute("aria-valuetext", "Report ready");
           bar.classList.add("complete"); await sleep(180);
-          const previewUrl = mime.startsWith("image/") ? (data?.record?.fileUrl || URL.createObjectURL(file)) : "";
+          const previewUrl = mime.startsWith("image/") ? (resolveStoredFileUrl(data?.record?.fileUrl) || URL.createObjectURL(file)) : "";
           handleAnalyzedRecord(data.record, data.audio, previewUrl, familyMemberId);
           lastUploadFile = null;
           lastUploadFamilyMemberId = "";
@@ -6799,7 +6807,7 @@
         const overlay = $("#ocr-review-overlay");
         const content = $("#ocr-review-content");
         if (!overlay || !content) return;
-        const preview = recordPreviews.get(record.id) || (record.fileUrl && !/pdf$/i.test(record.fileMimeType || "") ? record.fileUrl : "");
+        const preview = recordPreviews.get(record.id) || (record.fileUrl && !/pdf$/i.test(record.fileMimeType || "") ? resolveStoredFileUrl(record.fileUrl) : "");
         content.oninput = clearEditedMedicineCheck;
         const medicines = record.medicines
           .map((medicine, index) => ({ medicine, index }))
@@ -6962,12 +6970,12 @@
           throw new Error(
             "Analysis returned an incomplete record. Please try again.",
           );
-        const resolvedPreview = previewUrl || (record.fileUrl && !/pdf$/i.test(record.fileMimeType || "") ? record.fileUrl : "");
+        const resolvedPreview = previewUrl || (record.fileUrl && !/pdf$/i.test(record.fileMimeType || "") ? resolveStoredFileUrl(record.fileUrl) : "");
         if (resolvedPreview) recordPreviews.set(record.id, resolvedPreview);
         if (familyMemberId) {
           const familyMember = S.familyMembers.find((member) => member.id === familyMemberId);
           if (!familyMember) throw new Error("The family profile could not be found. Your report was not added.");
-          const resolvedPreview = previewUrl || (record.fileUrl && !/pdf$/i.test(record.fileMimeType || "") ? record.fileUrl : "");
+          const resolvedPreview = previewUrl || (record.fileUrl && !/pdf$/i.test(record.fileMimeType || "") ? resolveStoredFileUrl(record.fileUrl) : "");
         if (resolvedPreview) recordPreviews.set(record.id, resolvedPreview);
           const previousRecords = familyMember.records || [];
           const existingIndex = previousRecords.findIndex((item) => item.id === record.id);
@@ -10984,7 +10992,7 @@
         settingsOverlay.querySelector("#delete-all-records")?.addEventListener("click", clearAllSavedHealthData);
       }
       if (window.location.protocol !== "file:") {
-        fetch(CONFIG.authConfigEndpoint, { credentials: "same-origin" })
+        (window.MrDocAccount?.fetch ? window.MrDocAccount.fetch(CONFIG.authConfigEndpoint) : fetch(CONFIG.authConfigEndpoint, { credentials: "same-origin" }))
           .then((r) => (r.ok ? r.json() : null))
           .then((cfg) => {
             const cloneBtn = $("#settings-voice-clone");
@@ -11127,6 +11135,7 @@
             return;
           }
           cloudAuth = null;
+          window.MrDocAccount?.acceptSession?.(null);
           window.mrdocCsrfToken = "";
           localStorage.removeItem("mrdoc_auth_completed");
           localStorage.setItem("mrdoc_has_signed_out", "1");
@@ -11145,7 +11154,9 @@
         if (window.location.protocol === "file:") return;
         if (localStorage.getItem("mrdoc_guest_mode") === "1") return;
         try {
-          const response = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
+          const response = await (window.MrDocAccount?.fetch
+            ? window.MrDocAccount.fetch("/api/auth/session", { cache: "no-store" })
+            : fetch(apiUrl("/api/auth/session"), { credentials: "same-origin", cache: "no-store" }));
           const result = await response.json();
           if (!response.ok || !result.authenticated || !result.user) {
             localStorage.removeItem("mrdoc_auth_completed");
@@ -11158,7 +11169,11 @@
             }
             return;
           }
-          cloudAuth = { user: result.user, csrfToken: result.csrfToken };
+          cloudAuth = {
+            user: result.user,
+            csrfToken: result.csrfToken,
+            ...(result.accessToken ? { accessToken: result.accessToken } : {}),
+          };
           window.MrDocAccount.acceptSession(cloudAuth);
           window.mrdocCsrfToken = result.csrfToken || "";
           if (signOutButton) {
@@ -11226,6 +11241,7 @@
           return true;
         } catch (_) {
           cloudAuth = null;
+          window.MrDocAccount?.acceptSession?.(null);
           window.mrdocCsrfToken = "";
         }
       }

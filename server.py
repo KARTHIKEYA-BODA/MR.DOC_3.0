@@ -733,11 +733,33 @@ def call_chat_provider_with_tools(prompt: str) -> dict:
 def translate_record(record, language):
     """Translate only patient-facing explanations while preserving medical values."""
     language_name = {"en": "English", "hi": "Hindi", "te": "Telugu", "ta": "Tamil"}[language]
+    medicines_in = record.get("medicines") if isinstance(record.get("medicines"), list) else []
+    source_medicines = []
+    for item in medicines_in[:20]:
+        if not isinstance(item, dict):
+            continue
+        sched = " · ".join(
+            part for part in (
+                str(item.get("frequency", "")).strip(),
+                str(item.get("timing", "")).strip(),
+                str(item.get("duration", "")).strip(),
+                str(item.get("instructions", "")).strip(),
+            ) if part
+        ) or str(item.get("rawText") or item.get("sourceText") or "").strip()
+        source_medicines.append({
+            "name": str(item.get("name", ""))[:160],
+            "strength": str(item.get("strength", "") or item.get("dosage", ""))[:120],
+            "schedule": sched[:400],
+        })
     source = {
+        "title": str(record.get("title", ""))[:300],
+        "diagnoses": [str(item)[:300] for item in record.get("diagnoses", [])[:12] if isinstance(item, (str, int, float))],
+        "followUp": str(record.get("followUp", ""))[:500],
         "summary": str(record.get("summary", ""))[:5000],
         "abnormalExplanation": str(record.get("abnormalExplanation", ""))[:5000],
         "selfCareTips": [str(item)[:1000] for item in record.get("selfCareTips", [])[:12] if isinstance(item, (str, int, float))],
         "doctorQuestions": [str(item)[:1000] for item in record.get("doctorQuestions", [])[:12] if isinstance(item, (str, int, float))],
+        **({"medicines": source_medicines} if source_medicines else {}),
     }
     hindi_style_note = (
         " Use simple, warm, natural everyday Hindi in Devanagari that feels friendly when spoken aloud "
@@ -745,11 +767,12 @@ def translate_record(record, language):
         if language == "hi" else ""
     )
     prompt = (
-        f"Translate the following patient-facing medical record explanation into {language_name}. "
-        "Preserve medicine names, numbers, units, dates, and meaning exactly. Do not add a diagnosis, advice, facts, or missing details."
+        f"Translate the following patient-facing medical record fields into {language_name}. "
+        "Preserve medicine brand names, numbers, units, dates, and meaning exactly. Do not add a diagnosis, advice, facts, or missing details."
         + hindi_style_note +
-        " Return only one valid JSON object with exactly these keys: summary, abnormalExplanation, selfCareTips, doctorQuestions. "
-        "The last two values must be arrays of strings.\nINPUT:\n" + json.dumps(source, ensure_ascii=False)
+        " Return only one valid JSON object with these keys: title, diagnoses, followUp, summary, abnormalExplanation, selfCareTips, doctorQuestions, medicineSchedules. "
+        "diagnoses, selfCareTips, doctorQuestions, and medicineSchedules must be arrays of strings. Keep medicineSchedules aligned 1-to-1 with the input medicines. Translate only each schedule. The app displays the medicine name and strength separately, so do not add either as a heading or prefix. Preserve all numbers and units in the schedule itself.\nINPUT:\n"
+        + json.dumps(source, ensure_ascii=False)
     )
     if GEMINI_KEY:
         raw = call_gemini(prompt, system_prompt=TRANSLATION_SYSTEM_PROMPT, max_output_tokens=4096)
@@ -766,10 +789,14 @@ def translate_record(record, language):
     if not isinstance(translated, dict):
         raise RuntimeError("The translation service returned an unreadable result. Please try again.")
     return {
+        "title": str(translated.get("title", ""))[:300],
+        "diagnoses": [str(item)[:300] for item in translated.get("diagnoses", [])[:12]] if isinstance(translated.get("diagnoses"), list) else [],
+        "followUp": str(translated.get("followUp", ""))[:500],
         "summary": str(translated.get("summary", ""))[:8000],
         "abnormalExplanation": str(translated.get("abnormalExplanation", ""))[:8000],
         "selfCareTips": [str(item)[:1500] for item in translated.get("selfCareTips", [])[:12]] if isinstance(translated.get("selfCareTips"), list) else [],
         "doctorQuestions": [str(item)[:1500] for item in translated.get("doctorQuestions", [])[:12]] if isinstance(translated.get("doctorQuestions"), list) else [],
+        "medicineSchedules": [str(item)[:600] for item in translated.get("medicineSchedules", [])[:20]] if isinstance(translated.get("medicineSchedules"), list) else [],
     }
 
 

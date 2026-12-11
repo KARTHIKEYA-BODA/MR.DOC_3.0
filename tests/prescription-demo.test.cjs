@@ -80,3 +80,18 @@ test("sample view, read-along word underline, bottom-right companion, consent ch
   const stepTitles = stepsMatch[1].match(/title:\s*"/g) || [];
   assert.ok(stepTitles.length >= 5 && stepTitles.length <= 8, `Expected 5-8 streamlined steps, got ${stepTitles.length}`);
 });
+
+test("prescription card view avoids switchPage recursion and localizes chat summary & translation status", () => {
+  const fs = require("node:fs");
+  const path = require("node:path");
+  const root = path.join(__dirname, "..");
+  const app = fs.readFileSync(path.join(root, "app.js"), "utf8");
+  const html = fs.readFileSync(path.join(root, "Mr.Doc – Health Copilot (3).html"), "utf8");
+  assert.match(app, /else if \(activePage === "prescription-demo" && prescriptionDemo && !options\.skipPrescriptionDom\) populatePrescriptionCardDom\(prescriptionDemo\);/);
+  assert.match(app, /switchPage\("prescription-demo",\s*\{\s*skipPrescriptionDom:\s*true\b/);
+  assert.doesNotMatch(app, /else if \(activePage === "prescription-demo" && prescriptionDemo\) renderPrescriptionCardView/);
+  assert.match(app, /ui\.viewFullRecord \|\| "View full record"/);
+  assert.match(app, /isRecordFullyTranslated/);
+  assert.match(app, /translateSingleRecord/);
+  assert.match(html, /id="prescription-demo-translating"/);
+});

@@ -55,6 +55,80 @@ test('editing a checked medicine field clears its checkbox', () => {
   assert.equal(checkbox.checked, false);
 });
 
+test('prescription translation follows the corrected source through cancel, retry and reload', async () => {
+  const banner = { hidden: true, querySelector: () => spinner };
+  const spinner = {};
+  const label = {};
+  const retry = {};
+  const nodes = {
+    '#prescription-demo-translating': banner,
+    '#prescription-demo-translating-text': label,
+    '#prescription-demo-translation-retry': retry,
+  };
+  const requests = [];
+  const scope = vm.createContext({
+    AbortController,
+    $: (selector) => nodes[selector],
+    requestJson: (_endpoint, payload, signal) => new Promise((resolve, reject) => {
+      requests.push({ payload, signal, resolve, reject });
+    }),
+  });
+  vm.runInContext([
+    'const S = { records: [] }, CONFIG = {}, inflightRecordTranslations = new Map();',
+    'const PRESCRIPTION_UI_I18N = {te:{translatingBanner:"Pending"}}, activeVoiceLang = () => "te";',
+    'const save = () => true; let prescriptionDemo = null;',
+    section('const esc =', 'let statusTimer;'),
+    section('function isRecordFullyTranslated(', 'function buildRealPrescriptionData('),
+    section('function renderPrescriptionTranslationStatus(', 'async function ensureRecordTranslations('),
+    'globalThis.api = { S, normalizeRecord, currentRecordTranslation, translateSingleRecord, isRecordFullyTranslated, renderPrescriptionTranslationStatus, select: (view) => prescriptionDemo = view };',
+  ].join('\n'), scope);
+  const api = scope.api;
+  const input = api.normalizeRecord({
+    ...record(), recordType: 'Prescription', title: 'Synthetic prescription',
+    medicines: [{ name: 'ExampleMed', strength: '5 mg', dosage: '1 tablet', frequency: 'once daily' }],
+  });
+  api.S.records.push(input);
+  api.select({ isSample: true });
+  api.renderPrescriptionTranslationStatus();
+  assert.equal(banner.hidden, true);
+  api.select({ isSample: false, recordId: input.id });
+
+  const first = api.translateSingleRecord(input, 'te');
+  assert.equal(spinner.hidden, false);
+  const oldSchedule = { summary: 'తెలుగు సారాంశం', medicineSchedules: ['రోజుకు ఒకసారి'] };
+  input.medicines[0].frequency = 'twice daily';
+  requests[0].resolve({ translation: oldSchedule });
+  assert.equal(await first, false);
+  assert.equal(api.currentRecordTranslation(input, 'te'), undefined);
+  assert.equal(spinner.hidden, true);
+  assert.equal(retry.hidden, false);
+
+  const oldSelection = new AbortController();
+  const canceled = api.translateSingleRecord(input, 'te', oldSelection.signal);
+  oldSelection.abort();
+  const newest = api.translateSingleRecord(input, 'te', new AbortController().signal);
+  requests[1].reject(new Error('Canceled'));
+  assert.equal(await canceled, false);
+  assert.equal(spinner.hidden, false);
+  assert.equal(requests[2].payload.record.medicines[0].frequency, 'twice daily');
+
+  requests[2].resolve({ translation: {
+    summary: oldSchedule.summary, title: 'చీటీ', diagnoses: ['నమూనా'],
+    followUp: '4 రోజుల తర్వాత', medicineSchedules: ['రోజుకు రెండుసార్లు'],
+  } });
+  assert.equal(await newest, true);
+  assert.equal(banner.hidden, true);
+  const reloaded = api.normalizeRecord(JSON.parse(JSON.stringify(input)));
+  assert.equal(api.isRecordFullyTranslated(reloaded, 'te'), true);
+  const cached = api.currentRecordTranslation(reloaded, 'te');
+  assert.equal(cached.title, 'చీటీ');
+  assert.equal(cached.followUp, '4 రోజుల తర్వాత');
+  assert.equal(cached.diagnoses[0], 'నమూనా');
+  assert.equal(cached.medicineSchedules[0], 'రోజుకు రెండుసార్లు');
+  reloaded.medicines[0].frequency = 'once daily';
+  assert.equal(api.currentRecordTranslation(reloaded, 'te'), undefined);
+});
+
 function record() {
   return {
     id: 'REC-OCR-SYNTHETIC', ocrVersion: 2, recordType: 'Lab Report', summary: 'Synthetic record',
@@ -67,6 +141,37 @@ function record() {
     ] },
   };
 }
+
+test('Telugu medicine controls retain the source value and remove only an echoed heading', () => {
+  const source = { name: 'ExampleMed', strength: '5 mg', frequency: 'once daily' };
+  const scope = vm.createContext({ S: { lang: 'te' }, source });
+  vm.runInContext([
+    section('const esc =', 'let statusTimer;'),
+    section('function cleanMedicineSchedule(', 'function clearEditedMedicineCheck('),
+    'globalThis.result = renderMedicineReviewFields(source);',
+    'globalThis.clean = cleanMedicineSchedule;',
+  ].join('\n'), scope);
+  assert.match(scope.result, /ఎన్నిసార్లు.*value="once daily"/);
+  assert.equal(scope.clean('ExampleMed 5 mg · రోజుకు రెండుసార్లు', source), 'రోజుకు రెండుసార్లు');
+  assert.equal(scope.clean('ExampleMed 5 mg రోజుకు రెండు సార్లు · 3 రోజుల పాటు', source), 'రోజుకు రెండు సార్లు · 3 రోజుల పాటు');
+  assert.equal(scope.clean('ExampleMed 50 mg · రోజుకు రెండుసార్లు', source), 'ExampleMed 50 mg · రోజుకు రెండుసార్లు');
+});
+
+test('restoring an uploaded prescription selects the exact surviving record without narration', () => {
+  const scope = vm.createContext({});
+  vm.runInContext([
+    'const S = {}; const personalRecords = () => [{id:"other"}, {id:"rx"}];',
+    'const buildRealPrescriptionData = (record) => record;',
+    'const renderPrescriptionCardView = (record, audio, restoring) => { globalThis.result = {id:record.id, audio, restoring}; };',
+    section('function restorePrescriptionRoute(', 'function openPrescriptionDemo('),
+    'globalThis.restored = restorePrescriptionRoute({mrdocPage:"prescription-demo", prescriptionRecordId:"rx"});',
+    'globalThis.missing = restorePrescriptionRoute({mrdocPage:"prescription-demo", prescriptionRecordId:"missing"});',
+  ].join('\n'), scope);
+  assert.equal(scope.restored, true);
+  assert.equal(scope.result.id, 'rx');
+  assert.equal(scope.result.restoring, true);
+  assert.equal(scope.missing, false);
+});
 
 test('reviewed low-confidence values remain reviewed after save/reload normalization', () => {
   const input = record();

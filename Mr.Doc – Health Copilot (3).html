@@ -29,7 +29,7 @@
         }
       })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=20261202c" />
+    <link rel="stylesheet" href="styles.css?v=translation-review" />
     <link rel="stylesheet" href="motion-tokens.css?v=20261128h" />
     <link rel="stylesheet" href="guide-overlay.css?v=20261130d" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -439,6 +439,11 @@
               <button class="btn-sm btn-pri" id="finish-prescription-demo" type="button">Continue to chat</button>
             </div>
           </div>
+          <div id="prescription-demo-translating" class="demo-translating-banner" hidden>
+            <span class="demo-translating-spinner" aria-hidden="true" hidden></span>
+            <span id="prescription-demo-translating-text" role="status"></span>
+            <button type="button" class="btn-sm btn-sec" id="prescription-demo-translation-retry" hidden>Retry translation</button>
+          </div>
           <dl id="prescription-demo-source" aria-label="Sample prescription details"></dl>
           <div id="prescription-demo-choice" class="demo-choice-bar">
             <span>Would you like a quick summary, the full explanation, or to ask a question?</span>
@@ -781,7 +786,7 @@
     <script src="health-knowledge-pack.js?v=20261202c"></script>
     <script src="local-intent-resolver.js?v=20261202c"></script>
     <script src="/entry/prescription-demo.js?v=20261130d"></script>
-    <script src="app.js?v=guest-direct"></script>
+    <script src="app.js?v=prescription-review-te"></script>
     <script>
       // Keep the illustrated stage as the default. Add ?preview3d=1 when
       // explicitly reviewing the GLB character through a local server.

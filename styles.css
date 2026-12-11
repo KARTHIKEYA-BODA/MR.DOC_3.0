@@ -4926,6 +4926,18 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
 .app-brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 0; background: transparent; color: #fff; font-size: 23px; font-weight: 500; line-height: 1; box-shadow: none; }
 .app-brand-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
 body.touring .app-brand-mark { display: grid; background: transparent; box-shadow: none; }
+.lang-dropdown-btn { position: relative; }
+.lang-dropdown-btn.is-translating { border-color: #8cc4dc; background: #eef7fb; color: #145e82; }
+.lang-dropdown-btn.is-translating::after, .mobile-lang-pill.is-translating::after { content: ""; display: inline-block; width: 10px; height: 10px; margin-left: 6px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: mrdoc-spin .75s linear infinite; vertical-align: -1px; }
+.demo-translating-banner:not([hidden]) { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 4px 0 12px; padding: 7px 12px; border-radius: 16px; background: #eef7fb; border: 1px solid #cce3ef; color: #165c7e; font-size: 13px; font-weight: 600; }
+.demo-translating-spinner { width: 13px; height: 13px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; animation: mrdoc-spin .75s linear infinite; flex: none; }
+@media (prefers-reduced-motion: reduce) {
+  .lang-dropdown-btn.is-translating::after, .mobile-lang-pill.is-translating::after, .demo-translating-spinner { animation: none; }
+}
+@keyframes mrdoc-spin { to { transform: rotate(360deg); } }
+html[data-theme="dark"] .lang-dropdown-btn.is-translating { background: #1a2e38; border-color: #2f5568; color: #9cd6f0; }
+html[data-theme="dark"] .demo-translating-banner { background: #162933; border-color: #2c4e60; color: #9cd6f0; }
+
 .burger-btn, .round-chat-btn, .btn-back-chat, .lang-dropdown-btn {
   border-radius: 11px;
   transition: background-color .18s ease, color .18s ease, border-color .18s ease, transform .18s var(--ease-ui), box-shadow .18s ease;

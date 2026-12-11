@@ -159,6 +159,25 @@
     };
     let response = await send();
     acceptResponse(response);
+    if (path === "/api/auth/session" && remote && currentRefreshToken()) {
+      const needsRefresh = response.status === 401 || (response.ok && await response.clone().json().then(d => d && d.authenticated === false).catch(() => false));
+      if (needsRefresh) {
+        try {
+          const refreshed = await refresh(expectedUser);
+          if (refreshed?.user?.id) {
+            return new Response(JSON.stringify({
+              authenticated: true,
+              user: refreshed.user,
+              csrfToken: refreshed.csrfToken || "",
+              accessToken: refreshed.accessToken || "",
+            }), {
+              status: 200,
+              headers: { "Content-Type": "application/json" },
+            });
+          }
+        } catch (_) {}
+      }
+    }
     if (response.status === 401 && remote && currentRefreshToken() && !/\/api\/auth\/refresh$/.test(path)) {
       try {
         await refresh(expectedUser);

@@ -120,6 +120,51 @@ test('remote Render apiBase rewrites /api paths, sends Bearer token, and refresh
   assert.equal(store.has('mrdoc_bearer_token'), false);
 });
 
+test('remote /api/auth/session refreshes expired Bearer token when refresh token is stored', async () => {
+  const store = new Map([
+    ['mrdoc_bearer_token', 'tok-expired'],
+    ['mrdoc_refresh_token', 'ref-valid'],
+  ]);
+  const calls = [];
+  const transport = createAccountTransport({
+    apiBase: 'https://mrdoc-backend.onrender.com',
+    storage: {
+      getItem: k => (store.has(k) ? store.get(k) : null),
+      setItem: (k, v) => store.set(k, v),
+      removeItem: k => store.delete(k),
+    },
+    onSession: () => {},
+    fetch: async (url) => {
+      calls.push(url);
+      if (url === 'https://mrdoc-backend.onrender.com/api/auth/session') {
+        return fakeResponse(200, { authenticated: false });
+      }
+      if (url === 'https://mrdoc-backend.onrender.com/api/auth/refresh') {
+        return fakeResponse(200, {
+          success: true,
+          authenticated: true,
+          user: { id: 'user-1', email: 'u@example.com' },
+          csrfToken: 'csrf-ref',
+          accessToken: 'tok-fresh',
+          refreshToken: 'ref-fresh',
+        });
+      }
+      throw new Error('unexpected url ' + url);
+    },
+  });
+  const res = await transport.fetch('/api/auth/session');
+  const body = await res.json();
+  assert.equal(res.status, 200);
+  assert.equal(body.authenticated, true);
+  assert.equal(body.accessToken, 'tok-fresh');
+  assert.equal(store.get('mrdoc_bearer_token'), 'tok-fresh');
+  assert.equal(store.get('mrdoc_refresh_token'), 'ref-fresh');
+  assert.deepEqual(calls, [
+    'https://mrdoc-backend.onrender.com/api/auth/session',
+    'https://mrdoc-backend.onrender.com/api/auth/refresh',
+  ]);
+});
+
 test('claude proxy route sends CSRF and account isolation headers', async () => {
   const sent = [];
   const transport = createAccountTransport({

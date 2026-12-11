@@ -250,7 +250,7 @@
         });
         if (csrfToken) await saveCloudWorkspace(readWorkspace(), csrfToken);
       },
-      onExit: showVideo
+      onExit: () => (isNativeApp() ? openWorkspaceDirect() : showVideo())
     });
   }
 
@@ -558,11 +558,29 @@
     window.location.assign("/Mr.Doc%20%E2%80%93%20Health%20Copilot%20(3).html");
   });
 
+  const hasCachedSignedInSession = () => Boolean(
+    localStorage.getItem("mrdoc_has_signed_out") !== "1" &&
+    localStorage.getItem("mrdoc_auth_completed") === "1" &&
+    localStorage.getItem("mrdoc_account_id") &&
+    (localStorage.getItem("mrdoc_bearer_token") || localStorage.getItem("mrdoc_refresh_token"))
+  );
+  const hasCachedGuestSession = () => Boolean(
+    localStorage.getItem("mrdoc_has_signed_out") !== "1" &&
+    localStorage.getItem("mrdoc_guest_mode") === "1"
+  );
+
   if (isNativeApp()) {
     document.documentElement.classList.add("mrdoc-native-app");
     if (landing) landing.hidden = true;
     $("auth-back")?.setAttribute("hidden", "");
-    showAuth(false, true);
+    const bootParams = new URLSearchParams(window.location.search);
+    const forceShowAuth = bootParams.get("auth") === "1" || Boolean(bootParams.get("auth_error")) || bootParams.get("recovery") === "1";
+    if (!forceShowAuth && (hasCachedSignedInSession() || hasCachedGuestSession())) {
+      if (auth) auth.hidden = true;
+      setEntryLoading(true, "Opening Mr.Doc…");
+    } else {
+      showAuth(false, true);
+    }
   }
 
   (async function initEntryAuth() {
@@ -581,20 +599,46 @@
     }
     try {
       if (recovery) {
+        setEntryLoading(false);
         showResetComplete();
         return;
       }
       if (authError) {
+        setEntryLoading(false);
         showAuth(false);
         setStatus(authError);
         return;
       }
       if (openAuth) {
+        setEntryLoading(false);
         showAuth(false);
       }
-      const resp = await apiFetch("/api/auth/session", { cache: "no-store" });
-      const sess = await resp.json();
-      if (resp.ok && sess.authenticated && sess.user) {
+      if (isNativeApp() && !openAuth && !oauthDone && hasCachedGuestSession()) {
+        await waitForIntroDone();
+        setEntryLoading(false);
+        openWorkspaceDirect();
+        return;
+      }
+      const cachedSignedIn = isNativeApp() && !openAuth && !oauthDone && hasCachedSignedInSession();
+      const sessionController = typeof AbortController !== "undefined" ? new AbortController() : null;
+      const sessionTimer = cachedSignedIn && sessionController
+        ? setTimeout(() => sessionController.abort(), 4500)
+        : null;
+      let resp = null;
+      let sess = null;
+      try {
+        resp = await apiFetch("/api/auth/session", {
+          cache: "no-store",
+          ...(sessionController ? { signal: sessionController.signal } : {}),
+        });
+        sess = await resp.json().catch(() => null);
+      } catch (_) {
+        resp = null;
+      } finally {
+        if (sessionTimer) clearTimeout(sessionTimer);
+      }
+
+      if (resp?.ok && sess?.authenticated && sess?.user) {
         activeSession = {
           user: sess.user,
           csrfToken: sess.csrfToken,
@@ -605,16 +649,48 @@
           await hydrateAuthenticatedUser(sess.user, sess.csrfToken, false, {
             accessToken: sess.accessToken || "",
           });
-        } else if (isNativeApp() && !openAuth && localStorage.getItem("mrdoc_has_signed_out") !== "1") {
+          return;
+        }
+        if (isNativeApp() && !openAuth && localStorage.getItem("mrdoc_has_signed_out") !== "1") {
           setStatus("Signing you in...", true);
           await waitForIntroDone();
           await hydrateAuthenticatedUser(sess.user, sess.csrfToken, false, {
             accessToken: sess.accessToken || "",
           });
+          return;
         }
+      } else if (cachedSignedIn) {
+        const explicitlyInvalid = Boolean(resp && (resp.status === 401 || (resp.ok && sess && sess.authenticated === false)));
+        if (!explicitlyInvalid) {
+          // Render may still be waking from sleep or offline; resume cached workspace and let app.js sync in background.
+          await waitForIntroDone();
+          setEntryLoading(false);
+          const localWorkspace = readWorkspace();
+          if (shouldSkipOnboarding(localWorkspace)) {
+            openWorkspaceDirect();
+          } else {
+            openWorkspaceDirect();
+          }
+          return;
+        }
+        window.MrDocAccount?.acceptSession?.(null);
+        localStorage.removeItem("mrdoc_auth_completed");
+        setEntryLoading(false);
+        showAuth(false, true);
       }
     } catch (_) {
+      if (isNativeApp() && !openAuth && hasCachedSignedInSession()) {
+        await waitForIntroDone();
+        setEntryLoading(false);
+        openWorkspaceDirect();
+        return;
+      }
+      if (isNativeApp()) {
+        setEntryLoading(false);
+        showAuth(false, true);
+      }
     } finally {
+      setEntryLoading(false);
       document.documentElement.classList.remove("oauth-resuming");
     }
   })();

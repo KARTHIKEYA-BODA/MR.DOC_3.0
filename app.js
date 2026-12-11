@@ -11494,7 +11494,9 @@
             : fetch(apiUrl("/api/auth/session"), { credentials: "same-origin", cache: "no-store" }));
           const result = await response.json();
           if (!response.ok || !result.authenticated || !result.user) {
-            localStorage.removeItem("mrdoc_auth_completed");
+            if (response.status === 401 || (response.ok && result && result.authenticated === false)) {
+              localStorage.removeItem("mrdoc_auth_completed");
+            }
             if (signOutButton) {
               signOutButton.hidden = false;
               signOutButton.dataset.label = "Sign in";

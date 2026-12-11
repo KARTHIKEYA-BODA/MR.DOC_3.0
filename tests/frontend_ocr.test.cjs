@@ -18,9 +18,42 @@ vm.runInContext([
   section('const esc =', 'let statusTimer;'),
   section('function comparableLabNumber(', 'function renderLabTrendComparisons('),
   section('function applyReviewedLabValue(', 'function openOcrReview('),
-  'globalThis.api = { normalizeRecord, htmlData, buildLabTrendGroups, applyReviewedLabValue, syncReviewedRecordBundle };',
+  'globalThis.api = { normalizeRecord, htmlData, buildLabTrendGroups, applyReviewedLabValue, syncReviewedRecordBundle, readMedicineReview, clearEditedMedicineCheck };',
 ].join('\n'), context);
 const { normalizeRecord, htmlData, buildLabTrendGroups, applyReviewedLabValue, syncReviewedRecordBundle } = context.api;
+
+test('checking a name does not verify conflicting dose instructions after save and reload', () => {
+  const sample = {
+    name: 'ExampleMed', strength: '5 mg', dosage: '1 tablet', frequency: 'BD',
+    ocrDifferences: { strength: { first: '5 mg', second: '50 mg' } },
+  };
+  const review = (values, checked) => ({
+    querySelector(selector) {
+      const field = selector.split('"')[1];
+      return { value: values[field] || '', checked: checked.includes(field) };
+    },
+  });
+  const input = record();
+  input.medicines = [context.api.readMedicineReview(review({ ...sample, strength: '' }, ['name']), sample)];
+  assert.equal(input.medicines[0].userVerified, false);
+  const saved = normalizeRecord(input).medicines[0];
+  assert.equal(saved.checkedFields.name, 'ExampleMed');
+  assert.equal(saved.ocrDifferences.strength.second, '50 mg');
+  assert.ok(saved.requiredReviewFields.includes('strength'));
+  const corrected = { ...sample, strength: '10 mg', dosage: '2 tablets' };
+  input.medicines = [context.api.readMedicineReview(review(corrected, ['name', 'strength', 'dosage', 'frequency']), saved)];
+  assert.equal(input.medicines[0].userVerified, true);
+  syncReviewedRecordBundle(input);
+  assert.equal(input.fhirBundle.entry[1].resource.dosageInstruction[0].text, '10 mg · 2 tablets · BD');
+});
+
+test('editing a checked medicine field clears its checkbox', () => {
+  const checkbox = { checked: true };
+  context.api.clearEditedMedicineCheck({
+    target: { matches: () => true, closest: () => ({ querySelector: () => checkbox }) },
+  });
+  assert.equal(checkbox.checked, false);
+});
 
 function record() {
   return {

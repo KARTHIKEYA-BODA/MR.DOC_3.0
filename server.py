@@ -1420,9 +1420,11 @@ def build_fhir_bundle(record: dict) -> dict:
             continue
         resource = {"resourceType": "MedicationRequest", "status": "unknown", "intent": "order", "reportedBoolean": True,
                     "subject": subject, "medicationCodeableConcept": {"text": medicine["name"]}}
-        instruction = " · ".join(str(medicine.get(k, "")) for k in ("dosage", "frequency", "timing", "duration", "instructions") if medicine.get(k))
+        instruction = " · ".join(dict.fromkeys(str(medicine[k]) for k in ("strength", "dosage", "frequency", "timing", "duration", "instructions") if medicine.get(k)))
         if instruction:
             resource["dosageInstruction"] = [{"text": instruction}]
+        if not medicine.get("userVerified"):
+            resource["note"] = [{"text": "OCR transcription awaiting confirmation against the source prescription."}]
         add(resource)
     return bundle
 
@@ -1641,14 +1643,12 @@ def normalize_record(value):
             if key == "medicines":
                 entry["sourceText"] = entry["sourceText"] or entry["rawText"]
                 entry["rawText"] = entry["rawText"] or entry["sourceText"]
-                entry["dosage"] = entry["dosage"] or entry["strength"]
-                entry["strength"] = entry["strength"] or entry["dosage"]
                 alternatives = item.get("alternatives", [])
                 entry["alternatives"] = [ocr_text(x) for x in alternatives if ocr_text(x)][:3] if isinstance(alternatives, list) else []
                 reminder_times = item.get("reminderTimes", [])
                 entry["reminderTimes"] = [x for x in reminder_times if isinstance(x, str) and re.fullmatch(r"(?:[01]\d|2[0-3]):[0-5]\d", x)][:6] if isinstance(reminder_times, list) else []
             entry["ocrConfidence"] = confidence(item)
-            entry["needsReview"] = not entry[fields[0]] or (entry["ocrConfidence"] is not None and entry["ocrConfidence"] < 70)
+            entry["needsReview"] = bool(item.get("needsReview")) or not entry[fields[0]] or entry[fields[0]].casefold() == "illegible" or (entry["ocrConfidence"] is not None and entry["ocrConfidence"] < 70)
             if entry[fields[0]]:
                 if key == "labTests" and entry["status"] not in ("NORMAL", "HIGH", "LOW", "CRITICAL"):
                     entry["status"] = "UNKNOWN"
@@ -1783,6 +1783,52 @@ def analyze_uploaded_image(image_b64: str, mime_type: str, target_lang: str = "e
     return record
 
 
+def compare_prescription_medicines(primary, secondary):
+    fields = ("name", "strength", "dosage", "form", "frequency", "timing", "duration", "instructions")
+
+    def normalized(value):
+        return " ".join(str(value or "").casefold().split())
+
+    def source_line(medicine):
+        return normalized(medicine.get("sourceText") or medicine.get("rawText"))
+
+    matches = {}
+    used = set()
+    for key in (source_line, lambda medicine: normalized(medicine.get("name"))):
+        for index, medicine in enumerate(primary):
+            value = key(medicine)
+            if index in matches or not value or value == "illegible":
+                continue
+            if sum(key(row) == value for row in primary) != 1:
+                continue
+            candidates = [i for i, row in enumerate(secondary) if key(row) == value]
+            if len(candidates) == 1 and candidates[0] not in used:
+                matches[index] = candidates[0]
+                used.add(candidates[0])
+
+    for index, medicine in enumerate(primary):
+        if index not in matches:
+            medicine["needsReview"] = True
+            medicine["reviewReason"] = "The second reading could not identify this medicine line uniquely."
+            continue
+        other = secondary[matches[index]]
+        differences = {
+            field: {"first": medicine.get(field, ""), "second": other.get(field, "")}
+            for field in fields if normalized(medicine.get(field)) != normalized(other.get(field))
+        }
+        if differences:
+            medicine["ocrDifferences"] = differences
+            medicine["reviewReason"] = "The two readings disagree. Check the marked fields against the original."
+        if differences or other.get("needsReview"):
+            medicine["needsReview"] = True
+
+    primary_names = {normalized(row.get("name")) for row in primary}
+    for index, medicine in enumerate(secondary):
+        if index not in used and normalized(medicine.get("name")) not in primary_names:
+            primary.append({**medicine, "needsReview": True,
+                            "reviewReason": "Only the second reading found this medicine. Check the original."})
+
+
 def _analyze_with_gemini(image_b64: str, mime_type: str, target_lang: str = "en", compare_image_b64: str = "", deadline=None, age: str = "", gender: str = "", profile_name: str = "") -> dict:
     """Uses Gemini Vision (multimodal) to extract structured clinical data from medical records."""
     _ocr_keys = active_gemini_keys()
@@ -1887,44 +1933,20 @@ Extract diagnoses and injury details only when explicitly written; never infer t
                         parsed["selfCareTips"] = []
                         parsed["doctorQuestions"] = []
                         parsed["medicinesConfirmed"] = False
-                        if compare_image_b64 and parsed.get("reviewRequired"):
-                            # Independent pass on a grayscale/contrast-enhanced rendition. Agreement
-                            # modestly raises the model estimate; disagreement always flags review.
+                        if compare_image_b64:
+                            # Read the enhanced image even when the first reading looks confident.
                             try:
                                 second = _analyze_with_gemini(compare_image_b64, "image/jpeg", target_lang, deadline=deadline, age=age, gender=gender, profile_name=profile_name)
                             except Exception as compare_error:
                                 print(f"[OCR] Comparison pass unavailable: {type(compare_error).__name__}")
                                 second = None
                             if second:
-                                second_medicines = second.get("medicines", [])
-                                for index, medicine in enumerate(parsed["medicines"]):
-                                    if index >= len(second_medicines):
-                                        medicine["ocrConfidence"] = min(float(medicine.get("ocrConfidence") or 0), 45)
-                                        medicine["needsReview"] = True
-                                        continue
-                                    other = second_medicines[index]
-                                    first_name = str(medicine.get("name", "")).strip().casefold()
-                                    second_name = str(other.get("name", "")).strip().casefold()
-                                    first_conf = float(medicine.get("ocrConfidence") or 0)
-                                    second_conf = float(other.get("ocrConfidence") or 0)
-                                    if first_name and first_name == second_name and first_name != "illegible":
-                                        medicine["ocrConfidence"] = min(95, max(first_conf, second_conf, (first_conf + second_conf) / 2 + 12))
-                                    else:
-                                        medicine["ocrConfidence"] = min(first_conf, second_conf, 49)
-                                        medicine["needsReview"] = True
-                                        suggestions = list(medicine.get("alternatives", []))
-                                        if other.get("name") and str(other["name"]).casefold() != "illegible":
-                                            suggestions.append(str(other["name"]))
-                                        medicine["alternatives"] = list(dict.fromkeys(suggestions))[:3]
-                                for extra in second_medicines[len(parsed["medicines"]):]:
-                                    extra["ocrConfidence"] = min(float(extra.get("ocrConfidence") or 0), 35)
-                                    extra["needsReview"] = True
-                                    parsed["medicines"].append(extra)
+                                compare_prescription_medicines(parsed["medicines"], second.get("medicines", []))
                                 parsed["imageQuality"] = "poor" if "poor" in (parsed.get("imageQuality"), second.get("imageQuality")) else ("fair" if "fair" in (parsed.get("imageQuality"), second.get("imageQuality")) else parsed.get("imageQuality", "unknown"))
-                                parsed["fhirBundle"] = build_fhir_bundle(parsed)
                             else:
                                 for medicine in parsed["medicines"]:
                                     medicine["needsReview"] = True
+                                    medicine["reviewReason"] = "The second reading was unavailable. Check the original."
                     parsed["reviewRequired"] = bool(parsed.get("reviewRequired")) or bool(parsed.get("reviewItems")) or any(m.get("needsReview") for m in parsed.get("medicines", [])) or "[unclear]" in parsed.get("verbatimTranscription", "").casefold()
                     parsed["id"] = "REC-OCR-" + uuid.uuid4().hex[:6].upper()
                     parsed["fhirBundle"] = build_fhir_bundle(parsed)

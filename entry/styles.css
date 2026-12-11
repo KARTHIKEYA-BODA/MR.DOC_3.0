@@ -3269,3 +3269,8 @@ body:not(.intro-active):not(.auth-active):not(.onboarding-active) #app-workspace
   .entry-video-screen button { right:16px; top:max(16px, env(safe-area-inset-top)); min-height:44px; padding:10px 18px; }
   .entry-video-name { font-size:clamp(10px, 2.8vw, 14px); }
 }
+
+.entry-loading-overlay { position: fixed; inset: 0; z-index: 99999; display: grid; place-items: center; padding: 20px; background: rgba(15, 23, 30, 0.42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.entry-loading-card { display: inline-flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: #fff; color: #0f172a; border: 1px solid #dbe4f0; box-shadow: 0 12px 32px rgba(15, 23, 30, 0.18); font: 600 14.5px/1.35 system-ui, -apple-system, sans-serif; }
+.entry-loading-spinner { width: 18px; height: 18px; border-radius: 999px; border: 2.5px solid rgba(2, 132, 199, 0.22); border-top-color: #0284c7; animation: entrySpin 0.7s linear infinite; }
+@keyframes entrySpin { to { transform: rotate(360deg); } }

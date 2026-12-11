@@ -6,7 +6,7 @@
   const resetReqForm = $("auth-reset-request-form");
   const resetCompForm = $("auth-reset-complete-form");
   const statusEl = $("auth-status");
-  let signup = false, startTutorial = false, instantAccess = false, activeSession = null;
+  let signup = false, startTutorial = false, activeSession = null;
 
   function setStatus(message, isInfo = false) {
     statusEl.textContent = message || "";
@@ -132,13 +132,6 @@
     } catch (_) {}
     return {};
   }
-  function updateGuestWorkspace(update) {
-    const workspace = readGuestWorkspace();
-    update(workspace);
-    const serialized = JSON.stringify(workspace);
-    localStorage.setItem(GUEST_WORKSPACE_KEY, serialized);
-    localStorage.setItem("carely", serialized);
-  }
   function hasNonEmptyValue(value) {
     if (Array.isArray(value)) return value.length > 0;
     return value !== undefined && value !== null && String(value).trim() !== "";
@@ -182,7 +175,6 @@
       finished = true;
       const params = new URLSearchParams();
       if (startTutorial) params.set("tour", "1");
-      if (instantAccess) params.set("instant", "1");
       const url = "/Mr.Doc%20%E2%80%93%20Health%20Copilot%20(3).html" + (params.size ? "?" + params : "");
       let color = "#f4f7fb";
       try { if(localStorage.getItem("mrdoc-theme") === "dark") color = "#111a20"; } catch (_) {}
@@ -255,6 +247,24 @@
   }
 
   let openingEntry = false;
+  function setEntryLoading(active, message = "Opening Mr.Doc…") {
+    let overlay = document.getElementById("entry-loading-overlay");
+    if (!active) {
+      overlay?.remove();
+      return;
+    }
+    if (!overlay) {
+      overlay = document.createElement("div");
+      overlay.id = "entry-loading-overlay";
+      overlay.className = "entry-loading-overlay";
+      overlay.setAttribute("role", "status");
+      overlay.setAttribute("aria-live", "polite");
+      overlay.innerHTML = '<div class="entry-loading-card"><span class="entry-loading-spinner" aria-hidden="true"></span><span class="entry-loading-text"></span></div>';
+      document.body.appendChild(overlay);
+    }
+    const textEl = overlay.querySelector(".entry-loading-text");
+    if (textEl) textEl.textContent = message;
+  }
   async function openFromLanding(button) {
     if (openingEntry) return;
     if (activeSession) {
@@ -262,7 +272,9 @@
       const sameUserCached = localStorage.getItem("mrdoc_account_id") === activeSession.user?.id && shouldSkipOnboarding(localWorkspace);
       const runTransition = update => window.MrDocNavigationMotion ? window.MrDocNavigationMotion.run(button, update) : update();
       if (sameUserCached) {
+        setEntryLoading(true, "Opening Mr.Doc…");
         await runTransition(() => showVideo());
+        setEntryLoading(false);
         return;
       }
       openingEntry = true;
@@ -271,14 +283,16 @@
       if (button) {
         button.setAttribute("aria-busy", "true");
         button.style.pointerEvents = "none";
-        if (labelEl) labelEl.textContent = "Opening...";
+        if (labelEl) labelEl.textContent = "Opening…";
       }
+      setEntryLoading(true, "Opening Mr.Doc…");
       try {
         await hydrateAuthenticatedUser(activeSession.user, activeSession.csrfToken, false);
         return;
       } catch (_) {
       } finally {
         openingEntry = false;
+        setEntryLoading(false);
         if (button) {
           button.removeAttribute("aria-busy");
           button.style.pointerEvents = "";
@@ -287,8 +301,13 @@
       }
     }
     const show = () => showAuth(false);
-    if (window.MrDocNavigationMotion) await window.MrDocNavigationMotion.run(button, show);
-    else show();
+    setEntryLoading(true, "Getting things ready…");
+    try {
+      if (window.MrDocNavigationMotion) await window.MrDocNavigationMotion.run(button, show);
+      else show();
+    } finally {
+      setEntryLoading(false);
+    }
   }
 
   document.querySelectorAll('.open-auth-btn, [data-trigger="start-intro"], #start-intro').forEach(button => {
@@ -481,7 +500,6 @@
   });
 
   $("auth-guest-btn").addEventListener("click", () => {
-    instantAccess = true;
     const guestWorkspace = readGuestWorkspace();
     localStorage.setItem("mrdoc_guest_mode", "1");
     localStorage.removeItem("mrdoc_account_id");
@@ -489,25 +507,7 @@
     localStorage.removeItem("mrdoc_cloud_dirty");
     localStorage.removeItem("mrdoc_cloud_updated_at");
     localStorage.setItem("carely", JSON.stringify(guestWorkspace));
-    auth.hidden = true; document.body.classList.remove("auth-active");
-    if (shouldSkipOnboarding(guestWorkspace)) {
-      showVideo();
-      return;
-    }
-    window.MrDocOnboarding.open({
-      profile: guestWorkspace.profile || {}, draft: guestWorkspace.onboardingDraft,
-      language: ({ en: "English", hi: "Hindi", te: "Telugu", ta: "Tamil" })[guestWorkspace.voiceLang || guestWorkspace.lang] || "English",
-      onDraft: draft => { try { updateGuestWorkspace(state => { state.onboardingDraft = draft; }); } catch (_) {} },
-      onLater: () => { try { updateGuestWorkspace(state => { state.onboardingStatus = "deferred"; }); } catch (_) {} },
-      onComplete: async profile => updateGuestWorkspace(state => {
-        state.profile = { ...(state.profile || {}), ...profile };
-        state.onboardingStatus = "complete"; delete state.onboardingDraft;
-        const chosenLang = ({ English: "en", Hindi: "hi", Telugu: "te", Tamil: "ta" })[profile.voiceLanguage || profile.language] || state.voiceLang || state.lang || "en";
-        state.voiceLang = chosenLang;
-        state.lang = chosenLang;
-      }),
-      onExit: showVideo
-    });
+    window.location.assign("/Mr.Doc%20%E2%80%93%20Health%20Copilot%20(3).html");
   });
 
   (async function initEntryAuth() {

@@ -23,6 +23,50 @@
     const registry = window.MrDocGuides || { AUTO_CLICK_MS: 6000, TARGET_WAIT_MS: 3200, FINAL_IDLE_MS: 20000, GUIDES: {} };
     const overlay = window.MrDocGuideOverlay.createGuideOverlay();
     const loc = (text) => (typeof window !== "undefined" && typeof window.MrDocLocalizeSpeech === "function" ? window.MrDocLocalizeSpeech(text) : text);
+    const guideHints = () => {
+      const short = String((typeof document !== "undefined" ? document.documentElement?.lang : "en") || "en").slice(0, 2).toLowerCase();
+      return ({
+        hi: {
+          editHere: "यहाँ बदलें",
+          tapHere: "यहाँ टैप करें",
+          tapSpeak: "बोलने के लिए टैप करें",
+          autoClick: "खुल रहा है…",
+          opensIn: (s) => `यहाँ टैप करें · ${s} सेकंड में खुलेगा`,
+          paused: "रुका हुआ · तैयार होने पर टैप करें",
+        },
+        te: {
+          editHere: "ఇక్కడ మార్చండి",
+          tapHere: "ఇక్కడ నొక్కండి",
+          tapSpeak: "మాట్లాడటానికి నొక్కండి",
+          autoClick: "తెరుచుకుంటోంది…",
+          opensIn: (s) => `ఇక్కడ నొక్కండి · ${s} సెకన్లలో తెరుచుకుంటుంది`,
+          paused: "ఆగింది · సిద్ధంగా ఉన్నప్పుడు నొక్కండి",
+        },
+        ta: {
+          editHere: "இங்கே திருத்தவும்",
+          tapHere: "இங்கே தட்டவும்",
+          tapSpeak: "பேச தட்டவும்",
+          autoClick: "திறக்கிறது…",
+          opensIn: (s) => `இங்கே தட்டவும் · ${s} வினாடிகளில் திறக்கும்`,
+          paused: "நிறுத்தப்பட்டது · தயாரானதும் தட்டவும்",
+        },
+        en: {
+          editHere: "EDIT HERE",
+          tapHere: "TAP HERE",
+          tapSpeak: "TAP TO SPEAK",
+          autoClick: "AUTO CLICKING...",
+          opensIn: (s) => `TAP HERE · opens in ${s}s`,
+          paused: "PAUSED · tap the target when ready",
+        },
+      })[short] || {
+        editHere: "EDIT HERE",
+        tapHere: "TAP HERE",
+        tapSpeak: "TAP TO SPEAK",
+        autoClick: "AUTO CLICKING...",
+        opensIn: (s) => `TAP HERE · opens in ${s}s`,
+        paused: "PAUSED · tap the target when ready",
+      };
+    };
 
     let activeRun = null;
 
@@ -202,12 +246,13 @@
       const autoSec = Math.ceil(Math.max(registry.AUTO_CLICK_MS, stepText.length * 65 + 1800) / 1000);
       let remaining = autoSec;
 
+      const h = guideHints();
       overlay.showStep({
         target,
         say: stepText,
         stepIndex: index,
         totalSteps: run.steps.length,
-        hint: step.advanceEvent ? "EDIT HERE" : "TAP HERE",
+        hint: step.advanceEvent ? h.editHere : h.tapHere,
         reviewMode: Boolean(step.reviewMode),
       });
       if (step.focusTarget) target.focus({ preventScroll: true });
@@ -262,7 +307,7 @@
                         say: handoffLine,
                         stepIndex: 0,
                         totalSteps: 1,
-                        hint: "TAP TO SPEAK",
+                        hint: guideHints().tapSpeak,
                         reviewMode: false,
                       });
                       const stopHandoff = () => {
@@ -321,17 +366,17 @@
           if (run.cancelled || advanced) return;
           clearInterval(run.countdownTimer);
           overlay.setPausable?.(false);
-          overlay.setHint("AUTO CLICKING...");
+          overlay.setHint(guideHints().autoClick);
           await overlay.playAutoClick(1600);
           if (run.cancelled || advanced) return;
           target.click();
         };
         const resume = () => {
-          overlay.setHint(`TAP HERE · opens in ${remaining}s`);
+          overlay.setHint(guideHints().opensIn(remaining));
           run.countdownTimer = setInterval(() => {
             if (run.cancelled || advanced) return;
             remaining = Math.max(0, remaining - 1);
-            overlay.setHint(`TAP HERE · opens in ${remaining}s`);
+            overlay.setHint(guideHints().opensIn(remaining));
           }, 1000);
           run.autoTimer = setTimeout(autoClick, remaining * 1000);
         };
@@ -340,7 +385,7 @@
           clearTimeout(run.autoTimer);
           clearInterval(run.countdownTimer);
           overlay.setPaused?.(run.paused);
-          if (run.paused) overlay.setHint("PAUSED · tap the target when ready");
+          if (run.paused) overlay.setHint(guideHints().paused);
           else resume();
         };
         run.paused = false;

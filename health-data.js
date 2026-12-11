@@ -59,7 +59,7 @@
         add(r);
       });
       (record.medicines || []).filter(m => text(m.name)).forEach(m => {
-        const instruction = [m.strength || m.dosage, m.frequency, m.timing, m.duration, m.instructions].filter(Boolean).join(" · ");
+        const instruction = [...new Set([m.strength, m.dosage, m.frequency, m.timing, m.duration, m.instructions].filter(Boolean))].join(" · ");
         const r = { resourceType: "MedicationRequest", status: "unknown", intent: "order", reportedBoolean: true, subject, medicationCodeableConcept: { text: text(m.name) } };
         if (instruction) r.dosageInstruction = [{ text: instruction }];
         if (m.needsReview || !m.userVerified) r.note = [{ text: "Imported transcription; confirm against the source prescription." }];

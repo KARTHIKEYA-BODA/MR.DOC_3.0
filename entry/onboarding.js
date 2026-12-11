@@ -49,7 +49,7 @@
       root.innerHTML = `
         <div class="ob-frame">
           <header class="ob-topbar">
-            <a class="ob-brand" href="#" aria-label="Mr.Doc"><img src="assets/mrdoc-health-logo.svg" alt="">Mr.Doc</a>
+            <a class="ob-brand" href="#" aria-label="Mr.Doc"><img src="assets/mrdoc-health-logo.png" alt="">Mr.Doc</a>
             <div class="ob-header-center">
               <nav class="ob-breadcrumbs" aria-label="Setup progress"></nav>
               <div class="ob-top-progress" aria-hidden="true"><span id="ob-top-bar"></span></div>

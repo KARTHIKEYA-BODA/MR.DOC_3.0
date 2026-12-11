@@ -91,6 +91,45 @@
    * Create and manage the singleton GuideOverlay DOM inside `document.body`.
    */
   function createGuideOverlay() {
+    const GUIDE_UI = {
+      en: {
+        tapHere: "TAP HERE",
+        dismiss: "Tap outside or press Esc to close.",
+        close: "Close guide",
+        pause: "Pause",
+        resume: "Resume",
+        stepOf: (n, tot) => `Step ${n} of ${tot}`,
+      },
+      hi: {
+        tapHere: "यहाँ टैप करें",
+        dismiss: "बंद करने के लिए बाहर टैप करें या Esc दबाएँ।",
+        close: "गाइड बंद करें",
+        pause: "रोकें",
+        resume: "जारी रखें",
+        stepOf: (n, tot) => `चरण ${n} / ${tot}`,
+      },
+      te: {
+        tapHere: "ఇక్కడ నొక్కండి",
+        dismiss: "మూసివేయడానికి బయట నొక్కండి లేదా Esc నొక్కండి.",
+        close: "గైడ్ మూసివేయి",
+        pause: "ఆపు",
+        resume: "కొనసాగించు",
+        stepOf: (n, tot) => `దశ ${n} / ${tot}`,
+      },
+      ta: {
+        tapHere: "இங்கே தட்டவும்",
+        dismiss: "மூட வெளியே தட்டவும் அல்லது Esc அழுத்தவும்.",
+        close: "வழிகாட்டியை மூடு",
+        pause: "இடைநிறுத்து",
+        resume: "தொடரவும்",
+        stepOf: (n, tot) => `படி ${n} / ${tot}`,
+      },
+    };
+    const uiLang = () => {
+      const code = (typeof document !== "undefined" ? document.documentElement?.lang : "en") || "en";
+      const short = code.slice(0, 2).toLowerCase();
+      return GUIDE_UI[short] || GUIDE_UI.en;
+    };
     const root = document.createElement("div");
     root.className = "guide-root";
     root.hidden = true;
@@ -392,8 +431,9 @@
         root.classList.remove("guide-leaving");
         if (!reducedMotion()) backdrop.animate?.([{opacity:0,backdropFilter:"blur(0px)"},{opacity:1,backdropFilter:"blur(6px)"}], {duration:650,easing:"cubic-bezier(.22,1,.36,1)"});
         root.classList.toggle("guide-review", reviewMode);
+        const g = uiLang();
         currentTarget = target;
-        currentStepLabel = totalSteps > 1 ? `Step ${stepIndex + 1} of ${totalSteps}` : "";
+        currentStepLabel = totalSteps > 1 ? g.stepOf(stepIndex + 1, totalSteps) : "";
         lastDrawnKey = "";
         cursor.hidden = true;
         cursor.classList.remove("is-pressing");
@@ -402,7 +442,11 @@
         ringProgress.style.strokeDasharray = "";
         ringProgress.style.strokeDashoffset = "";
         tapPill.hidden = false;
-        tapPill.textContent = hint || "TAP HERE...";
+        tapPill.textContent = hint || g.tapHere;
+        skipBtn.textContent = g.close;
+        const dismissEl = bubble.querySelector(".guide-dismiss-hint");
+        if (dismissEl) dismissEl.textContent = g.dismiss;
+        pauseBtn.textContent = g.pause;
 
         const targetBox = getPaddedRect(target);
         const onHome = isHomeChatActive();
@@ -556,8 +600,9 @@
       onPause(handler) { pauseBtn.onclick = handler; },
       setPausable(enabled) { pauseBtn.hidden = !enabled; },
       setPaused(paused) {
-        pauseBtn.textContent = paused ? "Resume" : "Pause";
-        pauseBtn.setAttribute("aria-label", paused ? "Resume automatic navigation" : "Pause automatic navigation");
+        const g = uiLang();
+        pauseBtn.textContent = paused ? g.resume : g.pause;
+        pauseBtn.setAttribute("aria-label", paused ? g.resume : g.pause);
       },
     };
   }

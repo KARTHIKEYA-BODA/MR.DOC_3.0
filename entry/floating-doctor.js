@@ -74,10 +74,46 @@
   document.head.append(style);
   const micSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>`;
   const stopSvg = `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2.5"/></svg>`;
+  const LANG_UI = {
+    en: {
+      ask: 'Ask Mr.Doc', howHelp: 'How can I help?', tapSpeak: 'Tap to speak',
+      wakeTitle: 'Tap to wake me up', wakeSub: 'I’m here with you',
+      hereTitle: 'I’m right here', hereSub: 'With you on every page',
+      guiding: 'Guiding you', explaining: 'Explaining…', tapStop: 'Tap square to interrupt',
+      brand: 'Mr.Doc',
+    },
+    hi: {
+      ask: 'मिस्टर डॉक से पूछें', howHelp: 'कैसे मदद करूँ?', tapSpeak: 'बोलने के लिए टैप करें',
+      wakeTitle: 'जगाने के लिए टैप करें', wakeSub: 'मैं यहीं आपके साथ हूँ',
+      hereTitle: 'मैं यहीं हूँ', hereSub: 'हर पेज पर आपके साथ',
+      guiding: 'रास्ता दिखा रहा हूँ', explaining: 'समझा रहा हूँ…', tapStop: 'रोकने के लिए दबाएँ',
+      brand: 'मिस्टर डॉक',
+    },
+    te: {
+      ask: 'Mr.Doc‌ను అడగండి', howHelp: 'ఎలా సహాయపడగలను?', tapSpeak: 'మాట్లాడటానికి నొక్కండి',
+      wakeTitle: 'లేపడానికి నొక్కండి', wakeSub: 'నేను మీతోనే ఉన్నాను',
+      hereTitle: 'నేను ఇక్కడే ఉన్నాను', hereSub: 'ప్రతి పేజీలో మీతో',
+      guiding: 'దారి చూపిస్తున్నాను', explaining: 'వివరిస్తున్నాను…', tapStop: 'ఆపడానికి నొక్కండి',
+      brand: 'Mr.Doc',
+    },
+    ta: {
+      ask: 'Mr.Doc-ஐ கேளுங்கள்', howHelp: 'எப்படி உதவலாம்?', tapSpeak: 'பேச தட்டவும்',
+      wakeTitle: 'எழுப்ப தட்டவும்', wakeSub: 'நான் இங்கேயே இருக்கிறேன்',
+      hereTitle: 'நான் இங்கேயே இருக்கிறேன்', hereSub: 'எல்லா பக்கங்களிலும் உங்களுடன்',
+      guiding: 'வழிகாட்டுகிறேன்', explaining: 'விளக்குகிறேன்…', tapStop: 'நிறுத்த தட்டவும்',
+      brand: 'Mr.Doc',
+    },
+  };
+  let activeLang = (document.documentElement?.lang || 'en').slice(0, 2).toLowerCase();
+  if (!LANG_UI[activeLang]) activeLang = 'en';
+  const uiText = (key) => (LANG_UI[activeLang] || LANG_UI.en)[key] || LANG_UI.en[key];
+  let lastSpeakActive = false;
+  let lastSpeakLabel = '';
+
   const root = document.createElement("aside"); root.className = "mda"; root.setAttribute("aria-label", "Mr.Doc assistant");
   root.innerHTML = `<div class="mda-tip" hidden><button class="mda-tip-close" type="button" aria-label="Dismiss tip">×</button><div class="mda-guide-meta" hidden></div><strong></strong><span class="mda-tip-body"></span></div>
     <button class="mda-voice-btn" data-guide-id="mda-voice-btn" type="button" title="Voice chat with Mr.Doc" aria-label="Start voice chat with Mr.Doc">${micSvg}</button>
-    <button class="mda-launcher" type="button" aria-label="Open Mr.Doc assistant"><span class="mda-title">Ask Mr.Doc<small>How can I help?</small></span><span class="mda-character" aria-hidden="true"><img class="mda-body-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"><img class="mda-head-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"></span></button>`;
+    <button class="mda-launcher" type="button" aria-label="Open Mr.Doc assistant"><span class="mda-title">${uiText('ask')}<small>${landing ? uiText('howHelp') : uiText('tapSpeak')}</small></span><span class="mda-character" aria-hidden="true"><img class="mda-body-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"><img class="mda-head-pose" src="/entry/assets/assistant/idle.png" alt="" draggable="false"></span></button>`;
   document.body.append(root);
   const tip=root.querySelector('.mda-tip'), tipMeta=root.querySelector('.mda-guide-meta'), tipBody=root.querySelector('.mda-tip-body'), launcher=root.querySelector('.mda-launcher'), voiceBtn=root.querySelector('.mda-voice-btn');
   const panel = { hidden: true };
@@ -93,10 +129,10 @@
   const character=root.querySelector('.mda-character');
   let wakeTimer;
   function sleepMode() { return screenKey==='video'||screenKey==='chat'; }
-  function sleep() { root.classList.add('sleeping'); document.body.classList.remove('mda-home-wake'); root.querySelector('.mda-title').innerHTML='Tap to wake me up<small>I’m here with you</small>'; launcher.setAttribute('aria-label','Wake Mr.Doc'); }
+  function sleep() { root.classList.add('sleeping'); document.body.classList.remove('mda-home-wake'); root.querySelector('.mda-title').innerHTML=`${uiText('wakeTitle')}<small>${uiText('wakeSub')}</small>`; launcher.setAttribute('aria-label', uiText('wakeTitle')); }
   function wake() {
     if(screenKey==='video') return;
-    clearTimeout(wakeTimer); document.body.classList.add('mda-home-wake'); root.classList.remove('sleeping'); root.querySelector('.mda-title').innerHTML='I’m right here<small>With you on every page</small>';
+    clearTimeout(wakeTimer); document.body.classList.add('mda-home-wake'); root.classList.remove('sleeping'); root.querySelector('.mda-title').innerHTML=`${uiText('hereTitle')}<small>${uiText('hereSub')}</small>`;
     wakeTimer=setTimeout(()=>{tip.hidden=true;sleep();},6000);
   }
   let screenKey='', tipVersion=0;
@@ -182,7 +218,7 @@
     const key=document.querySelector('.entry-video-screen')?'video':document.body.classList.contains('onboarding-active')?'setup':document.body.classList.contains('auth-active')?'auth':modal||(landing?'welcome':currentPage());
     if(key===screenKey) return; screenKey=key; cancelMotion(); root.style.removeProperty('left'); root.style.removeProperty('top'); root.style.removeProperty('right'); root.style.removeProperty('bottom');
     if(key==='video'||key==='chat') { tip.hidden=true; clearTimeout(typeTimer); sleep(); return; }
-    clearTimeout(wakeTimer); document.body.classList.remove('mda-home-wake'); root.classList.remove('sleeping'); root.querySelector('.mda-title').innerHTML=landing?'Ask Mr.Doc<small>How can I help?</small>':'Ask Mr.Doc<small>Tap to speak</small>'; launcher.setAttribute('aria-label',landing?'Open Mr.Doc assistant':'Talk to Mr.Doc');
+    clearTimeout(wakeTimer); document.body.classList.remove('mda-home-wake'); root.classList.remove('sleeping'); root.querySelector('.mda-title').innerHTML=`${uiText('ask')}<small>${landing ? uiText('howHelp') : uiText('tapSpeak')}</small>`; launcher.setAttribute('aria-label',landing?uiText('ask'):uiText('tapSpeak'));
   }
   const screenObserver=new MutationObserver(syncScreen);
   screenObserver.observe(document.body,{attributes:true,attributeFilter:['class'],childList:true});
@@ -194,6 +230,21 @@
   syncScreen();
 
   window.MrDocAssistant = {
+    setLanguage(lang) {
+      const next = String(lang || 'en').slice(0, 2).toLowerCase();
+      activeLang = LANG_UI[next] ? next : 'en';
+      if (guiding) {
+        root.querySelector('.mda-title').innerHTML = `${uiText('brand')}<small>${uiText('guiding')}</small>`;
+      } else if (root.classList.contains('sleeping')) {
+        sleep();
+      } else if (lastSpeakActive) {
+        const titleEl = root.querySelector('.mda-title');
+        if (titleEl) titleEl.innerHTML = `${uiText('explaining')}<small>${(lastSpeakLabel || uiText('tapStop')).replace(/[<>&]/g, '')}</small>`;
+      } else {
+        root.querySelector('.mda-title').innerHTML = `${uiText('ask')}<small>${landing ? uiText('howHelp') : uiText('tapSpeak')}</small>`;
+        launcher.setAttribute('aria-label', landing ? uiText('ask') : uiText('tapSpeak'));
+      }
+    },
     startGuideVisual({ text, stepLabel = "", hint = "", targetRect = null } = {}) {
       guiding = true;
       clearTimeout(wakeTimer);
@@ -204,7 +255,7 @@
       document.body.classList.remove('mda-home-wake');
       root.classList.add('mda-guiding');
       root.classList.remove('sleeping');
-      root.querySelector('.mda-title').innerHTML = 'Mr.Doc<small>Guiding you</small>';
+      root.querySelector('.mda-title').innerHTML = `${uiText('brand')}<small>${uiText('guiding')}</small>`;
 
       const selfRect = root.getBoundingClientRect();
       if (selfRect.left < 120) root.classList.add('mda-on-left');
@@ -269,20 +320,22 @@
     },
     setVoiceState({ speaking = false, label = "", onStop = null, forceMic = null } = {}) {
       if (forceMic !== null) forceMicIconDuringGuide = Boolean(forceMic);
+      lastSpeakActive = Boolean(speaking);
+      lastSpeakLabel = label || '';
       const showStop = Boolean(speaking) && !forceMicIconDuringGuide;
       stopVoiceHandler = showStop ? onStop : null;
       voiceBtn.classList.toggle('is-stop', showStop);
       voiceBtn.innerHTML = showStop ? stopSvg : micSvg;
-      voiceBtn.title = showStop ? 'Stop audio' : 'Voice chat with Mr.Doc';
-      voiceBtn.setAttribute('aria-label', showStop ? 'Stop audio' : 'Start voice chat with Mr.Doc');
+      voiceBtn.title = showStop ? uiText('tapStop') : uiText('ask');
+      voiceBtn.setAttribute('aria-label', showStop ? uiText('tapStop') : uiText('ask'));
       root.classList.toggle('mda-speaking-voice', Boolean(speaking));
       root.classList.toggle('mda-speaking', Boolean(speaking) || guiding);
       if (!guiding) {
         const titleEl = root.querySelector('.mda-title');
         if (titleEl) {
           titleEl.innerHTML = speaking
-            ? `Explaining…<small>${(label || 'Tap square to interrupt').replace(/[<>&]/g, '')}</small>`
-            : (landing ? 'Ask Mr.Doc<small>How can I help?</small>' : 'Ask Mr.Doc<small>Tap to speak</small>');
+            ? `${uiText('explaining')}<small>${(label || uiText('tapStop')).replace(/[<>&]/g, '')}</small>`
+            : `${uiText('ask')}<small>${landing ? uiText('howHelp') : uiText('tapSpeak')}</small>`;
         }
       }
     },

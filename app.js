@@ -279,29 +279,53 @@
           "Listen Summary": "सारांश सुनें", "Guided view": "स्टेप-बाय-स्टेप देखें", "Download original": "असली फ़ाइल डाउनलोड करें", "Print / PDF": "प्रिंट / PDF",
           "Quick summary": "छोटा सारांश", "Full details": "पूरी जानकारी", "Ask a question": "सवाल पूछें", "Done": "हो गया", "Back to chat": "चैट पर वापस",
           "Tap to speak": "बोलने के लिए टैप करें", "Health guidance": "स्वास्थ्य गाइड", "Allow alerts for saved reminders": "सेव किए रिमाइंडर के लिए अलर्ट चालू करें",
+          "Spark": "स्पार्क", "My Clone": "मेरी आवाज़", "Calm": "शांत", "Soft": "कोमल", "Balanced": "संतुलित", "Energetic": "ऊर्जावान",
+          "Slow": "धीमा", "Fast": "तेज़", "Notifications enabled on this device": "इस डिवाइस पर अलर्ट चालू हैं",
+          "Blocked in browser site settings": "ब्राउज़र सेटिंग्स में बंद है", "Enabled": "चालू है", "Blocked": "बंद है",
         },
         te: {
+          "Medical records": "వైద్య రికార్డులు",
+          "Prescriptions, lab reports, and uploaded documents stay organized here.": "మీ ప్రిస్క్రిప్షన్లు, ల్యాబ్ రిపోర్టులు మరియు పత్రాలు ఇక్కడ భద్రంగా ఉంటాయి.",
+          "＋ Add record": "＋ రికార్డు జోడించు",
+          "Add your first prescription or lab report": "మీ మొదటి ప్రిస్క్రిప్షన్ లేదా ల్యాబ్ రిపోర్ట్ జోడించండి",
+          "Upload a clear photo or PDF to extract medicines, schedules, lab results, and plain-language notes.": "మందులు, సమయాలు, ల్యాబ్ ఫలితాలు మరియు సులభమైన వివరణ పొందడానికి స్పష్టమైన ఫోటో లేదా PDF అప్‌లోడ్ చేయండి.",
+          "Try a sample prescription": "నమూనా ప్రిస్క్రిప్షన్ చూడండి",
           "Your medical records": "మీ వైద్య రికార్డులు", "Search your records": "మీ రికార్డులను వెతకండి", "Your uploaded records will appear here.": "మీరు అప్‌లోడ్ చేసిన రికార్డులు ఇక్కడ కనిపిస్తాయి.",
           "Add a medical record": "వైద్య రికార్డు జోడించండి", "Choose file": "ఫైల్ ఎంచుకోండి", "Take photo": "ఫోటో తీయండి", "Unified Health Timeline": "ఏకీకృత ఆరోగ్య కాలక్రమం",
-          "All Records": "అన్ని రికార్డులు", "Prescriptions": "ప్రిస్క్రిప్షన్లు", "Lab Reports": "ల్యాబ్ రిపోర్టులు", "Needs Attention": "శ్రద్ధ అవసరం", "Ask Mr.Doc": "Mr.Doc‌ను అడగండి",
+          "All Records": "అన్ని రికార్డులు", "All records": "అన్ని రికార్డులు", "Prescriptions": "ప్రిస్క్రిప్షన్లు", "Lab Reports": "ల్యాబ్ రిపోర్టులు", "Needs Attention": "శ్రద్ధ అవసరం", "Ask Mr.Doc": "Mr.Doc‌ను అడగండి",
           "Upload or view reports": "రిపోర్టులు అప్‌లోడ్ చేయండి లేదా చూడండి", "View timeline": "కాలక్రమం చూడండి", "Personal details": "వ్యక్తిగత వివరాలు", "Edit": "సవరించండి",
           "Recorded conditions": "నమోదైన పరిస్థితులు", "Needs attention": "శ్రద్ధ అవసరం", "Recorded medicines": "నమోదైన మందులు", "Recent records": "ఇటీవలి రికార్డులు",
           "Health details & progress": "ఆరోగ్య వివరాలు మరియు పురోగతి", "Health details": "ఆరోగ్య వివరాలు", "Save Profile": "ప్రొఫైల్ సేవ్ చేయండి", "Records": "రికార్డులు", "Medicines": "మందులు", "Out of range": "పరిధి వెలుపల",
           "Appointments": "అపాయింట్‌మెంట్లు", "Reminders": "రిమైండర్లు", "My Profile": "నా ప్రొఫైల్", "Family Profile": "కుటుంబ ప్రొఫైల్", "Family health records": "కుటుంబ ఆరోగ్య రికార్డులు", "Cancel": "రద్దు", "Save": "సేవ్", "New chat": "కొత్త చాట్",
+          "Listen Summary": "సారాంశం వినండి", "Quick summary": "సంక్షిప్త సారాంశం", "Full details": "పూర్తి వివరాలు", "Full walkthrough": "పూర్తి వివరణ", "Continue to chat": "చాట్‌కు కొనసాగండి",
+          "Spark": "స్పార్క్", "My Clone": "నా క్లోన్", "Calm": "శాంతం", "Soft": "మృదువు", "Balanced": "సమతుల్యం", "Energetic": "ఉత్సాహం",
+          "Slow": "నెమ్మది", "Fast": "వేగం", "Notifications enabled on this device": "ఈ పరికరంలో నోటిఫికేషన్లు ఆన్‌లో ఉన్నాయి",
+          "Blocked in browser site settings": "బ్రౌజర్ సెట్టింగ్స్‌లో నిలిపివేయబడింది", "Enabled": "ఆన్‌లో ఉంది", "Blocked": "నిలిపివేయబడింది", "Allow alerts for saved reminders": "సేవ్ చేసిన రిమైండర్లకు అలర్ట్‌లను అనుమతించండి",
         },
         ta: {
+          "Medical records": "மருத்துவ பதிவுகள்",
+          "Prescriptions, lab reports, and uploaded documents stay organized here.": "உங்கள் மருந்துச் சீட்டுகள், ஆய்வக அறிக்கைகள் மற்றும் ஆவணங்கள் இங்கே பாதுகாப்பாக இருக்கும்.",
+          "＋ Add record": "＋ பதிவைச் சேர்",
+          "Add your first prescription or lab report": "உங்கள் முதல் மருந்துச் சீட்டு அல்லது ஆய்வக அறிக்கையைச் சேர்க்கவும்",
+          "Upload a clear photo or PDF to extract medicines, schedules, lab results, and plain-language notes.": "மருந்துகள், நேரங்கள், பரிசோதனை முடிவுகள் மற்றும் எளிய விளக்கத்தைப் பெற தெளிவான புகைப்படம் அல்லது PDF ஐ பதிவேற்றவும்.",
+          "Try a sample prescription": "மாதிரி மருந்துச் சீட்டைப் பார்",
           "Your medical records": "உங்கள் மருத்துவ பதிவுகள்", "Search your records": "உங்கள் பதிவுகளைத் தேடுங்கள்", "Your uploaded records will appear here.": "நீங்கள் பதிவேற்றிய பதிவுகள் இங்கே தோன்றும்.",
           "Add a medical record": "மருத்துவ பதிவைச் சேர்க்கவும்", "Choose file": "கோப்பைத் தேர்ந்தெடு", "Take photo": "படம் எடுக்கவும்", "Unified Health Timeline": "ஒருங்கிணைந்த உடல்நல காலவரிசை",
-          "All Records": "அனைத்து பதிவுகள்", "Prescriptions": "மருந்துச் சீட்டுகள்", "Lab Reports": "ஆய்வக அறிக்கைகள்", "Needs Attention": "கவனம் தேவை", "Ask Mr.Doc": "Mr.Doc-ஐ கேளுங்கள்",
+          "All Records": "அனைத்து பதிவுகள்", "All records": "அனைத்து பதிவுகள்", "Prescriptions": "மருந்துச் சீட்டுகள்", "Lab Reports": "ஆய்வக அறிக்கைகள்", "Needs Attention": "கவனம் தேவை", "Ask Mr.Doc": "Mr.Doc-ஐ கேளுங்கள்",
           "Upload or view reports": "அறிக்கைகளை பதிவேற்றவும் அல்லது பார்க்கவும்", "View timeline": "காலவரிசையைப் பார்க்கவும்", "Personal details": "தனிப்பட்ட விவரங்கள்", "Edit": "திருத்து",
           "Recorded conditions": "பதிவான நிலைகள்", "Needs attention": "கவனம் தேவை", "Recorded medicines": "பதிவான மருந்துகள்", "Recent records": "சமீபத்திய பதிவுகள்",
           "Health details & progress": "உடல்நல விவரங்கள் மற்றும் முன்னேற்றம்", "Health details": "உடல்நல விவரங்கள்", "Save Profile": "சுயவிவரத்தைச் சேமி", "Records": "பதிவுகள்", "Medicines": "மருந்துகள்", "Out of range": "வரம்புக்கு வெளியே",
           "Appointments": "சந்திப்புகள்", "Reminders": "நினைவூட்டல்கள்", "My Profile": "என் சுயவிவரம்", "Family Profile": "குடும்ப சுயவிவரம்", "Family health records": "குடும்ப மருத்துவ பதிவுகள்", "Cancel": "ரத்து", "Save": "சேமி", "New chat": "புதிய உரையாடல்",
+          "Listen Summary": "சுருக்கத்தைக் கேள்", "Quick summary": "சுருக்கம்", "Full details": "முழு விவரங்கள்", "Full walkthrough": "முழு விளக்கம்", "Continue to chat": "உரையாடலுக்குத் தொடரவும்",
+          "Spark": "ஸ்பார்க்", "My Clone": "என் குரல்", "Calm": "அமைதி", "Soft": "மென்மை", "Balanced": "சமநிலை", "Energetic": "உற்சாகம்",
+          "Slow": "மெதுவாக", "Fast": "வேகமாக", "Notifications enabled on this device": "இந்தச் சாதனத்தில் அறிவிப்புகள் இயக்கப்பட்டுள்ளன",
+          "Blocked in browser site settings": "உலாவி அமைப்புகளில் தடுக்கப்பட்டுள்ளது", "Enabled": "இயக்கப்பட்டது", "Blocked": "தடுக்கப்பட்டது", "Allow alerts for saved reminders": "சேமித்த நினைவூட்டல்களுக்கு அறிவிப்புகளை அனுமதிக்கவும்",
         },
       };
       const originalUiText = new WeakMap();
       function applyInterfaceLanguage() {
         document.documentElement.lang = S.lang;
+        window.MrDocAssistant?.setLanguage?.(S.lang);
         document.querySelectorAll("[data-i18n]").forEach((node) => {
           const text = tr(node.dataset.i18n);
           if (text) node.textContent = text;
@@ -397,6 +421,11 @@
         String(record.id).startsWith("REC-FALLBACK-");
       const personalRecords = () =>
         S.records.filter((r) => !isDemo(r) && !isUnavailable(r));
+      const medicineReviewFields = {
+        name: "Medicine name", strength: "Strength", dosage: "Dose",
+        form: "Form", frequency: "Frequency", timing: "Timing",
+        duration: "Duration", instructions: "Other instructions",
+      };
       function normalizeRecord(input) {
         const value = objectValue(input);
         if (typeof value.id !== "string" || !value.id) return null;
@@ -473,8 +502,16 @@
               entry.ocrConfidence = boundedOcrConfidence(x.ocrConfidence);
               entry.userVerified = Boolean(x.userVerified);
               if (key === "medicines") {
-                entry.strength ||= entry.dosage;
-                entry.dosage ||= entry.strength;
+                entry.requiredReviewFields = strings(x.requiredReviewFields).filter((field) => Object.hasOwn(medicineReviewFields, field));
+                entry.checkedFields = x.checkedFields && typeof x.checkedFields === "object"
+                  ? Object.fromEntries(Object.keys(medicineReviewFields).filter((field) => typeof x.checkedFields[field] === "string").map((field) => [field, x.checkedFields[field]]))
+                  : undefined;
+                entry.ocrDifferences = Object.fromEntries(Object.keys(medicineReviewFields)
+                  .filter((field) => x.ocrDifferences?.[field])
+                  .map((field) => [field, {
+                    first: stringValue(x.ocrDifferences[field].first),
+                    second: stringValue(x.ocrDifferences[field].second),
+                  }]));
                 entry.rawText ||= entry.sourceText;
                 entry.sourceText ||= entry.rawText;
                 entry.alternatives = strings(x.alternatives)
@@ -1306,7 +1343,7 @@
             .slice(0, 3)
             .map(
               (r) => {
-                const confirmedMedicines = (r.medicines || []).filter((medicine) => r.medicinesConfirmed && medicine.userVerified && !medicine.needsReview).map((medicine) => [medicine.name, medicine.strength || medicine.dosage, medicine.frequency, medicine.timing, medicine.instructions].filter(Boolean).join(" · "));
+                const confirmedMedicines = (r.medicines || []).filter((medicine) => r.medicinesConfirmed && medicine.userVerified && !medicine.needsReview).map((medicine) => [medicine.name, medicineInstruction(medicine)].filter(Boolean).join(" · "));
                 const labs = (r.labTests || []).filter((test) => !test.needsReview).slice(0, 8).map((test) => `${test.test}: ${test.value} ${test.unit || ""} ${test.status || ""}`.trim());
                 return `${r.recordType} (${r.date}): conditions explicitly written: ${r.diagnoses.join(", ") || "none"}; confirmed medicines and instructions: ${confirmedMedicines.join(" | ") || "none"}; recorded tests: ${labs.join(" | ") || "none"}${r.patientAge ? "; age printed in record: " + r.patientAge : ""}${r.patientGender ? "; sex printed in record: " + r.patientGender : ""}`;
               },
@@ -2623,6 +2660,7 @@
         else if (activePage === "family-records") renderFamilyRecordsPage();
         else if (activePage === "guide") renderGuidePage();
         else if (activePage === "details") renderHealthDetailsPage();
+        else if (activePage === "prescription-demo" && prescriptionDemo) renderPrescriptionCardView(prescriptionDemo);
         applyInterfaceLanguage();
         if (typeof syncSettingsUI === "function") syncSettingsUI();
       }
@@ -3685,7 +3723,7 @@
         $(".medicine-alert-safety").hidden = alert.type === "appointment";
         $("#medicine-alert-message").textContent = alert.body;
         const prescription = $("#medicine-alert-prescription");
-        const written = alert.medicine ? [alert.medicine.sourceText || alert.medicine.rawText, [alert.medicine.strength || alert.medicine.dosage, alert.medicine.frequency, alert.medicine.timing, alert.medicine.duration, alert.medicine.instructions].filter(Boolean).join(" · ")].filter(Boolean) : [];
+        const written = alert.medicine ? [alert.medicine.sourceText || alert.medicine.rawText, medicineInstruction(alert.medicine)].filter(Boolean) : [];
         prescription.textContent = written.length ? `From your reviewed prescription: ${written.join(" · ")}` : "";
         prescription.hidden = !written.length;
         $("#medicine-alert-open-record").hidden = !alert.medicine;
@@ -3947,6 +3985,8 @@
           cancelLabel: "Keep data",
         });
         if (!confirmed) return;
+        const resetSeed = { lang: S.lang, voice: S.voice, readerMode: S.readerMode, firstVisitWelcome: true, onboardingStatus: "" };
+        setActionLoadingOverlay(true, "Clearing data…");
         if (cloudAuth) {
           const priorState = S;
           try {
@@ -3964,23 +4004,31 @@
               }
             }
           } catch (_) {
+            setActionLoadingOverlay(false);
             notify("Uploaded cloud files could not be deleted right now. Please try again while connected.", true);
             return;
           }
-          S = hydrateWorkspaceState({ lang: S.lang, voice: S.voice, readerMode: S.readerMode });
+          S = hydrateWorkspaceState(resetSeed);
           const cleared = await syncAccountWorkspace({ force: true });
           if (!cleared) {
             S = priorState;
+            setActionLoadingOverlay(false);
             notify("Cloud data could not be cleared. Your records are still kept so nothing gets out of sync.", true);
             return;
           }
+        } else {
+          S = hydrateWorkspaceState(resetSeed);
         }
         try {
-          localStorage.removeItem("carely");
-          localStorage.removeItem("mrdoc_tour_done_v2");
+          const clearedJson = JSON.stringify(S);
+          localStorage.setItem("carely", clearedJson);
+          if (localStorage.getItem("mrdoc_guest_mode") === "1") {
+            localStorage.setItem("mrdoc_guest_workspace", clearedJson);
+          }
           localStorage.removeItem("mrdoc_cloud_updated_at");
           localStorage.setItem("mrdoc_cloud_dirty", "0");
         } catch (_) {
+          setActionLoadingOverlay(false);
           notify("Browser storage could not be cleared. Please try again.", true);
           return;
         }
@@ -4042,7 +4090,7 @@
           </section>` : "";
         const needsDocumentReview =
           (isOcrRecord || selected?.importedFromFile) &&
-          !!selected?.reviewRequired;
+          (Boolean(selected?.reviewRequired) || selected.medicines.some((medicine) => !medicine.userVerified));
 
         // Simplified abnormal watch items per user instruction
         let abnormalItems = [];
@@ -4160,7 +4208,7 @@
             <summary>Review details that need confirmation</summary>
           <section class="medicine-review" aria-labelledby="medicine-review-title">
             <div class="medicine-review-heading">
-              <div><h3 id="medicine-review-title">Confirm uncertain information</h3><p>Only fields the reader could not verify need your attention. Leave anything unclear blank.</p></div>
+              <div><h3 id="medicine-review-title">Check details against the prescription</h3><p>Check each field you verified. Leave unclear fields unchecked. A checked blank means that detail was not written.</p></div>
               ${curR.imageQuality && curR.imageQuality !== "unknown" ? `<span class="quality-pill quality-${curR.imageQuality}">Image: ${curR.imageQuality}</span>` : ""}
             </div>
             ${previewUrl ? `<figure class="medicine-review-original"><figcaption>Original image for comparison</figcaption><img src="${esc(previewUrl)}" alt="Original uploaded medical document"></figure>` : ""}
@@ -4185,15 +4233,7 @@
                   return `
                   <article class="medicine-review-row" data-med-review="${index}">
                     <div class="medicine-review-row-head"><b>${m.name && m.name.toLowerCase() !== "illegible" ? m.name : `Medicine ${index + 1}`}</b>${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}<span class="confidence-badge ${confidenceClass}">${confidenceLabel}</span></div>
-                    <div class="medicine-review-fields">
-                      <label>Medicine name<input data-med-field="name" value="${m.name || ""}" autocomplete="off"></label>
-                      <label>Strength / dose<input data-med-field="strength" value="${m.strength || m.dosage || ""}" autocomplete="off"></label>
-                      <label>Form<input data-med-field="form" value="${m.form || ""}" autocomplete="off"></label>
-                      <label>Frequency<input data-med-field="frequency" value="${m.frequency || ""}" autocomplete="off"></label>
-                      <label>Timing<input data-med-field="timing" value="${m.timing || ""}" autocomplete="off"></label>
-                      <label>Duration<input data-med-field="duration" value="${m.duration || ""}" autocomplete="off"></label>
-                      <label class="medicine-instructions">Other instructions<input data-med-field="instructions" value="${m.instructions || ""}" autocomplete="off"></label>
-                    </div>
+                    <div class="medicine-review-fields">${renderMedicineReviewFields(selected.medicines[index])}</div>
                     ${m.sourceText || m.rawText ? `<p class="medicine-source"><b>As written:</b> ${m.sourceText || m.rawText}</p>` : ""}
                     ${m.reviewReason ? `<p class="ocr-field-review">${m.reviewReason}</p>` : ""}
                     ${m.alternatives?.length ? `<div class="medicine-alternatives"><span>Possible readings — choose only if the original supports it:</span>${m.alternatives.map((option) => `<button type="button" class="medicine-alternative" data-value="${option}">${option}</button>`).join("")}</div>` : ""}
@@ -4210,7 +4250,7 @@
         `
             : ""
         }
-        ${isOcrRecord && selected.medicinesConfirmed ? `<p class="medicine-confirmed-note">Medicine details were read clearly or checked by you. Confirm instructions with your doctor or pharmacist before taking anything.</p>` : ""}
+        ${isOcrRecord && selected.medicinesConfirmed ? `<p class="medicine-confirmed-note">Medicine review saved. Confirm instructions with your doctor or pharmacist before taking anything.</p>` : ""}
         ${needsDocumentReview ? `<button class="btn-sm btn-sec" type="button" id="review-flagged-record">Review flagged details</button>` : ""}
         <div class="rec-head">
           <div>
@@ -4426,6 +4466,7 @@
         const confirmAck = el.querySelector("#confirm-meds-ack");
         const confirmMeds = el.querySelector("#confirm-meds");
         if (confirmAck && confirmMeds && selected) {
+          el.querySelectorAll(".medicine-review-list").forEach((list) => list.addEventListener("input", clearEditedMedicineCheck));
           confirmAck.onchange = () => {
             confirmMeds.disabled = !confirmAck.checked;
           };
@@ -4435,6 +4476,7 @@
               const name = row?.querySelector('[data-med-field="name"]');
               if (name) {
                 name.value = button.dataset.value || "";
+                name.dispatchEvent(new Event("input", { bubbles: true }));
                 name.focus();
               }
             };
@@ -4448,27 +4490,7 @@
             selected.medicines = selected.medicines.map((medicine, index) => {
               const row = el.querySelector(`[data-med-review="${index}"]`);
               if (!row) return medicine;
-              const value = (field) =>
-                row
-                  .querySelector(`[data-med-field="${field}"]`)
-                  ?.value.trim() || "";
-              const name = value("name");
-              const strengthVal = value("strength");
-              const verified = Boolean(name) && name.toLowerCase() !== "illegible";
-              return {
-                ...medicine,
-                name,
-                strength: strengthVal,
-                dosage: medicine.dosage || strengthVal,
-                form: value("form"),
-                frequency: value("frequency"),
-                timing: value("timing"),
-                duration: value("duration"),
-                instructions: value("instructions"),
-                userVerified: verified,
-                needsReview: !verified,
-                reviewReason: verified ? "" : medicine.reviewReason,
-              };
+              return readMedicineReview(row, medicine);
             });
             const diagnoses = el.querySelector("#review-diagnoses")?.value || "";
             selected.diagnoses = diagnoses.split(",").map((value) => value.trim()).filter(Boolean);
@@ -5638,16 +5660,297 @@
         };
       }
 
+      const PRESCRIPTION_UI_I18N = {
+        en: {
+          tagSample: "Medical Records · Practice sample",
+          tagUploaded: "Medical Records · Uploaded prescription",
+          subSample: "Sample layout showing how Mr.Doc organizes a prescription. Follow instructions from your own doctor.",
+          subUploaded: "Organized view of your uploaded prescription. Always follow instructions from your own doctor.",
+          choicePrompt: "Would you like a quick summary, the full explanation, or to ask a question?",
+          quickSummary: "Quick summary",
+          fullWalkthrough: "Full walkthrough",
+          listen: "Listen",
+          stopVoice: "Stop voice",
+          continueChat: "Continue to chat",
+          practiceLabel: "Practice sample",
+          choosePrompt: "Choose Summary or Full walkthrough",
+          clickHear: "Click to hear:",
+          sourceLabels: {
+            "Hospital / Clinic": "Hospital / Clinic",
+            "Doctor": "Doctor",
+            "Patient": "Patient",
+            "Weight": "Weight",
+            "Clinical markers": "Clinical markers",
+            "Date": "Date",
+            "Diagnosis": "Diagnosis",
+            "Follow-up": "Follow-up",
+            "Visit date": "Visit date",
+            "Diagnosis as written": "Diagnosis as written",
+          },
+        },
+        hi: {
+          tagSample: "मेडिकल रिकॉर्ड · सैंपल पर्चा",
+          tagUploaded: "मेडिकल रिकॉर्ड · अपलोड किया गया पर्चा",
+          subSample: "यह सैंपल दिखाता है कि मिस्टर डॉक पर्चे को आसान भाषा में कैसे सजाता है। हमेशा अपने डॉक्टर की सलाह मानें।",
+          subUploaded: "आपके अपलोड किए गए पर्चे का आसान विवरण। हमेशा अपने डॉक्टर की सलाह मानें।",
+          choicePrompt: "क्या आप छोटा सारांश सुनना चाहेंगे, पूरी जानकारी, या कोई सवाल पूछना है?",
+          quickSummary: "छोटा सारांश",
+          fullWalkthrough: "पूरी जानकारी सुनें",
+          listen: "सुनें",
+          stopVoice: "आवाज़ रोकें",
+          continueChat: "चैट पर जाएँ",
+          practiceLabel: "सैंपल पर्चा",
+          choosePrompt: "सारांश या पूरी जानकारी चुनें",
+          clickHear: "सुनने के लिए क्लिक करें:",
+          sourceLabels: {
+            "Hospital / Clinic": "अस्पताल / क्लिनिक",
+            "Doctor": "डॉक्टर",
+            "Patient": "मरीज़",
+            "Weight": "वज़न",
+            "Clinical markers": "जाँच के आंकड़े",
+            "Date": "तारीख़",
+            "Diagnosis": "बीमारी / जाँच",
+            "Follow-up": "अगली जाँच",
+            "Visit date": "विज़िट की तारीख़",
+            "Diagnosis as written": "पर्चे में लिखा विवरण",
+          },
+          sampleTitle: (p) => `${p} के लिए सैंपल पर्चा`,
+          sampleValues: {
+            "14 October 2026, 6:45 PM": "14 अक्टूबर 2026, शाम 6:45 बजे",
+            "Incised wound / laceration of the right foot sole": "दाएँ पैर के तलवे पर तेज़ कटाव / हल्का कट",
+          },
+          sampleBeats: {
+            visit: {
+              title: "यह सैंपल विज़िट क्यों हुई",
+              items: [
+                ["पूरी बात", "14 अक्टूबर 2026, शाम 6:45 बजे · शाम करीब 6:00 बजे नंगे पैर तेज़ ब्लेड पर पैर पड़ गया।"],
+                ["जाँच में क्या मिला", "दाएँ पैर के तलवे पर लगभग 2.5 सेंटीमीटर हल्का कट; हल्का खून, अंदर कुछ फँसा नहीं था।"],
+                ["निदान", "दाएँ पैर के तलवे पर तेज़ कट / चीरा।"],
+              ],
+            },
+            clinic: {
+              title: "क्लिनिक में पहले से किया गया इलाज",
+              items: [
+                ["घाव की सफाई", "घाव को अच्छी तरह साफ़ करके नई पट्टी कर दी गई।"],
+                ["टिटनेस", "टिटनेस का टीका (TT 0.5 mL IM) क्लिनिक में ही लग चुका है — घर पर दोहराना नहीं है।"],
+              ],
+            },
+            medicines: {
+              title: "दवाएँ और रोज़ का समय",
+              items: [
+                ["Amoxiclav 625 mg", "दिन में दो बार (सुबह और रात, 1-0-1) खाने के बाद · 5 दिन।"],
+                ["Zerodol-P", "दिन में दो बार (सुबह और रात, 1-0-1) खाने के बाद · 3 दिन (ताकत पर्चे में खाली)।"],
+                ["Pantocid 40 mg", "दिन में एक बार (सुबह, 1-0-0) नाश्ते से पहले · 5 दिन।"],
+                ["Mupirocin मलहम", "रोज़ घाव पर लगाएँ (कितने दिन लगाना है, पर्चे में खाली)।"],
+              ],
+            },
+            care: {
+              title: "घर पर देखभाल और 2 दिन बाद जाँच",
+              items: [
+                ["आराम और चाल", "पैर को थोड़ा ऊँचा रखें और उस पर वज़न न डालें।"],
+                ["पट्टी", "पट्टी को सूखा रखें।"],
+                ["अगली जाँच", "2 दिन बाद फिर दिखाने आएँ।"],
+              ],
+            },
+            check: {
+              title: "जाने से पहले क्या पूछें",
+              items: [
+                ["खाली जगह पक्की करें", "डॉक्टर या फ़ार्मासिस्ट से Zerodol-P की ताकत और मलहम कितने दिन लगाना है, यह पूछ लें।"],
+                ["अगला कदम", "पूछें कि पट्टी कौन बदलेगा और 2 दिन बाद जाँच के लिए कब आना है।"],
+              ],
+            },
+          },
+        },
+        te: {
+          tagSample: "వైద్య రికార్డులు · నమూనా చీటీ",
+          tagUploaded: "వైద్య రికార్డులు · అప్‌లోడ్ చేసిన చీటీ",
+          subSample: "Mr.Doc ప్రిస్క్రిప్షన్‌ను సులభంగా ఎలా చూపిస్తుందో తెలిపే నమూనా. ఎల్లప్పుడూ మీ డాక్టర్ సూచనలనే పాటించండి.",
+          subUploaded: "మీరు అప్‌లోడ్ చేసిన ప్రిస్క్రిప్షన్ వివరణ. ఎల్లప్పుడూ మీ డాక్టర్ సూచనలనే పాటించండి.",
+          choicePrompt: "చిన్న సారాంశం వింటారా, పూర్తి వివరాలు వింటారా, లేదా సందేహం అడుగుతారా?",
+          quickSummary: "సంక్షిప్త సారాంశం",
+          fullWalkthrough: "పూర్తి వివరణ",
+          listen: "వినండి",
+          stopVoice: "వాయిస్ ఆపు",
+          continueChat: "చాట్‌కు కొనసాగండి",
+          practiceLabel: "నమూనా చీటీ",
+          choosePrompt: "సారాంశం లేదా పూర్తి వివరణ ఎంచుకోండి",
+          clickHear: "వినడానికి క్లిక్ చేయండి:",
+          sourceLabels: {
+            "Hospital / Clinic": "ఆసుపత్రి / క్లినిక్",
+            "Doctor": "డాక్టర్",
+            "Patient": "రోగి",
+            "Weight": "బరువు",
+            "Clinical markers": "క్లినికల్ వివరాలు",
+            "Date": "తేదీ",
+            "Diagnosis": "వ్యాధి నిర్ధారణ",
+            "Follow-up": "తదుపరి సందర్శన",
+            "Visit date": "సందర్శన తేదీ",
+            "Diagnosis as written": "చీటీలో రాసిన నిర్ధారణ",
+          },
+          sampleTitle: (p) => `${p} కోసం నమూనా మందుల చీటీ`,
+          sampleValues: {
+            "14 October 2026, 6:45 PM": "14 అక్టోబర్ 2026, సాయంత్రం 6:45",
+            "Incised wound / laceration of the right foot sole": "కుడి అరికాలిపై కోత గాయం",
+          },
+          sampleBeats: {
+            visit: {
+              title: "ఈ సందర్శన ఎందుకు జరిగింది",
+              items: [
+                ["వివరం", "14 అక్టోబర్ 2026, సాయంత్రం 6:45 · సాయంత్రం 6:00 గంటలకు చెప్పులు లేకుండా పదునైన బ్లేడుపై అడుగు పడింది."],
+                ["పరిశీలన", "కుడి అరికాలిపై సుమారు 2.5 సెం.మీ లోతు లేని కోత; స్వల్ప రక్తస్రావం, లోపల ఏమీ ఇరుక్కోలేదు."],
+                ["నిర్ధారణ", "కుడి అరికాలిపై కోత గాయం."],
+              ],
+            },
+            clinic: {
+              title: "క్లినిక్‌లో ఇప్పటికే చేసిన చికిత్స",
+              items: [
+                ["గాయం శుభ్రత", "గాయాన్ని శుభ్రం చేసి కొత్త కట్టు కట్టారు."],
+                ["టిటనస్", "టిటనస్ ఇంజెక్షన్ (TT 0.5 mL IM) క్లినిక్‌లోనే వేశారు — ఇంట్లో మళ్ళీ వేసుకోనవసరం లేదు."],
+              ],
+            },
+            medicines: {
+              title: "మందులు & రోజువారీ సమయం",
+              items: [
+                ["Amoxiclav 625 mg", "రోజుకు రెండుసార్లు (ఉదయం మరియు రాత్రి, 1-0-1) భోజనం తర్వాత · 5 రోజులు."],
+                ["Zerodol-P", "రోజుకు రెండుసార్లు (ఉదయం మరియు రాత్రి, 1-0-1) భోజనం తర్వాత · 3 రోజులు (బలం ఖాళీగా ఉంది)."],
+                ["Pantocid 40 mg", "రోజుకు ఒకసారి (ఉదయం, 1-0-0) టిఫిన్ ముందు · 5 రోజులు."],
+                ["Mupirocin ఆయింట్‌మెంట్", "రోజువారీ గాయంపై రాయండి (రోజుల సంఖ్య ఖాళీగా ఉంది)."],
+              ],
+            },
+            care: {
+              title: "ఇంట్లో జాగ్రత్తలు & 2 రోజుల రివ్యూ",
+              items: [
+                ["కదలిక", "కాలిని కాస్త ఎత్తులో ఉంచి, బరువు పెట్టకండి."],
+                ["కట్టు", "కట్టు తడవకుండా పొడిగా ఉంచండి."],
+                ["తదుపరి సందర్శన", "2 రోజుల తర్వాత మళ్ళీ చూపించండి."],
+              ],
+            },
+            check: {
+              title: "వెళ్ళే ముందు అడగవలసినవి",
+              items: [
+                ["ఖాళీ వివరాలు", "Zerodol-P బలం మరియు ఆయింట్‌మెంట్ ఎన్ని రోజులు వాడాలో డాక్టర్ లేదా ఫార్మసిస్ట్‌ను అడిగి తెలుసుకోండి."],
+                ["తదుపరి దశ", "కట్టు ఎవరు మారుస్తారు మరియు 2 రోజుల చెక్ ఎప్పుడు ఉంటుందో అడగండి."],
+              ],
+            },
+          },
+        },
+        ta: {
+          tagSample: "மருத்துவ பதிவுகள் · மாதிரி சீட்டு",
+          tagUploaded: "மருத்துவ பதிவுகள் · பதிவேற்றிய சீட்டு",
+          subSample: "Mr.Doc மருந்துச் சீட்டை எவ்வாறு எளிமையாக ஒழுங்குபடுத்துகிறது என்பதற்கான மாதிரி. எப்போதும் உங்கள் மருத்துவரின் அறிவுரையைப் பின்பற்றவும்.",
+          subUploaded: "நீங்கள் பதிவேற்றிய மருந்துச் சீட்டின் எளிய விளக்கம். எப்போதும் உங்கள் மருத்துவரின் அறிவுரையைப் பின்பற்றவும்.",
+          choicePrompt: "சுருக்கத்தைக் கேட்க விரும்புகிறீர்களா, முழு விளக்கமா, அல்லது கேள்வி கேட்க வேண்டுமா?",
+          quickSummary: "சுருக்கம்",
+          fullWalkthrough: "முழு விளக்கம்",
+          listen: "கேள்",
+          stopVoice: "நிறுத்து",
+          continueChat: "உரையாடலுக்குத் தொடரவும்",
+          practiceLabel: "மாதிரி சீட்டு",
+          choosePrompt: "சுருக்கம் அல்லது முழு விளக்கத்தைத் தேர்ந்தெடுக்கவும்",
+          clickHear: "கேட்க கிளிக் செய்யவும்:",
+          sourceLabels: {
+            "Hospital / Clinic": "மருத்துவமனை / கிளினிக்",
+            "Doctor": "மருத்துவர்",
+            "Patient": "நோயாளி",
+            "Weight": "எடை",
+            "Clinical markers": "மருத்துவ அளவுகள்",
+            "Date": "தேதி",
+            "Diagnosis": "நோய் கண்டறிதல்",
+            "Follow-up": "மறுபரிசோதனை",
+            "Visit date": "வருகை தேதி",
+            "Diagnosis as written": "சீட்டில் எழுதியுள்ள தகவல்",
+          },
+          sampleTitle: (p) => `${p} என்பவருக்கான மாதிரி மருந்துச் சீட்டு`,
+          sampleValues: {
+            "14 October 2026, 6:45 PM": "14 அக்டோபர் 2026, மாலை 6:45",
+            "Incised wound / laceration of the right foot sole": "வலது உள்ளங்காலில் வெட்டுக் காயம்",
+          },
+          sampleBeats: {
+            visit: {
+              title: "இந்த வருகை ஏன் நடந்தது",
+              items: [
+                ["வரலாறு", "14 அக்டோபர் 2026, மாலை 6:45 · மாலை 6:00 மணிக்கு செருப்பில்லாமல் கூர்மையான பிளேடில் மிதித்ததால் காயம்."],
+                ["கண்டறிதல்", "வலது உள்ளங்காலில் சுமார் 2.5 செ.மீ ஆழமற்ற வெட்டு; லேசான இரத்தப்போக்கு, உள்ளே எதுவும் சிக்கவில்லை."],
+                ["நோய் கண்டறிதல்", "வலது உள்ளங்காலில் வெட்டுக் காயம்."],
+              ],
+            },
+            clinic: {
+              title: "கிளினிக்கில் ஏற்கனவே செய்யப்பட்ட சிகிச்சை",
+              items: [
+                ["காயப் பராமரிப்பு", "காயம் சுத்தம் செய்யப்பட்டு புதிய கட்டு போடப்பட்டது."],
+                ["டெட்டனஸ்", "டெட்டனஸ் ஊசி (TT 0.5 mL IM) கிளினிக்கிலேயே போடப்பட்டுவிட்டது — வீட்டில் மீண்டும் போடத் தேவையில்லை."],
+              ],
+            },
+            medicines: {
+              title: "மருந்துகள் & தினசரி நேரம்",
+              items: [
+                ["Amoxiclav 625 mg", "தினமும் இருமுறை (காலை மற்றும் இரவு, 1-0-1) உணவுக்குப் பின் · 5 நாட்கள்."],
+                ["Zerodol-P", "தினமும் இருமுறை (காலை மற்றும் இரவு, 1-0-1) உணவுக்குப் பின் · 3 நாட்கள் (அளவு குறிப்பிடப்படவில்லை)."],
+                ["Pantocid 40 mg", "தினமும் ஒருமுறை (காலை, 1-0-0) காலை உணவுக்கு முன் · 5 நாட்கள்."],
+                ["Mupirocin களிம்பு", "தினமும் காயத்தின் மீது தடவவும் (நாட்கள் குறிப்பிடப்படவில்லை)."],
+              ],
+            },
+            care: {
+              title: "வீட்டு பராமரிப்பு & 2 நாள் மறுபரிசோதனை",
+              items: [
+                ["இயக்கம்", "காலை சற்று உயர்த்தி வைத்து, அதன் மீது எடை வைக்காதீர்கள்."],
+                ["கட்டு", "கட்டை ஈரமாகாமல் உலர வைக்கவும்."],
+                ["மறுபரிசோதனை", "2 நாட்களுக்குப் பிறகு மீண்டும் வரவும்."],
+              ],
+            },
+            check: {
+              title: "செல்லும் முன் கேட்க வேண்டியவை",
+              items: [
+                ["விடுபட்ட தகவல்கள்", "Zerodol-P அளவு மற்றும் களிம்பு எத்தனை நாட்கள் போட வேண்டும் என்பதை மருத்துவர் அல்லது மருந்தாளரிடம் கேட்டு உறுதிப்படுத்தவும்."],
+                ["அடுத்த படி", "கட்டை யார் மாற்றுவார்கள், 2 நாள் பரிசோதனை எப்போது என்பதைக் கேளுங்கள்."],
+              ],
+            },
+          },
+        },
+      };
+      function pUiLang() {
+        return PRESCRIPTION_UI_I18N[S.lang] || PRESCRIPTION_UI_I18N.en;
+      }
+      function localizePrescriptionViewData(viewData) {
+        const ui = pUiLang();
+        if (!viewData || S.lang === "en") return viewData;
+        const localized = {
+          ...viewData,
+          title: viewData.isSample !== false && ui.sampleTitle && viewData.patient
+            ? ui.sampleTitle(viewData.patient)
+            : viewData.title,
+          sourceDetails: (viewData.sourceDetails || []).map(([label, value]) => [
+            ui.sourceLabels?.[label] || label,
+            (viewData.isSample !== false && ui.sampleValues?.[value]) || value,
+          ]),
+          beats: (viewData.beats || []).map((beat) => {
+            if (viewData.isSample !== false && ui.sampleBeats?.[beat.id]) {
+              const bCopy = ui.sampleBeats[beat.id];
+              return {
+                ...beat,
+                title: bCopy.title || beat.title,
+                items: Array.isArray(bCopy.items)
+                  ? bCopy.items.map(([label, text]) => ({ label, text }))
+                  : beat.items,
+              };
+            }
+            return beat;
+          }),
+        };
+        return localized;
+      }
+
       function setPrescriptionSpeakerUi(active, statusText = "") {
+        const ui = pUiLang();
         const btn = $("#listen-prescription-demo");
         if (btn) {
-          btn.textContent = active ? "Stop voice" : "Listen";
+          btn.textContent = active ? ui.stopVoice : ui.listen;
           btn.classList.toggle("is-stop", active);
           btn.setAttribute("aria-pressed", String(active));
         }
         window.MrDocAssistant?.setVoiceState?.({
           speaking: active,
-          label: statusText || "Practice sample",
+          label: statusText || ui.practiceLabel,
           onStop: stopPrescriptionNarration,
         });
       }
@@ -5938,21 +6241,23 @@
         prescriptionDemo = viewData;
         guideEngine?.cancel();
         stopPrescriptionNarration();
+        const ui = pUiLang();
+        const displayData = localizePrescriptionViewData(viewData);
         const tagEl = $(".prescription-demo-tag");
         const subEl = $(".prescription-demo-record .demo-subtitle");
         const choiceLabelEl = $("#prescription-demo-choice > span");
-        if (tagEl) tagEl.textContent = viewData.isSample === false ? "Medical Records · Uploaded prescription" : "Medical Records · Practice sample";
-        if (subEl) subEl.textContent = viewData.isSample === false
-          ? "Organized view of your uploaded prescription. Always follow instructions from your own doctor."
-          : "Sample layout showing how Mr.Doc organizes a prescription. Follow instructions from your own doctor.";
-        if (choiceLabelEl) {
-          choiceLabelEl.textContent = S.lang === "hi"
-            ? "क्या आप छोटा सारांश सुनना चाहेंगे, पूरी जानकारी, या कोई सवाल पूछना है?"
-            : "Would you like a quick summary, the full explanation, or to ask a question?";
-        }
+        const summaryBtn = $("#demo-choice-summary");
+        const fullBtn = $("#demo-choice-full");
+        const finishBtn = $("#finish-prescription-demo");
+        if (tagEl) tagEl.textContent = viewData.isSample === false ? ui.tagUploaded : ui.tagSample;
+        if (subEl) subEl.textContent = viewData.isSample === false ? ui.subUploaded : ui.subSample;
+        if (choiceLabelEl) choiceLabelEl.textContent = ui.choicePrompt;
+        if (summaryBtn) summaryBtn.textContent = ui.quickSummary;
+        if (fullBtn) fullBtn.textContent = ui.fullWalkthrough;
+        if (finishBtn) finishBtn.textContent = ui.continueChat;
         const title = $("#prescription-demo-title");
-        title.textContent = viewData.title;
-        $("#prescription-demo-source").replaceChildren(...(viewData.sourceDetails || []).map(([label, value]) => {
+        title.textContent = displayData.title;
+        $("#prescription-demo-source").replaceChildren(...(displayData.sourceDetails || []).map(([label, value]) => {
           const group = document.createElement("div");
           const term = document.createElement("dt");
           const detail = document.createElement("dd");
@@ -5961,9 +6266,9 @@
           group.append(term, detail);
           return group;
         }));
-        const beats = Array.isArray(viewData.beats) && viewData.beats.length
-          ? viewData.beats
-          : (viewData.sections || []).map(([heading, body], idx) => ({
+        const beats = Array.isArray(displayData.beats) && displayData.beats.length
+          ? displayData.beats
+          : (displayData.sections || []).map(([heading, body], idx) => ({
               id: `sec-${idx}`,
               title: heading,
               lines: [body],
@@ -5974,7 +6279,7 @@
           card.className = "demo-beat-card";
           card.dataset.beatId = beat.id || String(idx);
           card.tabIndex = 0;
-          card.title = `Click to hear: ${beat.title}`;
+          card.title = `${ui.clickHear} ${beat.title}`;
           card.onclick = () => void narratePrescriptionDemo(idx);
           card.onkeydown = (event) => {
             if (event.key === "Enter" || event.key === " ") {
@@ -6025,15 +6330,7 @@
         switchPage("prescription-demo");
         title.focus();
         if (voice) {
-          const vl = activeVoiceLang();
-          setPrescriptionSpeakerUi(
-            true,
-            vl === "te"
-              ? "సారాంశం లేదా పూర్తి వివరణ ఎంచుకోండి"
-              : vl === "hi"
-                ? "सारांश या पूरी जानकारी चुनें"
-                : "Choose Summary or Full walkthrough",
-          );
+          setPrescriptionSpeakerUi(true, pUiLang().choosePrompt);
           const promptPromise = preloadedAudio && viewData.isSample === false
             ? speakText(viewData.summary, preloadedAudio, true)
             : speakText("Would you like a quick summary, the full details, or to ask a question?");
@@ -6413,7 +6710,8 @@
             const medicine = record.medicines[medicineIndex++];
             if (!medicine) return;
             resource.medicationCodeableConcept = { text: medicine.name || "Unclear medicine" };
-            resource.dosageInstruction = [{ text: [medicine.strength || medicine.dosage, medicine.frequency, medicine.timing, medicine.duration, medicine.instructions].filter(Boolean).join(" · ") }];
+            resource.dosageInstruction = [{ text: medicineInstruction(medicine) }];
+            setMedicineExportReview(resource, medicine);
             return;
           }
           if (resource?.resourceType !== "Observation") return;
@@ -6436,13 +6734,65 @@
         while (medicineIndex < (record.medicines || []).length) {
           const medicine = record.medicines[medicineIndex++];
           const subject = entries.find((entry) => entry.resource?.resourceType === "MedicationRequest")?.resource?.subject;
-          const instruction = [medicine.strength || medicine.dosage, medicine.frequency, medicine.timing, medicine.duration, medicine.instructions].filter(Boolean).join(" · ");
+          const instruction = medicineInstruction(medicine);
           const resource = { resourceType: "MedicationRequest", id: crypto.randomUUID(), status: "unknown", intent: "order", reportedBoolean: true, medicationCodeableConcept: { text: medicine.name || "Unclear medicine" } };
           if (subject) resource.subject = structuredClone(subject);
           if (instruction) resource.dosageInstruction = [{ text: instruction }];
-          if (medicine.needsReview || !medicine.userVerified) resource.note = [{ text: "Added during record review; confirm against the source prescription." }];
+          setMedicineExportReview(resource, medicine);
           entries.push({ fullUrl: `urn:uuid:${resource.id}`, resource });
         }
+      }
+
+      function medicineInstruction(medicine) {
+        return [...new Set([medicine.strength, medicine.dosage, medicine.frequency, medicine.timing, medicine.duration, medicine.instructions].filter(Boolean))].join(" · ");
+      }
+
+      function setMedicineExportReview(resource, medicine) {
+        const reviewNote = "OCR transcription awaiting confirmation against the source prescription.";
+        const notes = (resource.note || []).filter((note) => note.text !== reviewNote);
+        if (medicine.needsReview || !medicine.userVerified) notes.push({ text: reviewNote });
+        if (notes.length) resource.note = notes;
+        else delete resource.note;
+      }
+
+      function renderMedicineReviewFields(medicine = {}) {
+        return Object.entries(medicineReviewFields).map(([field, label]) => {
+          const value = medicine[field] || "";
+          const difference = medicine.ocrDifferences?.[field];
+          const checked = medicine.checkedFields?.[field] === value;
+          return `<div data-review-control>
+            <label>${label}<input data-med-field="${field}" value="${esc(value)}" autocomplete="off"></label>
+            ${difference ? `<p class="ocr-field-review">First reading: ${esc(difference.first || "blank")} · Second reading: ${esc(difference.second || "blank")}</p>` : ""}
+            <label class="medicine-confirm-check"><input type="checkbox" data-med-checked="${field}" ${checked ? "checked" : ""}>Checked ${label.toLowerCase()} against the original</label>
+          </div>`;
+        }).join("");
+      }
+
+      function clearEditedMedicineCheck(event) {
+        if (!event.target.matches?.("[data-med-field]")) return;
+        const checkbox = event.target.closest("[data-review-control]")?.querySelector("[data-med-checked]");
+        if (checkbox) checkbox.checked = false;
+      }
+
+      function readMedicineReview(row, original) {
+        const medicine = { ...original, checkedFields: {} };
+        const required = new Set(["name", ...(original.requiredReviewFields || []), ...Object.keys(original.ocrDifferences || {})]);
+        for (const field of Object.keys(medicineReviewFields)) {
+          const value = row.querySelector(`[data-med-field="${field}"]`).value.trim();
+          medicine[field] = value;
+          if (value || original[field]) required.add(field);
+          const readable = !/\[unclear\]|^illegible$/i.test(value);
+          if (readable && (field !== "name" || value) && row.querySelector(`[data-med-checked="${field}"]`).checked) {
+            medicine.checkedFields[field] = value;
+          }
+        }
+        medicine.requiredReviewFields = [...required];
+        medicine.userVerified = medicine.requiredReviewFields.every((field) => Object.hasOwn(medicine.checkedFields, field));
+        medicine.needsReview = !medicine.userVerified;
+        // These model-derived values may no longer match the checked instructions.
+        medicine.spokenSchedule = "";
+        medicine.reminderTimes = [];
+        return medicine;
       }
 
       function openOcrReview(record) {
@@ -6450,9 +6800,10 @@
         const content = $("#ocr-review-content");
         if (!overlay || !content) return;
         const preview = recordPreviews.get(record.id) || (record.fileUrl && !/pdf$/i.test(record.fileMimeType || "") ? record.fileUrl : "");
+        content.oninput = clearEditedMedicineCheck;
         const medicines = record.medicines
           .map((medicine, index) => ({ medicine, index }))
-          .filter(({ medicine }) => medicine.needsReview);
+          .filter(({ medicine }) => medicine.needsReview || !medicine.userVerified);
         const addedMedicineDrafts = new Map();
         const reviewFieldLabel = (item, index) => {
           if (item.field.startsWith("lab:")) {
@@ -6464,17 +6815,10 @@
         const medicineMarkup = medicines.map(({ medicine, index }) => `
           <article class="ocr-uncertain-item" data-review-med="${index}">
             <h3>Medicine details to check</h3>
+            <p>Leave unclear fields unchecked. A checked blank means that detail was not written.</p>
             <p><b>As written:</b> ${esc(medicine.sourceText || medicine.rawText || "No clear line was read")}</p>
             ${medicine.reviewReason ? `<p class="ocr-field-review">${esc(medicine.reviewReason)}</p>` : ""}
-            <div class="ocr-uncertain-fields">
-              <label>Name<input data-med-field="name" value="${esc(medicine.name)}"></label>
-              <label>Strength / dose<input data-med-field="strength" value="${esc(medicine.strength || medicine.dosage)}"></label>
-              <label>Form<input data-med-field="form" value="${esc(medicine.form)}"></label>
-              <label>Frequency<input data-med-field="frequency" value="${esc(medicine.frequency)}"></label>
-              <label>Timing<input data-med-field="timing" value="${esc(medicine.timing)}"></label>
-              <label>Duration<input data-med-field="duration" value="${esc(medicine.duration)}"></label>
-              <label>Other instructions<input data-med-field="instructions" value="${esc(medicine.instructions)}"></label>
-            </div>
+            <div class="ocr-uncertain-fields">${renderMedicineReviewFields(medicine)}</div>
             ${medicine.alternatives?.length ? `<div class="medicine-alternatives"><span>Possible readings from the image:</span>${medicine.alternatives.map((option) => `<button type="button" class="medicine-alternative" data-med-alternative="${index}" data-value="${esc(option)}">${esc(option)}</button>`).join("")}</div>` : ""}
           </article>`).join("");
         const fieldMarkup = record.reviewItems.map((item, index) => `
@@ -6505,22 +6849,14 @@
           content.querySelectorAll("[data-review-med]").forEach((row) => {
             const med = record.medicines[Number(row.dataset.reviewMed)];
             if (!med) return;
-            const value = (key) => row.querySelector(`[data-med-field="${key}"]`)?.value.trim() || "";
-            med.name = value("name");
-            med.strength = med.dosage = value("strength");
-            med.form = value("form"); med.frequency = value("frequency");
-            med.timing = value("timing"); med.duration = value("duration"); med.instructions = value("instructions");
-            med.userVerified = Boolean(med.name) && med.name.toLowerCase() !== "illegible";
-            med.needsReview = !med.userVerified;
-            if (med.userVerified) med.reviewReason = "";
+            Object.assign(med, readMedicineReview(row, med));
           });
           content.querySelectorAll("[data-new-med]").forEach((row) => {
-            const value = (key) => row.querySelector(`[data-med-field="${key}"]`)?.value.trim() || "";
-            const name = value("name");
+            const name = row.querySelector('[data-med-field="name"]').value.trim();
             if (!name) return;
             const id = row.dataset.draftId;
-            const medicine = addedMedicineDrafts.get(id) || { sourceText: "Added by the user during record review.", userVerified: true, needsReview: false, reminderTimes: [] };
-            Object.assign(medicine, { name, strength: value("strength"), dosage: value("strength"), form: value("form"), frequency: value("frequency"), timing: value("timing"), duration: value("duration"), instructions: value("instructions") });
+            const medicine = addedMedicineDrafts.get(id) || { sourceText: "Added by the user during record review." };
+            Object.assign(medicine, readMedicineReview(row, medicine));
             if (!addedMedicineDrafts.has(id)) record.medicines.push(medicine);
             addedMedicineDrafts.set(id, medicine);
           });
@@ -6549,7 +6885,7 @@
             else if (item.field.startsWith("medicine:")) {
               const [, indexText, field] = item.field.split(":");
               const medicine = record.medicines[Number(indexText)];
-              if (medicine && ["name", "strength", "dosage", "form", "frequency", "timing", "duration", "instructions"].includes(field)) { medicine[field] = value; applied = true; medicine.userVerified = field === "name" && value.toLowerCase() !== "illegible"; if (medicine.userVerified) medicine.needsReview = false; }
+              applied = Boolean(medicine && medicine.checkedFields?.[field] === medicine[field] && medicine[field]);
             }
             return !applied;
           });
@@ -6582,7 +6918,7 @@
           row.className = "ocr-uncertain-item";
           row.dataset.newMed = "";
           row.dataset.draftId = crypto.randomUUID();
-          row.innerHTML = `<h3>New medicine ${number}</h3><div class="ocr-uncertain-fields"><label>Name<input data-med-field="name" autocomplete="off" required></label><label>Strength / dose<input data-med-field="strength" autocomplete="off"></label><label>Form<input data-med-field="form" autocomplete="off"></label><label>Frequency<input data-med-field="frequency" autocomplete="off"></label><label>Timing<input data-med-field="timing" autocomplete="off"></label><label>Duration<input data-med-field="duration" autocomplete="off"></label><label>Other instructions<input data-med-field="instructions" autocomplete="off"></label></div><button type="button" class="btn-sm btn-sec" data-remove-new-medicine>Remove</button>`;
+          row.innerHTML = `<h3>New medicine ${number}</h3><div class="ocr-uncertain-fields">${renderMedicineReviewFields()}</div><button type="button" class="btn-sm btn-sec" data-remove-new-medicine>Remove</button>`;
           row.querySelector("[data-remove-new-medicine]").onclick = () => {
             const draft = addedMedicineDrafts.get(row.dataset.draftId);
             if (draft) record.medicines = record.medicines.filter((medicine) => medicine !== draft);
@@ -6595,7 +6931,7 @@
         content.querySelectorAll("[data-med-alternative]").forEach((button) => button.onclick = () => {
           const row = content.querySelector(`[data-review-med="${button.dataset.medAlternative}"]`);
           const input = row?.querySelector('[data-med-field="name"]');
-          if (input) { input.value = button.dataset.value; input.focus(); }
+          if (input) { input.value = button.dataset.value; input.dispatchEvent(new Event("input", { bubbles: true })); input.focus(); }
         });
         content.querySelectorAll("[data-review-index]").forEach((button) => button.onclick = () => {
           const input = button.closest(".ocr-uncertain-item")?.querySelector("[data-review-field]");
@@ -7011,6 +7347,42 @@
         }
         return out.replace(/\s*[·•]\s*/g, ", ").replace(/\s+/g, " ").trim();
       }
+      const TA_EXACT_SPEECH = {
+        "Would you like a quick summary, the full details, or to ask a question?": "இந்த மருந்துச் சீட்டின் சுருக்கத்தைக் கேட்கவா, முழு விளக்கமா, அல்லது சந்தேகம் கேட்க வேண்டுமா?",
+        "I see you have interrupted. What can I do for you?": "சொல்லுங்கள், நான் கேட்கிறேன். இப்போது என்ன உதவி வேண்டும்?",
+        "I will show you the way. Follow the highlighted control.": "நான் வழிகாட்டுகிறேன். திரையில் ஒளிரும் பொத்தானைத் தட்டவும்.",
+        "Tap Medical Records to continue.": "தொடர மருத்துவ பதிவுகள் என்பதைத் தட்டவும்.",
+        "Here it is. Tap Print / PDF to save or download your record.": "உங்கள் பதிவைச் சேமிக்க அச்சிடு / PDF என்பதைத் தட்டவும்.",
+        "Tap Medical Records first.": "முதலில் மருத்துவ பதிவுகள் என்பதைத் தட்டவும்.",
+        "Tap Choose file to upload your medical report or prescription.": "அறிக்கை அல்லது மருந்துச் சீட்டைத் தேர்ந்தெடுக்க கோப்பைத் தேர்ந்தெடு என்பதைத் தட்டவும்.",
+        "Tap Take photo to capture your report with the camera.": "கேமரா மூலம் படம் எடுக்க படம் எடுக்கவும் என்பதைத் தட்டவும்.",
+        "Tap Medical Records to see your reports.": "உங்கள் அறிக்கைகளைப் பார்க்க மருத்துவ பதிவுகள் என்பதைத் தட்டவும்.",
+        "Tap Appointments to view or plan your doctor visits.": "மருத்துவர் சந்திப்புகளைப் பார்க்க சந்திப்புகள் என்பதைத் தட்டவும்.",
+        "Tap Health timeline to see your dated records and trends.": "உங்கள் உடல்நலக் காலவரிசையைப் பார்க்க இங்கே தட்டவும்.",
+        "Tap Health details to review your summary and findings.": "உடல்நல விவரங்களைப் பார்க்க இங்கே தட்டவும்.",
+        "Tap Family health records to view family profiles and reports.": "குடும்ப மருத்துவ பதிவுகளைப் பார்க்க இங்கே தட்டவும்.",
+        "Tap My Health to open your profile menu.": "உங்கள் சுயவிவரத்தைத் திறக்க என் உடல்நலம் என்பதைத் தட்டவும்.",
+        "Tap the bell icon to open your medicine reminders.": "மருந்து நினைவூட்டல்களைப் பார்க்க மணி சின்னத்தைத் தட்டவும்.",
+        "Tap My QR to view and share your health profile QR code.": "உங்கள் QR குறியீட்டைப் பார்க்க என் QR என்பதைத் தட்டவும்.",
+        "Tap Settings to customize Mr.Doc's voice, theme, language, and reading options.": "குரல், தீம் மற்றும் மொழியை மாற்ற அமைப்புகள் என்பதைத் தட்டவும்.",
+        "Tap Tutorial to start the interactive walkthrough.": "வழிகாட்டியைத் தொடங்க வழிகாட்டி என்பதைத் தட்டவும்.",
+        "Tap Tutorial to see where to upload reports, find your records, and use other health tools.": "அனைத்து பகுதிகளையும் பார்க்க வழிகாட்டி பொத்தானைத் தட்டவும்.",
+        "Have any doubts about this prescription? Tap the mic here to speak your question aloud.": "இந்த மருந்துச் சீட்டைப் பற்றி சந்தேகம் இருந்தால், இங்கே மைக்கை அழுத்திப் பேசுங்கள்.",
+        "Whenever you're ready, just tap that highlighted button — or ask me again anytime.": "நீங்கள் தயாரானதும் ஒளிரும் பொத்தானைத் தட்டவும், அல்லது மீண்டும் கேளுங்கள்.",
+        "Your AI health companion. He listens, explains your reports simply, and speaks back clearly.": "நான் உங்கள் உடல்நலத் துணைவன் Mr.Doc. உங்கள் அறிக்கைகளை எளிய தமிழில் விளக்குவேன்.",
+        "Ask about symptoms, medicines, or reports here, or pick a quick starter question to begin.": "இங்கே அறிகுறிகள், மருந்துகள் அல்லது அறிக்கைகள் பற்றி கேட்கலாம்.",
+        "Tap + to preview and upload a prescription or lab report, or use the mic to ask by voice.": "அறிக்கை சேர்க்க + பொத்தானை அழுத்தவும், அல்லது மைக் மூலம் பேசவும்.",
+        "Switch between New chat, Medical records, Health timeline, Health details, Family records, and Settings.": "புதிய உரையாடல், மருத்துவ பதிவுகள், காலவரிசை, விவரங்கள் மற்றும் அமைப்புகளுக்கு இங்கிருந்து செல்லலாம்.",
+        "Search saved reports, add new records, or revisit the practice sample prescription anytime.": "சேமித்த அறிக்கைகளைத் தேடலாம், புதிய பதிவைச் சேர்க்கலாம் அல்லது மாதிரி சீட்டைப் பார்க்கலாம்.",
+        "Use the top bar to switch language, open My QR, manage Appointments, or switch family profiles.": "மேல் பட்டையில் மொழி மாற்றலாம், என் QR மற்றும் சந்திப்புகளைப் பார்க்கலாம்.",
+        "Try a sample prescription to see a realistic upload, concise summary cards, and read-along voice explanation.": "அனைத்தும் தயார்! மாதிரி மருந்துச் சீட்டைப் பார்க்கலாம் அல்லது உரையாடலில் கேள்வி கேட்கலாம்.",
+        "This sample describes a shallow cut on the bottom of the right foot. The clinic note says the cut was cleaned and dressed, and a tetanus injection was already given. The prescription lists three tablets, an ointment, dressing instructions, and a follow-up after two days.": "இந்த மாதிரி சீட்டு வலது உள்ளங்காலில் ஏற்பட்ட சிறிய வெட்டுக் காயத்தைப் பற்றியது. மருத்துவமனையில் காயம் சுத்தம் செய்யப்பட்டு கட்டு போடப்பட்டு, டெட்டனஸ் ஊசியும் போடப்பட்டுள்ளது. மூன்று மாத்திரைகள், ஒரு களிம்பு மற்றும் இரண்டு நாட்கள் கழித்து மறுபரிசோதனை எழுதப்பட்டுள்ளது.",
+        "First, why this visit happened. On 14 October at 6:45 PM, the patient stepped barefoot on a sharp blade, leaving a shallow 2.5 centimeter cut on the sole of the right foot with mild bleeding and no object left inside.": "முதலாவதாக, அக்டோபர் 14 மாலை 6:45 மணிக்கு செருப்பில்லாமல் கூர்மையான பிளேடில் மிதித்ததால் வலது உள்ளங்காலில் இரண்டரை சென்டிமீட்டர் சிறிய வெட்டுக் காயம் ஏற்பட்டது. உள்ளே எதுவும் சிக்கவில்லை.",
+        "Second, what was already done at the clinic. The wound was cleaned and dressed, and a tetanus injection was already given there, so that is already completed.": "இரண்டாவதாக, கிளினிக்கில் காயம் சுத்தம் செய்யப்பட்டு கட்டு போடப்பட்டது, டெட்டனஸ் ஊசியும் அங்கே போடப்பட்டுவிட்டது.",
+        "Third, the four medicines. Amoxiclav 625 mg and Zerodol-P are twice daily, morning and night after food, though Zerodol-P leaves strength blank. Pantocid 40 mg is one tablet before breakfast for five days. Mupirocin ointment is applied daily with the duration left blank.": "மூன்றாவதாக, நான்கு மருந்துகள். Amoxiclav 625 mg மற்றும் Zerodol-P காலை மற்றும் இரவு உணவுக்குப் பின் எடுக்க வேண்டும். Pantocid 40 mg காலை உணவுக்கு முன் ஐந்து நாட்கள் எடுக்க வேண்டும். Mupirocin களிம்பை தினமும் காயத்தின் மீது தடவ வேண்டும்.",
+        "Fourth, home care and follow-up. Keep the foot raised, avoid putting weight on it, keep the dressing dry, and plan a review visit after two days.": "நான்காவதாக, காலை உயர்த்தி வைத்து அதன் மீது எடை வைக்காதீர்கள். கட்டை உலர வைத்து, இரண்டு நாட்களுக்குப் பிறகு மீண்டும் மருத்துவரைச் சந்திக்கவும்.",
+        "Finally, before leaving the pharmacy, ask to confirm any blank strength or duration, and check who will change the dressing.": "இறுதியாக, மருந்துக் கடையில் Zerodol-P அளவு மற்றும் களிம்பு எத்தனை நாட்கள் போட வேண்டும் என்பதைக் கேட்டு உறுதிப்படுத்திக் கொள்ளுங்கள்.",
+      };
       function localizeSpeechText(text) {
         const raw = String(text || "").trim();
         if (!raw) return raw;
@@ -7037,6 +7409,11 @@
             .replace(/\s+/g, " ")
             .trim();
           return shapeSpeechForClarity(translated, "hi");
+        }
+        if (lang === "ta") {
+          if (TA_EXACT_SPEECH[raw]) return shapeSpeechForClarity(TA_EXACT_SPEECH[raw], "ta");
+          if (/[\u0B80-\u0BFF]/.test(raw)) return shapeSpeechForClarity(raw, "ta");
+          return shapeSpeechForClarity(raw, "ta");
         }
         return raw;
       }
@@ -10440,11 +10817,13 @@
       const settingsOverlay = $("#settings-overlay");
       const settingsBtn = $("#drawer-settings-btn");
       const settingsClose = $("#settings-close");
-      const voiceStyleHints = {
-        spark: "Upbeat, crisp Sarvam voice",
-        clone: "Your custom cloned voice",
-        calm: "Gentle, soothing bedside tone",
+      const voiceStyleHintsByLang = {
+        en: { spark: "Upbeat, crisp Sarvam voice", clone: "Your custom cloned voice", calm: "Gentle, soothing bedside tone" },
+        hi: { spark: "साफ़ और जोशीली आवाज़", clone: "आपकी अपनी क्लोन आवाज़", calm: "शांत, भरोसेमंद डॉक्टर जैसी आवाज़" },
+        te: { spark: "స్పష్టమైన ఉత్సాహభరితమైన వాయిస్", clone: "మీ స్వంత క్లోన్ వాయిస్", calm: "ప్రశాంతమైన, సున్నితమైన వాయిస్" },
+        ta: { spark: "தெளிவான உற்சாகமான குரல்", clone: "உங்கள் தனிப்பயன் குரல்", calm: "அமைதியான, ஆறுதலான குரல்" },
       };
+      const voiceStyleHints = voiceStyleHintsByLang.en;
       const voicePreviewSamples = {
         en: "Hey! I'm Mr.Doc — ready to help make your health clear and easy!",
         hi: "नमस्ते! मैं मिस्टर डॉक हूँ — आपकी रिपोर्ट और सेहत को आसान भाषा में समझाने के लिए तैयार!",
@@ -10469,7 +10848,10 @@
         if (paceInput) paceInput.value = pace.toFixed(2);
         if (paceVal) paceVal.textContent = `${pace.toFixed(2)}×`;
         const hintEl = $("#settings-voice-hint");
-        if (hintEl) hintEl.textContent = voiceStyleHints[style] || voiceStyleHints.spark;
+        if (hintEl) {
+          const langHints = voiceStyleHintsByLang[S.lang] || voiceStyleHintsByLang.en;
+          hintEl.textContent = langHints[style] || langHints.spark;
+        }
         const previewBtn = $("#settings-voice-preview");
         if (previewBtn) {
           const previewActive = speechActive || ttsPending;
@@ -10680,12 +11062,32 @@
         });
       }
 
+      function setActionLoadingOverlay(active, message = "Please wait…") {
+        let overlay = document.getElementById("mrdoc-action-loading");
+        if (!active) {
+          overlay?.remove();
+          return;
+        }
+        if (!overlay) {
+          overlay = document.createElement("div");
+          overlay.id = "mrdoc-action-loading";
+          overlay.className = "mrdoc-action-loading";
+          overlay.setAttribute("role", "status");
+          overlay.setAttribute("aria-live", "polite");
+          overlay.innerHTML = `<div class="mrdoc-action-loading-card"><span class="mrdoc-action-spinner" aria-hidden="true"></span><span class="mrdoc-action-loading-text"></span></div>`;
+          document.body.appendChild(overlay);
+        }
+        const textEl = overlay.querySelector(".mrdoc-action-loading-text");
+        if (textEl) textEl.textContent = message;
+      }
+
       const signOutButton = $("#drawer-signout-btn");
       if (signOutButton) {
         signOutButton.onclick = async () => {
           if (!cloudAuth) {
             const confirmedGuest = await confirmSignOutDialog(true);
             if (!confirmedGuest) return;
+            setActionLoadingOverlay(true, "Signing out…");
             try { localStorage.setItem("mrdoc_guest_workspace", JSON.stringify(S)); } catch (_) {}
             localStorage.removeItem("carely");
             localStorage.removeItem("mrdoc_account_id");
@@ -10697,10 +11099,12 @@
           }
           const confirmed = await confirmSignOutDialog(false);
           if (!confirmed) return;
+          setActionLoadingOverlay(true, "Signing out…");
           try {
             clearTimeout(cloudSaveTimer);
             const saved = await syncAccountWorkspace();
             if (!saved) {
+              setActionLoadingOverlay(false);
               const forceSignOut = await confirmAction({
                 title: "Sign out without finishing cloud sync?",
                 message: "Your latest changes on this device could not be synced right now. Stay signed in to retry, or sign out anyway.",
@@ -10708,6 +11112,7 @@
                 cancelLabel: "Stay signed in",
               });
               if (!forceSignOut) return;
+              setActionLoadingOverlay(true, "Signing out…");
             }
             const response = await window.MrDocAccount.fetch("/api/auth/logout", {
               method: "POST",
@@ -10717,6 +11122,7 @@
             });
             if (!response.ok) throw new Error("Sign out could not be completed. Check your connection and try again.");
           } catch (error) {
+            setActionLoadingOverlay(false);
             notify(error.message, true);
             return;
           }
@@ -11244,6 +11650,7 @@
             const tourTitles = {
               hi: ["मिस्टर डॉक से मिलें", "आसान चैट स्क्रीन", "रिपोर्ट भेजें या बोलें", "सेहत के सभी सेक्शन", "मेडिकल रिकॉर्ड और अपलोड", "प्रोफ़ाइल, परिवार और विज़िट", "सब तैयार है!"],
               te: ["మిస్టర్ డాక్‌ను కలవండి", "సులభమైన చాట్ తెర", "నివేదిక పంపండి లేదా మాట్లాడండి", "మీ ఆరోగ్య విభాగాలు", "వైద్య నివేదికలు & అప్‌లోడ్", "ప్రొఫైల్, కుటుంబం & సందర్శనలు", "అన్నీ సిద్ధంగా ఉన్నాయి!"],
+              ta: ["Mr.Doc-ஐ சந்திக்கவும்", "எளிய உரையாடல் திரை", "அறிக்கை சேர்க்கவும் அல்லது பேசவும்", "உங்கள் உடல்நலப் பகுதிகள்", "மருத்துவ பதிவுகள் & பதிவேற்றம்", "சுயவிவரம், குடும்பம் & சந்திப்புகள்", "அனைத்தும் தயார்!"],
             };
             elCount.textContent = tl.stepOf;
             elTitle.textContent = tourTitles[curLang]?.[n] || s.title;
@@ -11280,7 +11687,6 @@
             if (drawerOpen()) openDrawer(false);
             renderChat();
           }
-          window.__mrdocInstantSamplePending = false;
           if (action === "sample") {
             void runPrescriptionDemo();
           } else if (action === "chat") inviteHealthChat();
@@ -11319,81 +11725,6 @@
       })();
 
       accountReady.then(async (restored) => {
-        const urlParams = new URLSearchParams(location.search);
-        const isInstantAccess = urlParams.get("instant") === "1";
-        if (isInstantAccess) {
-          urlParams.delete("instant");
-          const cleanUrl = location.pathname + (urlParams.size ? `?${urlParams}` : "") + location.hash;
-          try { history.replaceState(null, "", cleanUrl); } catch (_) {}
-          window.__mrdocInstantSamplePending = true;
-          if (cur()?.msgs?.length) newChat();
-          else {
-            if (activePage !== "chat") switchPage("chat");
-            else renderChat();
-            renderDrawerChats();
-          }
-          if (!firstVisitTourStarted) {
-            const gate = document.createElement("div");
-            gate.id = "mrdoc-instant-gate";
-            gate.className = "mrdoc-instant-gate";
-            gate.setAttribute("role", "dialog");
-            gate.setAttribute("aria-modal", "true");
-            gate.setAttribute("aria-label", "Start voice experience");
-            const currentGateLang = activeVoiceLang();
-            gate.innerHTML = `
-              <div class="mrdoc-instant-gate-center">
-                <p class="mrdoc-instant-gate-kicker">MR.DOC · HEALTH COPILOT</p>
-                <p class="mrdoc-instant-gate-desc">Review your medical reports, organize your daily medicines, and explore every section naturally with voice guidance.</p>
-                <div class="mrdoc-gate-langs" role="radiogroup" aria-label="Choose spoken voice language">
-                  ${[
-                    ["en", "English"],
-                    ["te", "తెలుగు · Telugu"],
-                    ["hi", "हिन्दी · Hindi"],
-                    ["ta", "தமிழ் · Tamil"],
-                  ].map(([code, label]) => `<button type="button" class="mrdoc-gate-lang${currentGateLang === code ? " is-active" : ""}" data-gate-lang="${code}" aria-checked="${currentGateLang === code}">${label}</button>`).join("")}
-                </div>
-              </div>
-              <div class="mrdoc-instant-gate-footer">
-                <button type="button" class="mrdoc-instant-start-btn" id="mrdoc-instant-start-btn">Get Started</button>
-              </div>
-            `;
-            document.body.appendChild(gate);
-            gate.querySelectorAll("[data-gate-lang]").forEach((btn) => {
-              btn.addEventListener("click", () => {
-                const chosen = btn.dataset.gateLang;
-                if (!["en", "hi", "te", "ta"].includes(chosen)) return;
-                void setInterfaceAndVoiceLanguage(chosen, { translateRecords: false });
-                gate.querySelectorAll("[data-gate-lang]").forEach((el) => {
-                  const active = el.dataset.gateLang === chosen;
-                  el.classList.toggle("is-active", active);
-                  el.setAttribute("aria-checked", String(active));
-                });
-              });
-            });
-            const startBtn = gate.querySelector("#mrdoc-instant-start-btn");
-            startBtn?.focus({ preventScroll: true });
-            startBtn?.addEventListener("click", async () => {
-              startBtn.disabled = true;
-              ensureVoiceFxContext();
-              try {
-                if (navigator.mediaDevices?.getUserMedia) {
-                  const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-                  stream.getTracks().forEach((t) => t.stop());
-                }
-              } catch (_) {}
-              gate.classList.add("is-leaving");
-              setTimeout(() => gate.remove(), 260);
-              const instantGreeting = "Hi! Welcome to Mr.Doc. Let's check the tutorial so you can see all sections, or you can skip it anytime.";
-              if (voice) await speakText(instantGreeting);
-              if (!firstVisitTourStarted) {
-                guideEngine?.startGuide("firstVisitTutorial", {
-                  speechPrefix: "Tap Tutorial here to see all sections, or skip to try a sample prescription.",
-                });
-              }
-            }, { once: true });
-          }
-          return;
-        }
         if (!restored || !cloudAuth) return;
         if (S.firstVisitWelcome === true) return;
         // Older accounts may have no flag. Completing profile setup alone is not a first visit.

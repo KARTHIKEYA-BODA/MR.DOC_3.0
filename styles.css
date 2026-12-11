@@ -4741,6 +4741,20 @@
 .ocr-uncertain-item textarea { width: 100%; min-height: 100px; padding: 9px 11px; border: 1px solid #ccdadd; border-radius: 9px; resize: vertical; font: inherit; }
 .ocr-uncertain-fields { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .ocr-uncertain-fields label { display: grid; gap: 6px; color: #455e6e; font-size: 12px; font-weight: 700; }
+[data-review-control] .medicine-confirm-check {
+  display: flex;
+  align-items: center;
+  min-height: 40px;
+  margin: 0;
+  font-size: 12px;
+}
+[data-review-control] .medicine-confirm-check input[type="checkbox"] {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  padding: 0;
+  margin: 0;
+}
 .ocr-review-actions { display: flex; justify-content: flex-end; margin-top: 14px; }
 .medicine-review:focus { outline: none; }
 .medicine-review-original { margin: 14px 0; padding: 10px; border-radius: 12px; background: #f3f8f9; }
@@ -10882,7 +10896,12 @@ html[data-theme="dark"] .app-status.error .status-action-btn {
   background: #46252c;
   color: #ffd6d6;
 }
-.action-confirm-overlay { z-index: 12500; }
+.action-confirm-overlay { z-index: 1200050; }
+.mrdoc-action-loading { position: fixed; inset: 0; z-index: 1200060; display: grid; place-items: center; padding: 20px; background: rgba(15, 23, 30, 0.42); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.mrdoc-action-loading-card { display: inline-flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: var(--surface, #fff); color: var(--text, #0f172a); border: 1px solid var(--border, #dbe4f0); box-shadow: 0 12px 32px rgba(15, 23, 30, 0.16); font: 600 14.5px/1.35 inherit; }
+.mrdoc-action-spinner { width: 18px; height: 18px; border-radius: 999px; border: 2.5px solid rgba(14, 165, 233, 0.22); border-top-color: var(--primary, #0284c7); animation: mrdocSpin 0.7s linear infinite; }
+@keyframes mrdocSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .mrdoc-action-spinner { animation-duration: 1.5s; } }
 .reminder-trash-btn {
   display: inline-grid;
   place-items: center;

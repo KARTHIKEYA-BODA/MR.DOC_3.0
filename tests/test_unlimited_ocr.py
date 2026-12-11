@@ -197,7 +197,7 @@ class PipelineTests(unittest.TestCase):
     def test_comparison_pass_does_not_invoke_unlimited_twice(self):
         parsed = fictional_record()
         parsed["recordType"] = "Prescription"
-        parsed["medicines"][0]["confidence"] = 0.4
+        parsed["medicines"][0]["confidence"] = 0.95
         parsed["medicines"][0].pop("ocrConfidence")
         parsed["medicines"][0]["rawText"] = "ExampleMed 10mg 1-0-1"
         payload = {"candidates": [{"content": {"parts": [{"text": json.dumps(parsed)}]}}]}
@@ -208,6 +208,26 @@ class PipelineTests(unittest.TestCase):
         self.assertEqual(primary.call_count, 2)
         client.transcribe.assert_called_once()
         self.assertEqual(record["secondaryOcrStatus"], "used")
+
+    def test_prescription_comparison_matches_reordered_rows_and_flags_changed_fields(self):
+        first = [
+            {"name": "Example A", "sourceText": "Example A 5 mg BD", "strength": "5 mg", "frequency": "BD", "duration": "3 days", "ocrConfidence": 95},
+            {"name": "Example B", "sourceText": "Example B 10 mg", "strength": "10 mg"},
+        ]
+        second = [dict(first[1]), {**first[0], "strength": "50 mg", "frequency": "OD", "duration": "8 days"}]
+        server.compare_prescription_medicines(first, second)
+        self.assertEqual(first[0]["strength"], "5 mg")
+        self.assertEqual(first[0]["ocrConfidence"], 95)
+        self.assertTrue(first[0]["needsReview"])
+        self.assertEqual(set(first[0]["ocrDifferences"]), {"strength", "frequency", "duration"})
+        self.assertFalse(first[1].get("needsReview", False))
+
+    def test_prescription_comparison_flags_missing_ambiguous_and_new_rows(self):
+        first = [{"name": "Example A"}, {"name": "Example A"}, {"name": "Example B"}]
+        second = [{"name": "Example A"}, {"name": "Example C"}]
+        server.compare_prescription_medicines(first, second)
+        self.assertEqual([row["name"] for row in first], ["Example A", "Example A", "Example B", "Example C"])
+        self.assertTrue(all(row["needsReview"] for row in first))
 
     def test_missing_gemini_configuration_does_not_send_an_orphan_secondary_upload(self):
         with mock.patch.object(server, "GEMINI_KEY", ""), mock.patch.object(server.UnlimitedOCRClient, "from_env") as factory:

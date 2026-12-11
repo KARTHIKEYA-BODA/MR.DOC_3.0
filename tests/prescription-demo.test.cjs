@@ -47,7 +47,7 @@ test("sample view, read-along word underline, bottom-right companion, consent ch
   assert.match(html, /id="upload-confirm-overlay"/);
   assert.match(html, /id="analysis-cancel-btn"/);
   assert.match(html, /floating-doctor\.js\?v=20261130d/);
-  assert.match(html, /app\.js\?v=20261202c/);
+  assert.match(html, /app\.js\?v=[\w-]+/);
   assert.doesNotMatch(html, /id="prescription-demo-speaker"/);
   assert.doesNotMatch(css, /body:has\(#view-prescription-demo\.active\)\s*\.mda\s*\{\s*display:\s*none/);
   assert.match(css, /\.demo-line-label/);

@@ -10864,6 +10864,23 @@ html[data-theme="dark"] .app-status.error:not(.chat-error) {
   min-height: 30px;
   padding: 4px 10px;
   font-size: 12px;
+  color: #173a50;
+}
+.status-action-btn[hidden],
+.btn-sm[hidden],
+.btn-sec[hidden],
+button[hidden] {
+  display: none !important;
+}
+.app-status.error .status-action-btn {
+  border-color: #eab7b7;
+  background: #ffffff;
+  color: #8f1d1d;
+}
+html[data-theme="dark"] .app-status.error .status-action-btn {
+  border-color: #7c3b44;
+  background: #46252c;
+  color: #ffd6d6;
 }
 .action-confirm-overlay { z-index: 12500; }
 .reminder-trash-btn {
@@ -11508,6 +11525,11 @@ html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
 }
 
 @media (max-width: 767px) {
+  :root {
+    --mobile-safe-top: max(14px, calc(env(safe-area-inset-top) + 6px));
+    --mobile-safe-bottom: max(20px, calc(env(safe-area-inset-bottom) + 14px));
+  }
+
   /* Global spacing & typography normalization (prevents word squishing) */
   * {
     letter-spacing: normal !important;
@@ -11526,14 +11548,17 @@ html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
     display: none !important;
   }
 
-  /* Fixed Mobile Header with thin divider & exact desktop logo */
+  /* Fixed Mobile Header with safe-area & status bar clearance across all phones */
   .top-bar {
     position: sticky;
     top: 0;
     z-index: 960;
-    height: 58px;
-    min-height: 58px;
-    padding: 0 12px;
+    height: auto;
+    min-height: calc(58px + var(--mobile-safe-top));
+    padding-top: var(--mobile-safe-top);
+    padding-bottom: 8px;
+    padding-left: max(14px, env(safe-area-inset-left));
+    padding-right: max(14px, env(safe-area-inset-right));
     background: var(--panel);
     border-bottom: 1px solid var(--line);
     box-shadow: none;
@@ -11660,12 +11685,12 @@ html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
     display: flex;
     flex-direction: column;
     gap: 4px;
-    top: 64px;
-    left: 12px;
+    top: calc(64px + var(--mobile-safe-top));
+    left: max(12px, env(safe-area-inset-left));
     bottom: auto;
     width: min(304px, calc(100vw - 24px));
     max-width: none;
-    max-height: calc(100dvh - 84px);
+    max-height: calc(100dvh - 84px - var(--mobile-safe-top) - var(--mobile-safe-bottom));
     overflow-y: auto;
     overscroll-behavior-y: contain;
     padding: 12px;
@@ -11933,9 +11958,9 @@ html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
     box-shadow: none;
   }
 
-  /* Bottom clearance = bottom nav height (64px) + 16px = 80px */
+  /* Bottom clearance = bottom nav height + safe gesture-bar margin across all phones */
   .page-view:not(#view-chat) {
-    padding-bottom: 84px;
+    padding-bottom: calc(96px + var(--mobile-safe-bottom)) !important;
   }
   .page-view.active:not(#view-chat) {
     display: block !important;
@@ -11943,7 +11968,7 @@ html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
   .full-page-container {
     height: auto !important;
     min-height: 0;
-    padding: 16px 16px 24px;
+    padding: 18px max(16px, env(safe-area-inset-right)) 28px max(16px, env(safe-area-inset-left));
     display: flex;
     flex-direction: column;
     gap: 16px;
@@ -12392,7 +12417,7 @@ html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
   #view-chat {
     position: relative;
     flex-direction: column;
-    padding: 0 16px 6px;
+    padding: 8px max(16px, env(safe-area-inset-right)) 8px max(16px, env(safe-area-inset-left));
     gap: 0;
     overflow: hidden;
   }
@@ -12565,15 +12590,21 @@ html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
     align-items: center;
     justify-content: space-evenly;
     gap: 4px;
-    width: calc(100% - 32px);
+    width: calc(100% - max(32px, env(safe-area-inset-left) + env(safe-area-inset-right)));
     max-width: none;
-    margin: 4px 16px max(10px, env(safe-area-inset-bottom));
+    margin: 6px max(16px, env(safe-area-inset-left)) var(--mobile-safe-bottom) max(16px, env(safe-area-inset-right));
     padding: 5px 6px;
     border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--panel);
     box-shadow: var(--surface-shadow);
     transition: transform 240ms var(--ease-out, cubic-bezier(0.22, 1, 0.36, 1)), opacity 200ms ease, max-height 240ms ease, margin 240ms ease, padding 240ms ease;
+  }
+  .app-status:not(.chat-error) {
+    bottom: calc(82px + var(--mobile-safe-bottom));
+  }
+  .app-status.chat-error {
+    top: max(16px, calc(var(--mobile-safe-top) + 8px));
   }
   .mobile-dock-item {
     display: inline-flex;
@@ -12649,7 +12680,8 @@ html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
 
 @media (max-width: 374px) {
   .top-bar {
-    padding: 0 8px;
+    padding-left: max(10px, env(safe-area-inset-left));
+    padding-right: max(10px, env(safe-area-inset-right));
   }
   .top-left {
     gap: 6px;
@@ -13922,4 +13954,156 @@ html[data-theme="dark"] .family-member-expand-hint {
     transition: none !important;
   }
 }
+
+/* ==========================================================================
+   Antigravity-style Chat Image Tray, Drag-Drop Overlays & Paste Previews
+   ========================================================================== */
+#chat-composer.bar {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+  transition: border-color 160ms ease, box-shadow 160ms ease, border-radius 160ms ease;
+}
+#chat-composer.bar.has-attachments {
+  padding-top: 8px;
+}
+.bar-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-width: 0;
+}
+.bar-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 2px 4px 10px;
+  margin-bottom: 6px;
+  border-bottom: 1px solid var(--line, #d9e8e6);
+}
+.bar-attachments[hidden] {
+  display: none !important;
+}
+.bar-thumb-card {
+  position: relative;
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 10px;
+  border: 1px solid var(--line, #d9e8e6);
+  background: var(--bg, #f4f6f5);
+  overflow: visible;
+  box-shadow: 0 2px 8px rgba(18, 42, 57, 0.08);
+}
+.bar-thumb-card img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 9px;
+}
+.bar-thumb-remove {
+  position: absolute;
+  top: -6px;
+  right: -6px;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  min-width: 20px;
+  min-height: 20px;
+  padding: 0;
+  border: 1.5px solid #ffffff;
+  border-radius: 999px;
+  background: #17323a;
+  color: #ffffff;
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1;
+  cursor: pointer;
+  box-shadow: 0 2px 6px rgba(15, 23, 30, 0.25);
+  transition: transform 120ms ease, background-color 140ms ease;
+}
+.bar-thumb-remove:hover {
+  background: #c52b2b;
+  transform: scale(1.08);
+}
+html[data-theme="dark"] .bar-thumb-card {
+  border-color: #354852;
+  background: #111a20;
+}
+html[data-theme="dark"] .bar-thumb-remove {
+  border-color: #1a272f;
+  background: #2f434e;
+  color: #e8f0f4;
+}
+.chat-msg-attachments {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 8px;
+}
+.chat-msg-thumb {
+  width: 68px;
+  height: 68px;
+  border-radius: 10px;
+  border: 1px solid rgba(23, 50, 58, 0.14);
+  object-fit: cover;
+  background: var(--bg);
+}
+.chat-msg-attachments + .chat-msg-text:empty {
+  display: none;
+}
+
+/* Drag-and-drop highlight feedback across Chat, Records & Family upload sections */
+#view-chat.drag-over #chat-composer.bar,
+#view-chat #chat-composer.bar.drag-over {
+  border-color: var(--acc, #2aa7a0);
+  box-shadow: 0 0 0 4px rgba(42, 167, 160, 0.18);
+}
+#view-chat.drag-over .chat::after {
+  content: "Drop photo here to attach to chat";
+  position: absolute;
+  left: 50%;
+  bottom: 88px;
+  transform: translateX(-50%);
+  z-index: 25;
+  padding: 8px 16px;
+  border-radius: 999px;
+  background: var(--panel, #ffffff);
+  border: 1.5px solid var(--acc, #2aa7a0);
+  color: var(--ink, #17323a);
+  font-size: 13px;
+  font-weight: 700;
+  box-shadow: 0 10px 28px rgba(18, 42, 57, 0.16);
+  pointer-events: none;
+  white-space: nowrap;
+}
+#view-records.drag-over .records-empty-library,
+#view-records.drag-over #records-dropzone.dropzone,
+.records-empty-library.drag,
+#records-dropzone.dropzone.drag,
+#view-family-records.drag-over .family-record-header,
+#view-family-records.drag-over .records-empty-library {
+  border-color: var(--acc, #2aa7a0) !important;
+  box-shadow: 0 0 0 4px rgba(42, 167, 160, 0.16) !important;
+  background: rgba(42, 167, 160, 0.06) !important;
+}
+html[data-theme="dark"] #view-chat.drag-over .chat::after {
+  background: #1a272f;
+  color: #e8f0f4;
+}
+@media (max-width: 767px) {
+  #view-chat #chat-composer.bar.has-attachments {
+    border-radius: 20px;
+    padding: 8px 6px 5px;
+  }
+  #view-chat #chat-composer.bar .bar-row {
+    gap: 6px;
+  }
+}
+
 

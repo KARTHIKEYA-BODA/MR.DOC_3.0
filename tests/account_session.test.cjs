@@ -77,3 +77,27 @@ test('response owned by another account immediately rejects on read', async () =
   );
   assert.equal(conflicts, 1);
 });
+
+test('claude proxy route sends CSRF and account isolation headers', async () => {
+  const sent = [];
+  const transport = createAccountTransport({
+    onSession: () => {},
+    fetch: async (url, options = {}) => {
+      sent.push({ url, headers: options.headers || {}, credentials: options.credentials });
+      return fakeResponse(200, { success: true, text: 'ok' }, {
+        'X-CSRF-Token': 'csrf-1',
+        'X-MrDoc-Account': 'user-1',
+      });
+    },
+  });
+  transport.acceptSession({ user: { id: 'user-1' }, csrfToken: 'csrf-1' });
+  const res = await transport.fetch('/api/claude/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ prompt: 'Hello' }),
+  });
+  assert.equal(res.status, 200);
+  assert.equal(sent[0].credentials, 'same-origin');
+  assert.equal(sent[0].headers['X-CSRF-Token'], 'csrf-1');
+  assert.equal(sent[0].headers['X-MrDoc-Account'], 'user-1');
+});

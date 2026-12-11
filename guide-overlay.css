@@ -51,6 +51,12 @@ body.guide-active .mda.mda-guiding {
   z-index: 1190003 !important;
   pointer-events: none;
 }
+body.guide-active.guide-target-mda .mda.mda-guiding {
+  z-index: 1190020 !important;
+}
+body.guide-active.guide-target-mda .mda.mda-guiding [data-guide-id="mda-voice-btn"] {
+  pointer-events: auto !important;
+}
 body.guide-active .mda.mda-guiding .mda-character {
   filter:
     drop-shadow(0 0 14px rgba(125, 211, 252, 0.52))

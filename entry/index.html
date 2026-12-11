@@ -1,5 +1,4 @@
 <!doctype html>
-<!doctype html>
 <html lang="en" data-wf-page="67f82974e65f89a3c0ca8b6f" data-wf-site="67f82974e65f89a3c0ca8b7c">
   <head>
     <meta charset="utf-8" />
@@ -133,7 +132,7 @@
         </div>
       </div>
 
-      <div data-w-id="fa14a2cc-8e59-b8f9-6108-3fd80f7015c7" class="wrapper">
+      <div class="wrapper">
         <!-- Hero Section -->
         <div id="Hero" class="section">
           <div class="hero-section-wrapper">
@@ -1576,22 +1575,28 @@
           if (active) window.updateNavGlider(active);
         });
 
-        // Initialize immediately
+        function syncNavbarAfterReveal() {
+          if (!window.location.hash) window.scrollTo(0, 0);
+          updateScrollFX();
+          var active = document.querySelector('.navbar .nav-link.active');
+          if (active) window.updateNavGlider(active);
+        }
+
+        // Initialize immediately and resync after intro reveal, fonts, and full page load
         if (document.readyState === 'loading') {
           document.addEventListener('DOMContentLoaded', function() {
-            updateScrollFX();
-            setTimeout(function() {
-              var active = document.querySelector('.navbar .nav-link.active');
-              if (active) window.updateNavGlider(active);
-            }, 50);
+            syncNavbarAfterReveal();
+            setTimeout(syncNavbarAfterReveal, 50);
           });
         } else {
-          updateScrollFX();
-          setTimeout(function() {
-            var active = document.querySelector('.navbar .nav-link.active');
-            if (active) window.updateNavGlider(active);
-          }, 50);
+          syncNavbarAfterReveal();
+          setTimeout(syncNavbarAfterReveal, 50);
         }
+        window.addEventListener('load', syncNavbarAfterReveal, { once: true });
+        window.addEventListener('mrdoc:intro-done', function() {
+          requestAnimationFrame(syncNavbarAfterReveal);
+        });
+        document.fonts?.ready?.then?.(syncNavbarAfterReveal);
       })();
 
     </script>

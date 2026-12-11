@@ -407,6 +407,7 @@
         const targetBox = getPaddedRect(target);
         const onHome = isHomeChatActive();
         document.body.classList.toggle("guide-home-char", onHome);
+        document.body.classList.toggle("guide-target-mda", Boolean(target?.closest?.(".mda")));
 
         if (onHome || !window.MrDocAssistant?.startGuideVisual) {
           window.MrDocAssistant?.stopGuideVisual?.();
@@ -541,7 +542,7 @@
         root.classList.add("guide-leaving");
         clearTimeout(leaveTimer);
         leaveTimer = setTimeout(() => { root.hidden = true; root.classList.remove("guide-leaving"); }, reducedMotion() ? 0 : 450);
-        document.body.classList.remove("guide-active", "guide-home-char");
+        document.body.classList.remove("guide-active", "guide-home-char", "guide-target-mda");
       },
 
       /** @param {() => void} handler */

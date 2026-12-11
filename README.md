@@ -218,8 +218,10 @@ See [.env.example](.env.example) for the complete template. Key variables:
 | `GEMINI_MODEL` | `gemini-3-flash-preview` | Gemini model ID (`.env.example` sets `gemini-3.1-flash-lite`). |
 | `GEMINI_TTS_MODEL` | `gemini-3.8-flash-tts` | Gemini TTS model for spoken replies when Sarvam is not used. |
 | `GEMINI_TTS_VOICE` | `Puck` | Gemini TTS voice name. |
-| `ANTHROPIC_API_KEY` | _(None)_ | Anthropic Claude API key fallback for chat when Gemini is unavailable. |
-| `CARELY_MODEL` | `claude-sonnet-5-5` | Anthropic model identifier. |
+| `ANTHROPIC_API_KEY` | _(None)_ | Server-side Anthropic Claude API key for `/api/claude` proxy and chat fallback (never exposed to the client). |
+| `CARELY_MODEL` / `ANTHROPIC_MODEL` | `claude-sonnet-5-5` | Default Anthropic model identifier. |
+| `CLAUDE_PROXY_AUTH_TOKEN` | _(None)_ | Optional bearer token for non-session clients calling `/api/claude` or `/api/claude/messages`. |
+| `CLAUDE_RATE_LIMIT_MAX` / `CLAUDE_RATE_LIMIT_WINDOW` | `30` / `60` | Per-user/token rate limit (requests per window in seconds) on `/api/claude*`. |
 | `SARVAM_API_KEY` | _(None)_ | Sarvam AI API key for streaming TTS and Saaras speech-to-text. |
 | `SARVAM_TTS_MODEL` | `bulbul:v4-flash` | Sarvam TTS model. |
 | `SARVAM_STT_MODEL` | `saaras:v4` | Sarvam speech-to-text model. |
@@ -249,8 +251,11 @@ See [.env.example](.env.example) for the complete template. Key variables:
 ```text
 MR.DOC_3.0/
 ├── Mr.Doc – Health Copilot (3).html   # Main workspace HTML shell
+├── DESIGN.md                          # Visual design system, colors & UI rules
 ├── server.py                          # Python HTTP server, AI/OCR/TTS/Auth API router
 ├── assistant_service.py               # Shared assistant planner, guide & action backend
+├── claude_proxy.py                    # Rate-limited server-side Anthropic Claude proxy
+├── medicine_safety.py                 # Deterministic brand, shorthand & safety checks
 ├── supabase_client.py                 # Supabase Auth, Postgres & Storage client
 ├── unlimited_ocr.py                   # Optional secondary vLLM OCR client
 ├── app.js                             # Core frontend UI, chat, records & character logic
@@ -261,6 +266,8 @@ MR.DOC_3.0/
 ├── assistant-controller.js            # Frontend assistant state & turn controller
 ├── assistant-ui.js / assistant.css    # Assistant workbench & draft review cards
 ├── voice-tasks.js / voice-actions.js  # Voice intent router & task state machine
+├── health-knowledge-pack.js           # Offline health FAQ & topic knowledge pack
+├── local-intent-resolver.js           # Zero-latency deterministic intent & greeting resolver
 ├── guide-engine.js                    # Interactive spotlight tutorial engine
 ├── guide-overlay.js / .css            # Tutorial overlay & step highlight UI
 ├── guides-registry.js                 # Registered UI guide definitions
@@ -287,6 +294,7 @@ MR.DOC_3.0/
 | :--- | :--- | :--- |
 | `GET` | `/` or `/index.html` | Redirects to the Get Started entry screen (`/entry/index.html`). |
 | `GET` | `/api/sample-records` | Returns clinical sample records with multilingual translations. |
+| `POST` | `/api/claude/messages` (alias `/api/claude`) | Authenticated, rate-limited backend proxy for Anthropic Claude Messages API (JSON and SSE streaming). |
 | `POST` | `/api/chat` | Streams or returns health copilot chat replies and voice audio. |
 | `POST` | `/api/assistant` | Shared assistant planner for guided actions, drafts, and form handoff. |
 | `POST` | `/api/analyze-record` | Analyzes uploaded medical images/PDFs or sample records into structured JSON + FHIR-style data. |

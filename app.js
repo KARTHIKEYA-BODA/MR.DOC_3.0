@@ -121,56 +121,164 @@
           tutorial: "Tutorial", recentChats: "Recent chats", newChat: "New chat", records: "Medical records",
           timeline: "Health timeline", bodyCheck: "Full Body Check", bodyCheckHint: "See marked health areas",
           details: "Health details", guidance: "Health guidance", myHealth: "My Health", uploadReport: "Upload report",
-          takePhoto: "Take photo", backChat: "Back to chat", backHealth: "Back to My Profile",
+          takePhoto: "Take photo", backChat: "Back to chat", backChatArrow: "← Back to Chat", backHealth: "Back to My Profile",
           welcome: "How can I help you today?", welcomeNote: "Ask a health question or upload a report to understand it in simple language.",
           bodyTitle: "Full Body Check", bodyIntro: "Health areas found in your uploaded records are shown here.",
           noBody: "No body area has been identified in your uploaded records yet.", wholeBody: "Whole-body condition",
           locationUnknown: "No body area recorded.", recordSource: "From uploaded record", openRecord: "Open record",
           front: "Front", side: "Side", back: "Back", resetView: "Reset 3D view", rotateHint: "Drag left or right to rotate · scroll or pinch to zoom.", myHealthTitle: "My Profile",
+          home: "Home", recordsShort: "Records", timelineShort: "Timeline", detailsShort: "Details",
+          yourHealth: "YOUR HEALTH", familyRecords: "Family health records", more: "More", moreSections: "More sections",
+          quickTools: "QUICK TOOLS", guidanceShort: "Guidance", visits: "Visits", myQr: "My QR",
+          appointments: "Appointments", myProfile: "My profile", myFamily: "My family", settings: "Settings",
+          light: "Light", dark: "Dark", signOut: "Sign out", preferences: "Preferences",
+          settingsIntro: "Customize Mr.Doc's voice, appearance, language, and alerts.",
+          voiceSpeech: "Voice & Speech", voiceSpeechSub: "Tune how Mr.Doc sounds and responds aloud.",
+          voiceStyle: "Voice style", voiceEnergy: "Voice energy", speakingSpeed: "Speaking speed",
+          testVoice: "Test voice", stopPreview: "Stop preview", appearanceReading: "Appearance & Reading",
+          theme: "Theme", language: "Language", largerText: "Larger reading text",
+          largerTextSub: "Increases text size across pages and chat", alertsProfile: "Alerts & Profile",
+          browserNotifications: "Browser notifications", enable: "Enable",
+          healthProfileBackups: "Health profile, ABHA & backups", healthProfileBackupsSub: "Manage personal details and export data",
+          openMyHealth: "Open My Health", welcomeIntroOverview: "Welcome intro & overview",
+          welcomeIntroOverviewSub: "Revisit the Mr.Doc welcome screen", replayIntro: "Replay intro",
+          dataPrivacy: "Data & privacy", clearSavedData: "Clear saved data",
+          clearSavedDataSub: "Permanently deletes your medical records, chat history, reminders, health progress, and profile details saved in this browser. This action cannot be undone.",
+          clearAllData: "Clear all data",
         },
         hi: {
-          tutorial: "ट्यूटोरियल", recentChats: "हाल की चैट", newChat: "नई चैट", records: "मेडिकल रिकॉर्ड",
-          timeline: "स्वास्थ्य समयरेखा", bodyCheck: "पूरे शरीर की जाँच", bodyCheckHint: "चिह्नित स्वास्थ्य क्षेत्र देखें",
-          details: "स्वास्थ्य विवरण", guidance: "स्वास्थ्य मार्गदर्शन", myHealth: "मेरा स्वास्थ्य", uploadReport: "रिपोर्ट अपलोड करें",
-          takePhoto: "फोटो लें", backChat: "चैट पर वापस", backHealth: "मेरा स्वास्थ्य पर वापस",
-          welcome: "मैं आज आपकी कैसे मदद कर सकता हूँ?", welcomeNote: "स्वास्थ्य प्रश्न पूछें या रिपोर्ट अपलोड करके उसे सरल भाषा में समझें।",
-          bodyTitle: "पूरे शरीर की जाँच", bodyIntro: "आपके अपलोड किए रिकॉर्ड में मिले स्वास्थ्य क्षेत्र यहाँ दिखाए जाते हैं।",
-          noBody: "आपके रिकॉर्ड में अभी कोई शरीर का क्षेत्र नहीं मिला।", wholeBody: "पूरे शरीर से जुड़ी स्थिति",
-          locationUnknown: "कोई एक चोट का स्थान दर्ज नहीं है।", recordSource: "अपलोड किए रिकॉर्ड से", openRecord: "रिकॉर्ड खोलें",
-          front: "सामने", side: "बगल", back: "पीछे", resetView: "3D दृश्य रीसेट करें", rotateHint: "घुमाने के लिए बाएँ या दाएँ खींचें · ज़ूम के लिए स्क्रॉल या पिंच करें।", myHealthTitle: "मेरा स्वास्थ्य",
+          tutorial: "ट्यूटोरियल", recentChats: "पुरानी चैट", newChat: "नई चैट", records: "मेडिकल रिकॉर्ड",
+          timeline: "सेहत टाइमलाइन", bodyCheck: "पूरा बॉडी चेक", bodyCheckHint: "दर्ज शरीर के हिस्से देखें",
+          details: "सेहत की जानकारी", guidance: "स्वास्थ्य गाइड", myHealth: "मेरी सेहत", uploadReport: "रिपोर्ट अपलोड करें",
+          takePhoto: "फोटो लें", backChat: "चैट पर वापस", backChatArrow: "← चैट पर वापस", backHealth: "मेरी प्रोफ़ाइल पर वापस",
+          welcome: "आज मैं आपकी क्या मदद कर सकता हूँ?", welcomeNote: "सेहत से जुड़ा कोई सवाल पूछें या रिपोर्ट डालकर आसान भाषा में समझें।",
+          bodyTitle: "पूरा बॉडी चेक", bodyIntro: "आपकी अपलोड की गई रिपोर्ट में मिले शरीर के हिस्से यहाँ दिखाए जाते हैं।",
+          noBody: "आपकी रिपोर्ट में अभी शरीर का कोई हिस्सा दर्ज नहीं मिला।", wholeBody: "पूरे शरीर से जुड़ी स्थिति",
+          locationUnknown: "शरीर की कोई खास जगह दर्ज नहीं है।", recordSource: "अपलोड की गई रिपोर्ट से", openRecord: "रिपोर्ट खोलें",
+          front: "सामने", side: "बगल", back: "पीछे", resetView: "3D व्यू रीसेट करें", rotateHint: "घुमाने के लिए बाएँ-दाएँ खींचें · ज़ूम करने के लिए स्क्रॉल या पिंच करें।", myHealthTitle: "मेरी प्रोफ़ाइल",
+          home: "होम", recordsShort: "रिकॉर्ड", timelineShort: "टाइमलाइन", detailsShort: "जानकारी",
+          yourHealth: "आपकी सेहत", familyRecords: "परिवार के रिकॉर्ड", more: "और", moreSections: "और विकल्प",
+          quickTools: "जल्दी खोलें", guidanceShort: "गाइड", visits: "विज़िट", myQr: "मेरा QR",
+          appointments: "अपॉइंटमेंट", myProfile: "मेरी प्रोफ़ाइल", myFamily: "मेरा परिवार", settings: "सेटिंग्स",
+          light: "लाइट", dark: "डार्क", signOut: "साइन आउट", preferences: "पसंद और सेटिंग्स",
+          settingsIntro: "मिस्टर डॉक की आवाज़, थीम, भाषा और अलर्ट अपने हिसाब से चुनें।",
+          voiceSpeech: "आवाज़ सेटिंग्स", voiceSpeechSub: "चुनें कि मिस्टर डॉक कैसे और किस रफ़्तार से बोले।",
+          voiceStyle: "आवाज़ का स्टाइल", voiceEnergy: "आवाज़ का अंदाज़", speakingSpeed: "बोलने की रफ़्तार",
+          testVoice: "आवाज़ सुनें", stopPreview: "रोकें", appearanceReading: "दिखावट और पढ़ाई",
+          theme: "थीम", language: "भाषा", largerText: "बड़े अक्षर",
+          largerTextSub: "हर पेज और चैट के अक्षर बड़े दिखाता है", alertsProfile: "अलर्ट और प्रोफ़ाइल",
+          browserNotifications: "ब्राउज़र अलर्ट", enable: "चालू करें",
+          healthProfileBackups: "सेहत प्रोफ़ाइल, आभा और बैकअप", healthProfileBackupsSub: "अपनी जानकारी संभालें और डेटा डाउनलोड करें",
+          openMyHealth: "मेरी सेहत खोलें", welcomeIntroOverview: "स्वागत परिचय",
+          welcomeIntroOverviewSub: "मिस्टर डॉक की शुरुआती स्क्रीन फिर से देखें", replayIntro: "परिचय फिर देखें",
+          dataPrivacy: "डेटा और प्राइवेसी", clearSavedData: "सेव किया डेटा हटाएँ",
+          clearSavedDataSub: "इस ब्राउज़र में सेव आपके मेडिकल रिकॉर्ड, चैट, रिमाइंडर, सेहत जानकारी और प्रोफ़ाइल हमेशा के लिए हट जाएँगे। इसे वापस नहीं लाया जा सकता।",
+          clearAllData: "सारा डेटा हटाएँ",
         },
         te: {
           tutorial: "ట్యుటోరియల్", recentChats: "ఇటీవలి చాట్‌లు", newChat: "కొత్త చాట్", records: "వైద్య రికార్డులు",
           timeline: "ఆరోగ్య కాలక్రమం", bodyCheck: "పూర్తి శరీర పరిశీలన", bodyCheckHint: "గుర్తించిన ఆరోగ్య ప్రాంతాలు చూడండి",
           details: "ఆరోగ్య వివరాలు", guidance: "ఆరోగ్య మార్గదర్శకం", myHealth: "నా ఆరోగ్యం", uploadReport: "రిపోర్ట్ అప్‌లోడ్",
-          takePhoto: "ఫోటో తీయండి", backChat: "చాట్‌కు తిరిగి", backHealth: "నా ఆరోగ్యానికి తిరిగి",
+          takePhoto: "ఫోటో తీయండి", backChat: "చాట్‌కు తిరిగి", backChatArrow: "← చాట్‌కు తిరిగి", backHealth: "నా ఆరోగ్యానికి తిరిగి",
           welcome: "ఈ రోజు నేను మీకు ఎలా సహాయపడగలను?", welcomeNote: "ఆరోగ్య ప్రశ్న అడగండి లేదా రిపోర్ట్‌ను సులభంగా అర్థం చేసుకోవడానికి అప్‌లోడ్ చేయండి.",
           bodyTitle: "పూర్తి శరీర పరిశీలన", bodyIntro: "మీరు అప్‌లోడ్ చేసిన రికార్డుల్లో ఉన్న ఆరోగ్య ప్రాంతాలు ఇక్కడ కనిపిస్తాయి.",
           noBody: "మీ రికార్డుల్లో ఇంకా శరీర ప్రాంతం గుర్తించబడలేదు.", wholeBody: "మొత్తం శరీరానికి సంబంధించిన పరిస్థితి",
           locationUnknown: "ఒకే గాయం ప్రాంతం నమోదు కాలేదు.", recordSource: "అప్‌లోడ్ చేసిన రికార్డు నుండి", openRecord: "రికార్డు తెరవండి",
           front: "ముందు", side: "పక్క", back: "వెనుక", resetView: "3D వీక్షణను రీసెట్ చేయండి", rotateHint: "తిప్పడానికి ఎడమ లేదా కుడి వైపు లాగండి · జూమ్ కోసం స్క్రోల్ లేదా పించ్ చేయండి.", myHealthTitle: "నా ఆరోగ్యం",
+          home: "హోమ్", recordsShort: "రికార్డులు", timelineShort: "కాలక్రమం", detailsShort: "వివరాలు",
+          yourHealth: "మీ ఆరోగ్యం", familyRecords: "కుటుంబ ఆరోగ్య రికార్డులు", more: "మరిన్ని", moreSections: "మరిన్ని విభాగాలు",
+          quickTools: "త్వరిత సాధనాలు", guidanceShort: "మార్గదర్శకం", visits: "సందర్శనలు", myQr: "నా QR",
+          appointments: "అపాయింట్‌మెంట్లు", myProfile: "నా ప్రొఫైల్", myFamily: "నా కుటుంబం", settings: "సెట్టింగులు",
+          light: "లైట్", dark: "డార్క్", signOut: "సైన్ అవుట్", preferences: "ప్రాధాన్యతలు",
+          settingsIntro: "Mr.Doc వాయిస్, థీమ్, భాష మరియు అలర్ట్‌లను మీకు అనుగుణంగా మార్చుకోండి.",
+          voiceSpeech: "వాయిస్ మరియు మాట", voiceSpeechSub: "Mr.Doc ఎలా మాట్లాడాలో ఎంచుకోండి.",
+          voiceStyle: "వాయిస్ శైలి", voiceEnergy: "వాయిస్ శక్తి", speakingSpeed: "మాట్లాడే వేగం",
+          testVoice: "వాయిస్ పరీక్షించండి", stopPreview: "ఆపండి", appearanceReading: "రూపం మరియు చదువుట",
+          theme: "థీమ్", language: "భాష", largerText: "పెద్ద అక్షరాలు",
+          largerTextSub: "పేజీలు మరియు చాట్‌లో అక్షరాల పరిమాణాన్ని పెంచుతుంది", alertsProfile: "అలర్ట్‌లు మరియు ప్రొఫైల్",
+          browserNotifications: "బ్రౌజర్ నోటిఫికేషన్లు", enable: "ప్రారంభించు",
+          healthProfileBackups: "ఆరోగ్య ప్రొఫైల్, ABHA & బ్యాకప్‌లు", healthProfileBackupsSub: "వ్యక్తిగత వివరాలను నిర్వహించండి మరియు డేటా ఎగుమతి చేయండి",
+          openMyHealth: "నా ఆరోగ్యం తెరవండి", welcomeIntroOverview: "స్వాగత పరిచయం",
+          welcomeIntroOverviewSub: "Mr.Doc స్వాగత స్క్రీన్‌ను మళ్లీ చూడండి", replayIntro: "పరిచయాన్ని చూడండి",
+          dataPrivacy: "డేటా మరియు గోప్యత", clearSavedData: "సేవ్ చేసిన డేటాను క్లియర్ చేయండి",
+          clearSavedDataSub: "ఈ బ్రౌజర్‌లో సేవ్ చేసిన మీ వైద్య రికార్డులు, చాట్ చరిత్ర, రిమైండర్లు, ఆరోగ్య పురోగతి మరియు ప్రొఫైల్ వివరాలు శాశ్వతంగా తొలగించబడతాయి. దీనిని వెనక్కి తీసుకోలేరు.",
+          clearAllData: "మొత్తం డేటా తొలగించు",
         },
         ta: {
           tutorial: "வழிகாட்டி", recentChats: "சமீபத்திய உரையாடல்கள்", newChat: "புதிய உரையாடல்", records: "மருத்துவ பதிவுகள்",
           timeline: "உடல்நல காலவரிசை", bodyCheck: "முழு உடல் பரிசோதனை", bodyCheckHint: "குறிக்கப்பட்ட உடல் பகுதிகளைப் பார்க்கவும்",
           details: "உடல்நல விவரங்கள்", guidance: "உடல்நல வழிகாட்டல்", myHealth: "என் உடல்நலம்", uploadReport: "அறிக்கையை பதிவேற்று",
-          takePhoto: "படம் எடுக்கவும்", backChat: "உரையாடலுக்கு திரும்பு", backHealth: "என் உடல்நலத்திற்கு திரும்பு",
+          takePhoto: "படம் எடுக்கவும்", backChat: "உரையாடலுக்கு திரும்பு", backChatArrow: "← உரையாடலுக்கு திரும்பு", backHealth: "என் உடல்நலத்திற்கு திரும்பு",
           welcome: "இன்று நான் உங்களுக்கு எப்படி உதவலாம்?", welcomeNote: "உடல்நல கேள்வி கேளுங்கள் அல்லது அறிக்கையை எளிய மொழியில் புரிந்துகொள்ள பதிவேற்றுங்கள்.",
           bodyTitle: "முழு உடல் பரிசோதனை", bodyIntro: "நீங்கள் பதிவேற்றிய மருத்துவ பதிவுகளில் உள்ள உடல் பகுதிகள் இங்கே காட்டப்படும்.",
           noBody: "உங்கள் பதிவுகளில் இன்னும் எந்த உடல் பகுதியும் கண்டறியப்படவில்லை.", wholeBody: "முழு உடலைச் சார்ந்த நிலை",
           locationUnknown: "ஒரு குறிப்பிட்ட காய இடம் பதிவு செய்யப்படவில்லை.", recordSource: "பதிவேற்றிய பதிவிலிருந்து", openRecord: "பதிவைத் திற",
           front: "முன்", side: "பக்கம்", back: "பின்", resetView: "3D காட்சியை மீட்டமை", rotateHint: "சுழற்ற இடது அல்லது வலப்புறம் இழுக்கவும் · பெரிதாக்க ஸ்க்ரோல் அல்லது பிஞ்ச் செய்யவும்.", myHealthTitle: "என் உடல்நலம்",
+          home: "முகப்பு", recordsShort: "பதிவுகள்", timelineShort: "காலவரிசை", detailsShort: "விவரங்கள்",
+          yourHealth: "உங்கள் உடல்நலம்", familyRecords: "குடும்ப மருத்துவ பதிவுகள்", more: "மேலும்", moreSections: "மேலும் பகுதிகள்",
+          quickTools: "விரைவு கருவிகள்", guidanceShort: "வழிகாட்டி", visits: "சந்திப்புகள்", myQr: "என் QR",
+          appointments: "சந்திப்புகள்", myProfile: "என் சுயவிவரம்", myFamily: "என் குடும்பம்", settings: "அமைப்புகள்",
+          light: "ஒளி", dark: "இருள்", signOut: "வெளியேறு", preferences: "விருப்பங்கள்",
+          settingsIntro: "Mr.Doc குரல், தோற்றம், மொழி மற்றும் அறிவிப்புகளை அமைக்கவும்.",
+          voiceSpeech: "குரல் & பேச்சு", voiceSpeechSub: "Mr.Doc எப்படிப் பேச வேண்டும் என்பதை அமைக்கவும்.",
+          voiceStyle: "குரல் பாணி", voiceEnergy: "குரல் ஆற்றல்", speakingSpeed: "பேசும் வேகம்",
+          testVoice: "குரலை சோதி", stopPreview: "நிறுத்து", appearanceReading: "தோற்றம் & வாசிப்பு",
+          theme: "தீம்", language: "மொழி", largerText: "பெரிய எழுத்து",
+          largerTextSub: "பக்கங்கள் மற்றும் உரையாடலில் எழுத்து அளவை அதிகரிக்கும்", alertsProfile: "அறிவிப்புகள் & சுயவிவரம்",
+          browserNotifications: "உலாவி அறிவிப்புகள்", enable: "இயக்கு",
+          healthProfileBackups: "உடல்நல சுயவிவரம், ABHA & காப்புப்பிரதிகள்", healthProfileBackupsSub: "தனிப்பட்ட விவரங்களை நிர்வகித்து தரவை ஏற்றுமதி செய்யவும்",
+          openMyHealth: "என் உடல்நலத்தைத் திற", welcomeIntroOverview: "வரவேற்பு அறிமுகம்",
+          welcomeIntroOverviewSub: "Mr.Doc வரவேற்பு திரையை மீண்டும் பார்க்கவும்", replayIntro: "அறிமுகத்தைக் காட்டு",
+          dataPrivacy: "தரவு & தனியுரிமை", clearSavedData: "சேமித்த தரவை அழி",
+          clearSavedDataSub: "இந்த உலாவியில் சேமிக்கப்பட்ட உங்கள் மருத்துவ பதிவுகள், உரையாடல் வரலாறு, நினைவூட்டல்கள், உடல்நல முன்னேற்றம் மற்றும் சுயவிவர விவரங்கள் நிரந்தரமாக அழிக்கப்படும். இதைத் திரும்பப் பெற முடியாது.",
+          clearAllData: "அனைத்து தரவையும் அழி",
         },
+      };
+      const CHAT_CHIPS_BY_LANG = {
+        en: [
+          "I have a headache. What can I do?",
+          "Explain my recent lab report in simple terms",
+          "What are my active medications and their timings?",
+          "How can I keep my blood sugar and cholesterol normal?",
+        ],
+        hi: [
+          "मुझे सिरदर्द है। मैं क्या कर सकता हूँ?",
+          "मेरी हालिया लैब रिपोर्ट सरल भाषा में समझाएँ",
+          "मेरी चालू दवाएँ और उनके समय क्या हैं?",
+          "मैं अपना ब्लड शुगर और कोलेस्ट्रॉल सामान्य कैसे रख सकता हूँ?",
+        ],
+        te: [
+          "నాకు తలనొప్పిగా ఉంది. నేను ఏమి చేయగలను?",
+          "నా తాజా ల్యాబ్ రిపోర్ట్‌ను సులభమైన భాషలో వివరించండి",
+          "ప్రస్తుతం నేను వాడుతున్న మందులు మరియు వాటి సమయాలు ఏమిటి?",
+          "నా బ్లడ్ షుగర్ మరియు కొలెస్ట్రాల్‌ను సాధారణంగా ఎలా ఉంచుకోవాలి?",
+        ],
+        ta: [
+          "எனக்கு தலைவலி உள்ளது. நான் என்ன செய்யலாம்?",
+          "எனது சமீபத்திய ஆய்வக அறிக்கையை எளிய தமிழில் விளக்குங்கள்",
+          "தற்போது நான் எடுத்துக்கொள்ளும் மருந்துகள் மற்றும் நேரங்கள் என்ன?",
+          "என் இரத்த சர்க்கரை மற்றும் கொலஸ்ட்ராலை எப்படி சாதாரணமாக வைத்திருக்கலாம்?",
+        ],
       };
       const tr = (key) => UI_TEXT[S.lang]?.[key] || UI_TEXT.en[key] || key;
       const UI_REPLACE = {
         hi: {
-          "Your medical records": "आपके मेडिकल रिकॉर्ड", "Search your records": "अपने रिकॉर्ड खोजें", "Your uploaded records will appear here.": "आपके अपलोड किए रिकॉर्ड यहाँ दिखाई देंगे।",
-          "Add a medical record": "मेडिकल रिकॉर्ड जोड़ें", "Choose file": "फ़ाइल चुनें", "Take photo": "फोटो लें", "Unified Health Timeline": "एकीकृत स्वास्थ्य समयरेखा",
-          "All Records": "सभी रिकॉर्ड", "Prescriptions": "पर्चे", "Lab Reports": "लैब रिपोर्ट", "Needs Attention": "ध्यान देने योग्य", "Ask Mr.Doc": "Mr.Doc से पूछें",
-          "Upload or view reports": "रिपोर्ट अपलोड करें या देखें", "View timeline": "समयरेखा देखें", "Personal details": "व्यक्तिगत विवरण", "Edit": "संपादित करें",
-          "Recorded conditions": "दर्ज स्थितियाँ", "Needs attention": "ध्यान देने योग्य", "Recorded medicines": "दर्ज दवाएँ", "Recent records": "हाल के रिकॉर्ड",
-          "Health details & progress": "स्वास्थ्य विवरण और प्रगति", "Health details": "स्वास्थ्य विवरण", "Save Profile": "प्रोफ़ाइल सहेजें", "Records": "रिकॉर्ड", "Medicines": "दवाएँ", "Out of range": "सीमा से बाहर",
+          "Medical records": "मेडिकल रिकॉर्ड",
+          "Prescriptions, lab reports, and uploaded documents stay organized here.": "आपके पर्चे, लैब रिपोर्ट और मेडिकल कागज़ यहाँ सहेजे रहते हैं।",
+          "＋ Add record": "＋ रिकॉर्ड जोड़ें",
+          "Add your first prescription or lab report": "अपना पहला पर्चा या लैब रिपोर्ट जोड़ें",
+          "Upload a clear photo or PDF to extract medicines, schedules, lab results, and plain-language notes.": "साफ़ फोटो या PDF अपलोड करें — मिस्टर डॉक दवाएँ, समय, जाँच नतीजे और आसान भाषा में सलाह निकाल देगा।",
+          "Try a sample prescription": "सैंपल पर्चा आज़माएँ",
+          "Your medical records": "आपके मेडिकल रिकॉर्ड", "Search your records": "अपने रिकॉर्ड खोजें", "Your uploaded records will appear here.": "आपके अपलोड किए रिकॉर्ड यहाँ दिखेंगे।",
+          "Add a medical record": "मेडिकल रिकॉर्ड जोड़ें", "Choose file": "फ़ाइल चुनें", "Take photo": "फोटो लें", "Unified Health Timeline": "सेहत की पूरी टाइमलाइन",
+          "All Records": "सभी रिकॉर्ड", "All records": "सभी रिकॉर्ड", "Prescriptions": "पर्चे", "Lab Reports": "लैब रिपोर्ट", "Needs Attention": "ध्यान देने योग्य", "Ask Mr.Doc": "मिस्टर डॉक से पूछें",
+          "Upload or view reports": "रिपोर्ट अपलोड करें या देखें", "View timeline": "टाइमलाइन देखें", "Personal details": "मेरी जानकारी", "Edit": "बदलें",
+          "Recorded conditions": "दर्ज बीमारियाँ", "Needs attention": "ध्यान देने योग्य", "Recorded medicines": "दर्ज दवाएँ", "Recent records": "ताज़ा रिकॉर्ड",
+          "Health details & progress": "सेहत की जानकारी और सुधार", "Health details": "सेहत की जानकारी", "Save Profile": "प्रोफ़ाइल सेव करें", "Records": "रिकॉर्ड", "Medicines": "दवाएँ", "Out of range": "सीमा से बाहर",
+          "Appointments": "अपॉइंटमेंट", "Reminders": "रिमाइंडर", "My Profile": "मेरी प्रोफ़ाइल", "Family Profile": "परिवार प्रोफ़ाइल", "Family health records": "परिवार के रिकॉर्ड", "Cancel": "रद्द करें", "Save": "सेव करें", "New chat": "नई चैट",
+          "Listen Summary": "सारांश सुनें", "Guided view": "स्टेप-बाय-स्टेप देखें", "Download original": "असली फ़ाइल डाउनलोड करें", "Print / PDF": "प्रिंट / PDF",
+          "Quick summary": "छोटा सारांश", "Full details": "पूरी जानकारी", "Ask a question": "सवाल पूछें", "Done": "हो गया", "Back to chat": "चैट पर वापस",
+          "Tap to speak": "बोलने के लिए टैप करें", "Health guidance": "स्वास्थ्य गाइड", "Allow alerts for saved reminders": "सेव किए रिमाइंडर के लिए अलर्ट चालू करें",
         },
         te: {
           "Your medical records": "మీ వైద్య రికార్డులు", "Search your records": "మీ రికార్డులను వెతకండి", "Your uploaded records will appear here.": "మీరు అప్‌లోడ్ చేసిన రికార్డులు ఇక్కడ కనిపిస్తాయి.",
@@ -179,6 +287,7 @@
           "Upload or view reports": "రిపోర్టులు అప్‌లోడ్ చేయండి లేదా చూడండి", "View timeline": "కాలక్రమం చూడండి", "Personal details": "వ్యక్తిగత వివరాలు", "Edit": "సవరించండి",
           "Recorded conditions": "నమోదైన పరిస్థితులు", "Needs attention": "శ్రద్ధ అవసరం", "Recorded medicines": "నమోదైన మందులు", "Recent records": "ఇటీవలి రికార్డులు",
           "Health details & progress": "ఆరోగ్య వివరాలు మరియు పురోగతి", "Health details": "ఆరోగ్య వివరాలు", "Save Profile": "ప్రొఫైల్ సేవ్ చేయండి", "Records": "రికార్డులు", "Medicines": "మందులు", "Out of range": "పరిధి వెలుపల",
+          "Appointments": "అపాయింట్‌మెంట్లు", "Reminders": "రిమైండర్లు", "My Profile": "నా ప్రొఫైల్", "Family Profile": "కుటుంబ ప్రొఫైల్", "Family health records": "కుటుంబ ఆరోగ్య రికార్డులు", "Cancel": "రద్దు", "Save": "సేవ్", "New chat": "కొత్త చాట్",
         },
         ta: {
           "Your medical records": "உங்கள் மருத்துவ பதிவுகள்", "Search your records": "உங்கள் பதிவுகளைத் தேடுங்கள்", "Your uploaded records will appear here.": "நீங்கள் பதிவேற்றிய பதிவுகள் இங்கே தோன்றும்.",
@@ -187,6 +296,7 @@
           "Upload or view reports": "அறிக்கைகளை பதிவேற்றவும் அல்லது பார்க்கவும்", "View timeline": "காலவரிசையைப் பார்க்கவும்", "Personal details": "தனிப்பட்ட விவரங்கள்", "Edit": "திருத்து",
           "Recorded conditions": "பதிவான நிலைகள்", "Needs attention": "கவனம் தேவை", "Recorded medicines": "பதிவான மருந்துகள்", "Recent records": "சமீபத்திய பதிவுகள்",
           "Health details & progress": "உடல்நல விவரங்கள் மற்றும் முன்னேற்றம்", "Health details": "உடல்நல விவரங்கள்", "Save Profile": "சுயவிவரத்தைச் சேமி", "Records": "பதிவுகள்", "Medicines": "மருந்துகள்", "Out of range": "வரம்புக்கு வெளியே",
+          "Appointments": "சந்திப்புகள்", "Reminders": "நினைவூட்டல்கள்", "My Profile": "என் சுயவிவரம்", "Family Profile": "குடும்ப சுயவிவரம்", "Family health records": "குடும்ப மருத்துவ பதிவுகள்", "Cancel": "ரத்து", "Save": "சேமி", "New chat": "புதிய உரையாடல்",
         },
       };
       const originalUiText = new WeakMap();
@@ -195,6 +305,16 @@
         document.querySelectorAll("[data-i18n]").forEach((node) => {
           const text = tr(node.dataset.i18n);
           if (text) node.textContent = text;
+        });
+        const dockKeys = { chat: "home", records: "recordsShort", timeline: "timelineShort", details: "detailsShort" };
+        document.querySelectorAll("#mobile-bottom-dock .mobile-dock-item").forEach((btn) => {
+          const key = dockKeys[btn.dataset.dockPage];
+          const labelEl = btn.querySelector(".mobile-dock-label");
+          const label = key ? tr(key) : "";
+          if (labelEl && label) {
+            labelEl.textContent = label;
+            btn.setAttribute("aria-label", label);
+          }
         });
         document.querySelectorAll(".nav-item[data-page]").forEach((button) => {
           const label = button.querySelector(".nav-label")?.textContent.trim();
@@ -221,8 +341,8 @@
         const input = $("#inp");
         const isMobileViewport = window.matchMedia && window.matchMedia("(max-width: 767px)").matches;
         if (input) input.placeholder = isMobileViewport
-          ? ({ en: "Ask Mr.Doc…", hi: "Mr.Doc से पूछें…", te: "Mr.Doc ను అడగండి…", ta: "Mr.Doc-இடம் கேளுங்கள்…" })[S.lang] || "Ask Mr.Doc…"
-          : ({ en: "Ask Mr.Doc about symptoms or medical records…", hi: "लक्षणों या मेडिकल रिकॉर्ड के बारे में पूछें…", te: "లక్షణాలు లేదా వైద్య రికార్డుల గురించి అడగండి…", ta: "அறிகுறிகள் அல்லது மருத்துவ பதிவுகள் பற்றி கேளுங்கள்…" })[S.lang];
+          ? ({ en: "Ask Mr.Doc…", hi: "मिस्टर डॉक से पूछें…", te: "Mr.Doc ను అడగండి…", ta: "Mr.Doc-இடம் கேளுங்கள்…" })[S.lang] || "Ask Mr.Doc…"
+          : ({ en: "Ask Mr.Doc about symptoms or medical records…", hi: "लक्षणों, दवाओं या मेडिकल रिपोर्ट के बारे में पूछें…", te: "లక్షణాలు లేదా వైద్య రికార్డుల గురించి అడగండి…", ta: "அறிகுறிகள் அல்லது மருத்துவ பதிவுகள் பற்றி கேளுங்கள்…" })[S.lang];
         const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
         let node;
         while ((node = walker.nextNode())) {
@@ -503,7 +623,10 @@
       let S;
       let storageWarning = "";
       try {
-        S = objectValue(JSON.parse(localStorage.getItem("carely")));
+        const rawCarely = localStorage.getItem("carely");
+        const rawGuest = localStorage.getItem("mrdoc_guest_mode") === "1" ? localStorage.getItem("mrdoc_guest_workspace") : null;
+        S = objectValue(JSON.parse(rawCarely || rawGuest || "null"));
+        if (!rawCarely && rawGuest) localStorage.setItem("carely", rawGuest);
       } catch (_) {
         S = {};
         storageWarning =
@@ -658,6 +781,19 @@
                 role: m.role === "user" ? "user" : "assistant",
                 text: m.text,
                 recordId: typeof m.recordId === "string" ? m.recordId : undefined,
+                ...(Array.isArray(m.uiCards) && m.uiCards.length ? { uiCards: m.uiCards } : {}),
+                ...(Array.isArray(m.attachments) && m.attachments.length
+                  ? {
+                      attachments: m.attachments
+                        .filter((att) => att && typeof att.previewUrl === "string" && att.previewUrl.startsWith("data:image/"))
+                        .slice(0, 4)
+                        .map((att) => ({
+                          name: stringValue(att.name) || "photo",
+                          mimeType: stringValue(att.mimeType) || "image/jpeg",
+                          previewUrl: att.previewUrl,
+                        })),
+                    }
+                  : {}),
               })),
           }));
         next.records = (Array.isArray(next.records) ? next.records : [])
@@ -767,6 +903,76 @@
         window.MrDocAssistant?.render();
       }
 
+      function normalizeCloudTimestamp(value) {
+        const raw = String(value || "").trim();
+        if (!raw) return "";
+        return raw
+          .replace(/Z$/i, "+00:00")
+          .replace(/([+-]\d{2}):?(\d{2})$/, "$1:$2")
+          .replace(/(\.\d*?[1-9])0+([+-]\d{2}:\d{2})$/, "$1$2")
+          .replace(/\.0+([+-]\d{2}:\d{2})$/, "$1");
+      }
+      function sameCloudTimestamp(a, b) {
+        const na = normalizeCloudTimestamp(a);
+        const nb = normalizeCloudTimestamp(b);
+        return Boolean(na && nb && na === nb);
+      }
+      function canonicalJsonValue(value) {
+        if (Array.isArray(value)) return value.map(canonicalJsonValue);
+        if (value && typeof value === "object") {
+          return Object.keys(value)
+            .sort()
+            .reduce((acc, key) => {
+              if (value[key] !== undefined) acc[key] = canonicalJsonValue(value[key]);
+              return acc;
+            }, {});
+        }
+        return value;
+      }
+      function canonicalWorkspaceEqual(a, b) {
+        if (!a || !b) return false;
+        try {
+          return JSON.stringify(canonicalJsonValue(a)) === JSON.stringify(canonicalJsonValue(b));
+        } catch (_) {
+          return false;
+        }
+      }
+      function meaningfulWorkspaceSnapshot(state) {
+        if (!state || typeof state !== "object") return null;
+        const copy = canonicalJsonValue(state);
+        delete copy.profileId;
+        delete copy.active;
+        delete copy.curRecord;
+        delete copy.firstVisitWelcome;
+        delete copy.operationReceipts;
+        if (copy.profile && typeof copy.profile === "object") {
+          delete copy.profile.name;
+        }
+        delete copy.familySelfName;
+        if (Array.isArray(copy.chats)) {
+          copy.chats = copy.chats.filter((chat) =>
+            (Array.isArray(chat?.msgs) && chat.msgs.length > 0) ||
+            (Array.isArray(chat?.assistantState?.drafts) && chat.assistantState.drafts.length > 0)
+          );
+        }
+        return canonicalJsonValue(copy);
+      }
+      function workspaceMeaningfullyEqual(a, b) {
+        if (!a || !b) return false;
+        if (canonicalWorkspaceEqual(a, b)) return true;
+        try {
+          return JSON.stringify(meaningfulWorkspaceSnapshot(a)) === JSON.stringify(meaningfulWorkspaceSnapshot(b));
+        } catch (_) {
+          return false;
+        }
+      }
+      function reloadLatestCloudWorkspace() {
+        try {
+          localStorage.setItem("mrdoc_cloud_dirty", "0");
+          localStorage.removeItem("mrdoc_cloud_updated_at");
+        } catch (_) {}
+        window.location.reload();
+      }
       function syncAccountWorkspace(options = {}) {
         if (!cloudAuth) return Promise.resolve(false);
         if (checkCrossTabAccountState()) return Promise.resolve(false);
@@ -781,16 +987,39 @@
               return false;
             }
             try {
-              const expectedUpdatedAt = options.force ? "" : (localStorage.getItem("mrdoc_cloud_updated_at") || "");
-              const response = await window.MrDocAccount.fetch("/api/account/data", {
-                method: "POST",
-                headers: { "Content-Type": "application/json", "X-CSRF-Token": cloudAuth.csrfToken },
-                credentials: "same-origin",
-                body: JSON.stringify({ data: JSON.parse(snapshot), ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}), ...(options.force ? { force: true } : {}) }),
-              });
-              const result = await response.json();
+              const postWorkspace = async (expectedUpdatedAt, force = false) => {
+                const response = await window.MrDocAccount.fetch("/api/account/data", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json", "X-CSRF-Token": cloudAuth.csrfToken },
+                  credentials: "same-origin",
+                  body: JSON.stringify({ data: JSON.parse(snapshot), ...(expectedUpdatedAt ? { expectedUpdatedAt } : {}), ...(force ? { force: true } : {}) }),
+                });
+                const result = await response.json();
+                return { response, result };
+              };
+              const initialExpected = options.force ? "" : (localStorage.getItem("mrdoc_cloud_updated_at") || "");
+              let { response, result } = await postWorkspace(initialExpected, Boolean(options.force));
+              if (response.status === 409 && !options.force) {
+                const latestResp = await window.MrDocAccount.fetch("/api/account/data", { credentials: "same-origin", cache: "no-store" });
+                const latestJson = await latestResp.json().catch(() => null);
+                const latestRemote = latestJson?.success && latestJson?.data && typeof latestJson.data === "object"
+                  ? hydrateWorkspaceState(latestJson.data)
+                  : null;
+                if (latestRemote && workspaceMeaningfullyEqual(latestRemote, S)) {
+                  const latestTs = latestJson.updatedAt || "";
+                  if (latestTs) localStorage.setItem("mrdoc_cloud_updated_at", latestTs);
+                  else localStorage.removeItem("mrdoc_cloud_updated_at");
+                  if (canonicalWorkspaceEqual(latestRemote, S)) {
+                    if (localStorage.getItem("carely") === snapshot) localStorage.setItem("mrdoc_cloud_dirty", "0");
+                    continue;
+                  }
+                  ({ response, result } = await postWorkspace(latestTs, false));
+                }
+              }
               if (response.status === 409) {
-                throw new Error(result.error || "Newer changes were saved in another tab or device. Reload before syncing so newer records are not lost.");
+                const err = new Error(result.error || "Newer changes were saved in another tab or device. Reload before syncing so newer records are not lost.");
+                err.isConflict = true;
+                throw err;
               }
               if (!response.ok || !result.success) throw new Error(result.error || "Your workspace could not be synced.");
               if (localStorage.getItem("carely") === snapshot) {
@@ -799,7 +1028,13 @@
               }
             } catch (error) {
               setWorkspaceSyncStatus("error");
-              if (error?.name !== "AbortError") notify(`${error.message || "Account sync failed."} Your latest changes remain on this device.`, true);
+              if (error?.name !== "AbortError") {
+                notify(
+                  `${error.message || "Account sync failed."} Your latest changes remain on this device.`,
+                  true,
+                  error?.isConflict ? { actionLabel: "Reload", onAction: reloadLatestCloudWorkspace } : {},
+                );
+              }
               return false;
             }
           } while (cloudSaveQueued);
@@ -839,7 +1074,11 @@
 
       const save = () => {
         try {
-          localStorage.setItem("carely", JSON.stringify(S));
+          const serialized = JSON.stringify(S);
+          localStorage.setItem("carely", serialized);
+          if (!cloudAuth && localStorage.getItem("mrdoc_guest_mode") === "1") {
+            localStorage.setItem("mrdoc_guest_workspace", serialized);
+          }
           queueAccountSync();
           return true;
         } catch (_) {
@@ -1593,6 +1832,22 @@
             renderUiCards(element, options.uiCards);
           }
           attachAssistantExtras(element, text, options);
+        } else if (Array.isArray(options.attachments) && options.attachments.length) {
+          const mediaWrap = document.createElement("div");
+          mediaWrap.className = "chat-msg-attachments";
+          options.attachments.forEach((att) => {
+            if (!att?.previewUrl) return;
+            const img = document.createElement("img");
+            img.className = "chat-msg-thumb";
+            img.src = att.previewUrl;
+            img.alt = att.name || "Attached photo";
+            mediaWrap.appendChild(img);
+          });
+          element.appendChild(mediaWrap);
+          const textNode = document.createElement("div");
+          textNode.className = "chat-msg-text";
+          textNode.textContent = text;
+          element.appendChild(textNode);
         } else {
           element.textContent = text;
         }
@@ -1907,7 +2162,7 @@
         // Keep the welcome prompt separate from the conversation history.
         if (c && c.msgs && c.msgs.length) {
           appendChatMarker("Conversation", "separator");
-          c.msgs.forEach((m) => bubble(m.role, m.text, m.recordId, { uiCards: m.uiCards }));
+          c.msgs.forEach((m) => bubble(m.role, m.text, m.recordId, { uiCards: m.uiCards, attachments: m.attachments }));
         }
         if (!isTouring) renderPrescriptionDemoMessage();
 
@@ -1915,12 +2170,7 @@
         const ch = $("#chips");
         ch.innerHTML = "";
         if (!c || !c.msgs.length) {
-          [
-            "I have a headache. What can I do?",
-            "Explain my recent lab report in simple terms",
-            "What are my active medications and their timings?",
-            "How can I keep my blood sugar and cholesterol normal?",
-          ].forEach((t) => {
+          (CHAT_CHIPS_BY_LANG[S.lang] || CHAT_CHIPS_BY_LANG.en).forEach((t) => {
             const b = document.createElement("button");
             b.textContent = t;
             b.onclick = () => send(t);
@@ -2085,6 +2335,13 @@
       }
 
       let returnPage = "chat";
+      const pageHistoryStack = ["chat"];
+      function getHashPage() {
+        const match = /^#page=([a-z0-9-]+)$/i.exec(location.hash || "");
+        const candidate = match ? decodeURIComponent(match[1]) : "";
+        if (!candidate || candidate === "prescription-demo") return "";
+        return $(`#view-${candidate}`) ? candidate : "";
+      }
       function openHealthQr() {
         const overlay = $("#health-qr-overlay");
         const canvas = $("#health-qr-canvas");
@@ -2135,6 +2392,34 @@
         stopSpeech();
         if (page !== activePage && !options.fromBack) returnPage = activePage;
         activePage = page;
+        if (page !== prevPage) {
+          if (options.fromBack) {
+            if (pageHistoryStack.length > 1 && pageHistoryStack[pageHistoryStack.length - 1] === prevPage) {
+              pageHistoryStack.pop();
+            }
+            if (pageHistoryStack[pageHistoryStack.length - 1] !== page) {
+              pageHistoryStack.push(page);
+            }
+          } else if (pageHistoryStack[pageHistoryStack.length - 1] !== page) {
+            pageHistoryStack.push(page);
+          }
+          returnPage = pageHistoryStack.length > 1
+            ? pageHistoryStack[pageHistoryStack.length - 2]
+            : (page === "chat" ? "chat" : "chat");
+        }
+        if (page !== prevPage && !options.fromPopstate && window.history?.pushState) {
+          try {
+            window.history.pushState(
+              {
+                mrdocPage: page,
+                curRecord: S.curRecord || null,
+                familySelectedMemberId: S.familySelectedMemberId || "",
+              },
+              "",
+              `#page=${encodeURIComponent(page)}`,
+            );
+          } catch (_) {}
+        }
         if (!document.body.classList.contains("sidebar-persistent")) openDrawer(false);
 
         const prevIdx = PAGE_TRANSITION_ORDER.indexOf(prevPage);
@@ -3115,6 +3400,28 @@
           event.target.value = "";
           if (file) confirmUploadFile(file, member.id, () => el.querySelector("#family-report-file")?.click());
         });
+        const famView = $("#view-family-records");
+        if (famView && !famView.dataset.dropBound) {
+          famView.dataset.dropBound = "1";
+          for (const evt of ["dragenter", "dragover"]) {
+            famView.addEventListener(evt, (e) => {
+              if (![...(e.dataTransfer?.types || [])].includes("Files")) return;
+              e.preventDefault();
+              famView.classList.add("drag-over");
+            });
+          }
+          famView.addEventListener("dragleave", (e) => {
+            if (!famView.contains(e.relatedTarget)) famView.classList.remove("drag-over");
+          });
+          famView.addEventListener("drop", (e) => {
+            if (!e.dataTransfer?.files?.length) return;
+            e.preventDefault();
+            famView.classList.remove("drag-over");
+            if (e.dataTransfer.files.length !== 1) return notify("Please upload one report at a time.", true);
+            const targetId = S.familySelectedMemberId || S.familyMembers[0]?.id || "";
+            if (targetId) confirmUploadFile(e.dataTransfer.files[0], targetId, () => $("#family-report-file")?.click());
+          });
+        }
       }
 
       function renderHealthDetailsPage() {
@@ -3781,7 +4088,7 @@
           <button class="btn-sm btn-pri" id="browse-record" data-guide-id="btn-upload-record" type="button">Choose file</button>
           <button class="btn-sm btn-sec" id="take-record" data-guide-id="btn-take-record" type="button">Take photo</button>
         </div>
-        <span class="note">PNG, JPEG, WebP or PDF · up to 10 MB</span>
+        <span class="note">PNG, JPEG, WebP or PDF · drag &amp; drop or paste · up to 10 MB</span>
         <span id="upload-status" role="status"></span>
       </div>
       <button class="records-sample-link" id="open-records-prescription-demo" type="button">Try a sample prescription</button>
@@ -3799,7 +4106,7 @@
             <button class="btn-sm btn-sec" id="browse-record" data-guide-id="btn-upload-record" type="button">Choose file</button>
             <button class="btn-sm btn-sec" id="take-record" data-guide-id="btn-take-record" type="button">Take photo</button>
           </div>
-          <span class="note">PNG, JPEG, WebP or PDF · up to 10 MB</span>
+          <span class="note">PNG, JPEG, WebP or PDF · drag &amp; drop or paste · up to 10 MB</span>
           <span id="upload-status" role="status"></span>
         </div>
       </div>
@@ -4054,22 +4361,41 @@
           recordsMobileDetailOpen = false;
           renderRecordsPage();
         });
-        if (dz) {
-          for (const event of ["dragenter", "dragover"])
-            dz.addEventListener(event, (e) => {
+        const recView = $("#view-records");
+        const emptyLib = el.querySelector(".records-empty-library");
+        const recDropTarget = recView || dz;
+        if (recDropTarget && !recDropTarget.dataset.dropBound) {
+          recDropTarget.dataset.dropBound = "1";
+          for (const event of ["dragenter", "dragover"]) {
+            recDropTarget.addEventListener(event, (e) => {
+              if (![...(e.dataTransfer?.types || [])].includes("Files")) return;
               e.preventDefault();
-              dz.classList.add("drag");
+              recView?.classList.add("drag-over");
+              el.querySelector("#records-dropzone")?.classList.add("drag");
+              el.querySelector(".records-empty-library")?.classList.add("drag");
             });
-          dz.addEventListener("dragleave", (e) => {
-            if (!dz.contains(e.relatedTarget)) dz.classList.remove("drag");
+          }
+          recDropTarget.addEventListener("dragleave", (e) => {
+            if (!recDropTarget.contains(e.relatedTarget)) {
+              recView?.classList.remove("drag-over");
+              el.querySelector("#records-dropzone")?.classList.remove("drag");
+              el.querySelector(".records-empty-library")?.classList.remove("drag");
+            }
           });
-          dz.addEventListener("drop", (e) => {
+          recDropTarget.addEventListener("drop", (e) => {
+            if (!e.dataTransfer?.files?.length) return;
             e.preventDefault();
-            dz.classList.remove("drag");
+            recView?.classList.remove("drag-over");
+            el.querySelector("#records-dropzone")?.classList.remove("drag");
+            el.querySelector(".records-empty-library")?.classList.remove("drag");
             if (e.dataTransfer.files.length !== 1)
               return notify("Please upload one report at a time.", true);
-            confirmUploadFile(e.dataTransfer.files[0]);
+            confirmUploadFile(e.dataTransfer.files[0], "", () => $("#file-inp")?.click());
           });
+        }
+        if (emptyLib && !recView) {
+          for (const event of ["dragenter", "dragover"])
+            emptyLib.addEventListener(event, (e) => { e.preventDefault(); emptyLib.classList.add("drag"); });
         }
         const searchInput = $("#record-search");
         if (searchInput) {
@@ -5420,6 +5746,65 @@
         return out.replace(/\s+/g, " ").trim();
       }
 
+      function clinicalToHindiSpeech(raw) {
+        let out = String(raw || "").trim();
+        if (!out) return "";
+        const replacements = [
+          [/\bVisit again after\s+(\d+)\s*days?\s*(?:for review)?\.?/gi, "$1 दिन बाद फिर डॉक्टर को दिखाएँ।"],
+          [/\bReview after\s+(\d+)\s*days?\.?/gi, "$1 दिन बाद दोबारा जाँच कराएँ।"],
+          [/\bReview after\s+(\d+)\s*weeks?\.?/gi, "$1 हफ़्ते बाद दोबारा जाँच कराएँ।"],
+          [/\bFollow[-\s]?up:?\s*/gi, "अगली जाँच: "],
+          [/\bTwice daily\s*·\s*Morning\s*&\s*Night\b/gi, "दिन में दो बार, सुबह और रात"],
+          [/\bOnce daily\s*·\s*Morning\b/gi, "दिन में एक बार, सुबह"],
+          [/\bOnce daily\s*·\s*Night\b/gi, "दिन में एक बार, रात को"],
+          [/\bOnce daily\s*·\s*Afternoon\b/gi, "दिन में एक बार, दोपहर को"],
+          [/\bThree times daily\b/gi, "दिन में तीन बार"],
+          [/\bTwice daily\b/gi, "दिन में दो बार"],
+          [/\bOnce daily\b/gi, "दिन में एक बार"],
+          [/\bFour times daily\b/gi, "दिन में चार बार"],
+          [/\bMorning and Night\b/gi, "सुबह और रात"],
+          [/\bAfternoon and Night\b/gi, "दोपहर और रात"],
+          [/\bMorning,\s*Afternoon\s*(?:and|,)\s*Night\b/gi, "सुबह, दोपहर और रात"],
+          [/\b1-0-1\b/g, "सुबह और रात एक-एक गोली"],
+          [/\b1-0-0\b/g, "सुबह एक गोली"],
+          [/\b0-1-0\b/g, "दोपहर को एक गोली"],
+          [/\b0-0-1\b/g, "रात को एक गोली"],
+          [/\b1-1-1\b/g, "सुबह, दोपहर और रात एक-एक गोली"],
+          [/\bOD\b/g, "दिन में एक बार"],
+          [/\bBID\b|\bBD\b/g, "दिन में दो बार"],
+          [/\bTID\b|\bTDS\b/g, "दिन में तीन बार"],
+          [/\bSOS\b/gi, "ज़रूरत पड़ने पर"],
+          [/\bEmpty stomach\b/gi, "खाली पेट"],
+          [/\(\s*(\d+)\s*min(?:utes?)?\s*before breakfast\s*\)/gi, "(नाश्ते से $1 मिनट पहले)"],
+          [/\bbefore breakfast\b/gi, "नाश्ते से पहले"],
+          [/\bBefore food\b/gi, "खाने से पहले"],
+          [/\bAfter food\b/gi, "खाने के बाद"],
+          [/\bafter meals\b/gi, "खाने के बाद"],
+          [/\bEvery\s+(\d+)\s*hours?\b/gi, "हर $1 घंटे में"],
+          [/\(\s*max\s+(\d+)\s*per day\s*\)/gi, "(दिन में अधिकतम $1 बार)"],
+          [/\bonly if fever or pain\b/gi, "सिर्फ़ बुखार या दर्द होने पर"],
+          [/\bDo not skip\b/gi, "दवा समय पर लेते रहें, बीच में न छोड़ें"],
+          [/take it only after meals/gi, "इसे केवल खाने के बाद ही लें"],
+          [/\bDo not take\s+([^.]+?)\s+with alcohol\b/gi, "$1 को शराब के साथ बिल्कुल न लें"],
+          [/\bwith alcohol\b/gi, "शराब के साथ"],
+          [/\bMorning\b/gi, "सुबह"],
+          [/\bAfternoon\b/gi, "दोपहर"],
+          [/\bEvening\b/gi, "शाम"],
+          [/\bNight\b/gi, "रात"],
+          [/(\d+)\s*tablets?\b/gi, "$1 गोलियाँ"],
+          [/\b1 tablet\b/gi, "एक गोली"],
+          [/(\d+)\s*tsp\b/gi, "$1 चम्मच"],
+          [/(\d+)\s*days?\b/gi, "$1 दिन तक"],
+          [/(\d+)\s*weeks?\b/gi, "$1 हफ़्ते तक"],
+          [/\bmg\b/gi, "मिलीग्राम"],
+          [/\bmL\b|\bml\b/gi, "मिलीलीटर"],
+          [/As written on prescription/gi, "पर्चे में लिखे अनुसार लें"],
+          [/[·•]/g, ","],
+        ];
+        for (const [re, target] of replacements) out = out.replace(re, target);
+        return out.replace(/\s+/g, " ").trim();
+      }
+
       function buildRealPrescriptionData(record) {
         if (!record) return null;
         const lang = activeVoiceLang();
@@ -5451,13 +5836,20 @@
             ? m.spokenSchedule
             : clinicalToTeluguSpeech(sched);
           const teHead = clinicalToTeluguSpeech(head);
-          return { label: head, text: sched, teSpeech: `${teHead} — ${teSched}.` };
+          const hiSched = m.spokenSchedule && /[\u0900-\u097F]/.test(m.spokenSchedule)
+            ? m.spokenSchedule
+            : clinicalToHindiSpeech(sched);
+          const hiHead = clinicalToHindiSpeech(head);
+          return { label: head, text: sched, teSpeech: `${teHead} — ${teSched}.`, hiSpeech: `${hiHead} — ${hiSched}.` };
         });
 
         const summaryText = t.summary || record.summary || "Your prescription has been organized cleanly.";
         const teFollowUp = record.followUpSpeech && /[\u0C00-\u0C7F]/.test(record.followUpSpeech)
           ? record.followUpSpeech
           : (record.followUp ? clinicalToTeluguSpeech(`Follow-up: ${record.followUp}`) : "");
+        const hiFollowUp = record.followUpSpeech && /[\u0900-\u097F]/.test(record.followUpSpeech)
+          ? record.followUpSpeech
+          : (record.followUp ? clinicalToHindiSpeech(`Follow-up: ${record.followUp}`) : "");
         const beats = [];
         const overviewLines = [];
         if (record.facility) overviewLines.push(`Clinic: ${record.facility}${record.doctorName ? ` · ${record.doctorName}` : ""}`);
@@ -5469,10 +5861,12 @@
         if (!overviewLines.length) overviewLines.push(summaryText);
         const overviewSpeech = lang === "te"
           ? [summaryText, teFollowUp].filter(Boolean).join(" ")
-          : summaryText;
+          : lang === "hi"
+            ? [summaryText, hiFollowUp].filter(Boolean).join(" ")
+            : summaryText;
         beats.push({
           id: "overview",
-          title: "Overview",
+          title: lang === "hi" ? "पर्चे का सारांश" : "Overview",
           lines: overviewLines,
           speech: overviewSpeech,
         });
@@ -5480,10 +5874,12 @@
         if (medItems.length) {
           const medSpeech = lang === "te"
             ? `ఈ మందుల చీటీలో మొత్తం ${medItems.length} మందులు ఉన్నాయి. ` + medItems.map((it) => it.teSpeech).join(" ")
-            : `Here are the ${medItems.length} medicines listed: ` + medItems.map((it) => `${it.label}, ${it.text}`).join(". ");
+            : lang === "hi"
+              ? `इस पर्चे में कुल ${medItems.length} दवाएँ लिखी हैं। ` + medItems.map((it) => it.hiSpeech).join(" ")
+              : `Here are the ${medItems.length} medicines listed: ` + medItems.map((it) => `${it.label}, ${it.text}`).join(". ");
           beats.push({
             id: "medicines",
-            title: `Medicines (${medItems.length})`,
+            title: lang === "hi" ? `दवाएँ (${medItems.length})` : `Medicines (${medItems.length})`,
             lines: medItems.map((it) => `${it.label} · ${it.text}`),
             items: medItems,
             speech: medSpeech,
@@ -5502,10 +5898,16 @@
               ...tips.map((tip) => (/[\u0C00-\u0C7F]/.test(tip) ? tip : clinicalToTeluguSpeech(tip))),
               "ఈ మందులు వాడే ముందు చీటీలోని పేరు మరియు మోతాదును మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌తో మరోసారి నిర్ధారించుకోండి.",
             ].filter(Boolean).join(" ")
-          : careLines.join(" ");
+          : lang === "hi"
+            ? [
+                hiFollowUp,
+                ...tips.map((tip) => (/[\u0900-\u097F]/.test(tip) ? tip : clinicalToHindiSpeech(tip))),
+                "दवा लेने से पहले असली पर्चे पर दवा का नाम और मात्रा अपने डॉक्टर या फ़ार्मासिस्ट से ज़रूर जाँच लें।",
+              ].filter(Boolean).join(" ")
+            : careLines.join(" ");
         beats.push({
           id: "care",
-          title: "Care notes & follow-up",
+          title: lang === "hi" ? "देखभाल और अगली जाँच" : "Care notes & follow-up",
           lines: careLines,
           speech: careSpeech,
         });
@@ -5514,9 +5916,9 @@
         if (questions.length) {
           beats.push({
             id: "questions",
-            title: "Questions for your doctor",
+            title: lang === "hi" ? "डॉक्टर से पूछने के सवाल" : "Questions for your doctor",
             lines: questions,
-            speech: (lang === "te" ? "డాక్టర్‌ను అడగవలసిన ముఖ్యమైన ప్రశ్నలు: " : "") + questions.join(" "),
+            speech: (lang === "te" ? "డాక్టర్‌ను అడగవలసిన ముఖ్యమైన ప్రశ్నలు: " : lang === "hi" ? "डॉक्टर से पूछने के ज़रूरी सवाल: " : "") + questions.join(" "),
           });
         }
 
@@ -5543,7 +5945,11 @@
         if (subEl) subEl.textContent = viewData.isSample === false
           ? "Organized view of your uploaded prescription. Always follow instructions from your own doctor."
           : "Sample layout showing how Mr.Doc organizes a prescription. Follow instructions from your own doctor.";
-        if (choiceLabelEl) choiceLabelEl.textContent = "Would you like a quick summary, the full explanation, or to ask a question?";
+        if (choiceLabelEl) {
+          choiceLabelEl.textContent = S.lang === "hi"
+            ? "क्या आप छोटा सारांश सुनना चाहेंगे, पूरी जानकारी, या कोई सवाल पूछना है?"
+            : "Would you like a quick summary, the full explanation, or to ask a question?";
+        }
         const title = $("#prescription-demo-title");
         title.textContent = viewData.title;
         $("#prescription-demo-source").replaceChildren(...(viewData.sourceDetails || []).map(([label, value]) => {
@@ -5619,7 +6025,15 @@
         switchPage("prescription-demo");
         title.focus();
         if (voice) {
-          setPrescriptionSpeakerUi(true, activeVoiceLang() === "te" ? "సారాంశం లేదా పూర్తి వివరణ ఎంచుకోండి" : "Choose Summary or Full walkthrough");
+          const vl = activeVoiceLang();
+          setPrescriptionSpeakerUi(
+            true,
+            vl === "te"
+              ? "సారాంశం లేదా పూర్తి వివరణ ఎంచుకోండి"
+              : vl === "hi"
+                ? "सारांश या पूरी जानकारी चुनें"
+                : "Choose Summary or Full walkthrough",
+          );
           const promptPromise = preloadedAudio && viewData.isSample === false
             ? speakText(viewData.summary, preloadedAudio, true)
             : speakText("Would you like a quick summary, the full details, or to ask a question?");
@@ -5665,7 +6079,7 @@
         if (!prescriptionDemo) return;
         stopPrescriptionNarration();
         stopSpeech();
-        setPrescriptionSpeakerUi(true, "Quick summary");
+        setPrescriptionSpeakerUi(true, activeVoiceLang() === "hi" ? "छोटा सारांश" : "Quick summary");
         try {
           await speakText(prescriptionDemo.summary);
         } finally {
@@ -6418,26 +6832,227 @@
         [/^Tap Settings/i, "అమరికల విభాగాన్ని నొక్కండి."],
         [/^Hi(?:,\s*([^!]+))?!\s*Welcome to Mr\.Doc\./i, (_, n) => `${n ? `నమస్కారం ${n}! ` : "నమస్కారం! "}మిస్టర్ డాక్‌కు స్వాగతం. మీరు ఇక్కడ మీ వైద్య నివేదికలను భద్రపరుచుకుని వివరాలను తెలుసుకోవచ్చు.`],
       ];
+      const HI_EXACT_SPEECH = {
+        // Gate, prescription view, interruption & general prompts
+        "Would you like a quick summary, the full details, or to ask a question?": "क्या आप इस पर्चे का छोटा सारांश सुनेंगे, पूरी जानकारी सुनेंगे, या कोई सवाल पूछना चाहते हैं?",
+        "I see you have interrupted. What can I do for you?": "हाँ, बताइए — मैं सुन रहा हूँ। मैं आपकी क्या मदद करूँ?",
+        "Hi! Welcome to Mr.Doc. Let's check the tutorial so you can see all sections, or you can skip it anytime.": "नमस्ते! मिस्टर डॉक में आपका स्वागत है। ऐप के सारे हिस्से देखने के लिए ट्यूटोरियल देखें, या इसे छोड़कर सीधे आगे बढ़ें।",
+        "Tap Tutorial here to see all sections, or skip to try a sample prescription.": "सभी सेक्शन देखने के लिए ऊपर ट्यूटोरियल पर टैप करें, या सैंपल पर्चा देखने के लिए इसे छोड़ दें।",
+        "I will show you the way. Follow the highlighted control.": "मैं रास्ता दिखाता हूँ — स्क्रीन पर हाइलाइट किए गए बटन पर टैप करें।",
+        "Changing the colour theme.": "स्क्रीन का रंग बदल रहा हूँ।",
+        "Changing text size.": "अक्षरों का आकार बदल रहा हूँ।",
+        "Here are your saved reminders.": "आपके सेव किए हुए रिमाइंडर यहाँ हैं।",
+        "Here is your health QR screen.": "आपका हेल्थ क्यूआर कोड यहाँ है।",
+        "The tutorial is open.": "ऐप का ट्यूटोरियल खुल गया है।",
+        "Voice control is closed. Any unsaved form stays on screen for you to review.": "वॉइस कंट्रोल बंद कर दिया गया है। स्क्रीन पर भरा फॉर्म सुरक्षित है।",
+        "Whenever you're ready, just tap that highlighted button — or ask me again anytime.": "जब भी तैयार हों, हाइलाइट किए गए बटन पर टैप करें या मुझे फिर से पूछें।",
+        "Tell me what you want to change using your voice — tap the mic here whenever you're ready.": "जो भी बदलना है, यहाँ माइक पर टैप करके अपनी आवाज़ में बताइए।",
+        "Have any doubts about this prescription? Tap the mic here to speak your question aloud.": "इस पर्चे से जुड़ा कोई भी सवाल हो, तो यहाँ माइक दबाकर पूछिए।",
+
+        // 7-step Interactive Tour steps
+        "Your AI health companion. He listens, explains your reports simply, and speaks back clearly.": "मैं आपका सेहत साथी मिस्टर डॉक हूँ। मैं आपकी बात ध्यान से सुनता हूँ और आपकी रिपोर्ट आसान हिंदी में समझाता हूँ।",
+        "Ask about symptoms, medicines, or reports here, or pick a quick starter question to begin.": "यहाँ आप लक्षणों, दवाओं या रिपोर्ट के बारे में पूछ सकते हैं, या नीचे दिए सुझावों से शुरुआत कर सकते हैं।",
+        "Tap + to preview and upload a prescription or lab report, or use the mic to ask by voice.": "रिपोर्ट या पर्चा अपलोड करने के लिए प्लस दबाएँ, या बोलकर पूछने के लिए माइक बटन दबाएँ।",
+        "Switch between New chat, Medical records, Health timeline, Body check, Family records, and Settings.": "यहाँ से आप नई चैट, मेडिकल रिकॉर्ड, टाइमलाइन, बॉडी चेक, परिवार के रिकॉर्ड और सेटिंग्स खोल सकते हैं।",
+        "Switch between New chat, Medical records, Health timeline, Health details, Family records, and Settings.": "यहाँ से आप नई चैट, मेडिकल रिकॉर्ड, टाइमलाइन, सेहत की जानकारी, परिवार के रिकॉर्ड और सेटिंग्स खोल सकते हैं।",
+        "Search saved reports, add new records, or revisit the practice sample prescription anytime.": "यहाँ आप अपनी पुरानी रिपोर्ट खोज सकते हैं, नया पर्चा जोड़ सकते हैं या सैंपल पर्चा देख सकते हैं।",
+        "Use the top bar to switch language, open My QR, manage Appointments, or switch family profiles.": "ऊपर की पट्टी से भाषा बदलें, मेरा क्यूआर खोलें, अपॉइंटमेंट देखें या परिवार की प्रोफ़ाइल चुनें।",
+        "Try a sample prescription to see a realistic upload, concise summary cards, and read-along voice explanation.": "सब तैयार है! सैंपल पर्चा आज़माएँ या चैट पर जाकर अपना पहला सवाल पूछें।",
+
+        // Guided navigation steps (guides-registry.js)
+        "Tap Medical Records to continue.": "आगे बढ़ने के लिए मेडिकल रिकॉर्ड पर टैप करें।",
+        "Here it is. Tap Print / PDF to save or download your record.": "अपनी रिपोर्ट सेव या डाउनलोड करने के लिए प्रिंट या पीडीएफ बटन पर टैप करें।",
+        "Tap Medical Records first.": "सबसे पहले मेडिकल रिकॉर्ड पर टैप करें।",
+        "Tap Choose file to upload your medical report or prescription.": "अपनी रिपोर्ट या पर्चा चुनने के लिए फ़ाइल चुनें पर टैप करें।",
+        "Tap Take photo to capture your report with the camera.": "कैमरे से रिपोर्ट की फोटो लेने के लिए फोटो लें पर टैप करें।",
+        "Tap Medical Records to see your reports.": "अपनी रिपोर्ट देखने के लिए मेडिकल रिकॉर्ड पर टैप करें।",
+        "Here are your saved medical records. You can open any report below, or tap Choose file to upload a new one.": "यहाँ आपके सेव किए मेडिकल रिकॉर्ड हैं। नीचे कोई भी रिपोर्ट खोलें या नई जोड़ने के लिए फ़ाइल चुनें पर टैप करें।",
+        "There are no uploaded records on your account yet. Tap Choose file here to upload a prescription or lab report, and I will explain it for you.": "अभी आपके अकाउंट में कोई रिपोर्ट नहीं है। फ़ाइल चुनें पर टैप करके पर्चा या रिपोर्ट डालें, मैं आसान भाषा में समझा दूँगा।",
+        "Tap Appointments to view or plan your doctor visits.": "डॉक्टर की विज़िट देखने या तय करने के लिए अपॉइंटमेंट पर टैप करें।",
+        "Here is Appointments. Tap Generate guide anytime to prepare questions for your next doctor visit.": "यह अपॉइंटमेंट सेक्शन है। अगली विज़िट के लिए डॉक्टर से पूछने के सवाल आप यहाँ तैयार कर सकते हैं।",
+        "Your appointment details are ready to review. Tap Save appointment to finish. It is not saved yet.": "आपके अपॉइंटमेंट की जानकारी तैयार है। इसे पक्का करने के लिए सेव बटन पर टैप करें। अभी सेव नहीं हुआ है।",
+        "Tap Appointments to continue.": "आगे बढ़ने के लिए अपॉइंटमेंट पर टैप करें।",
+        "Tap Generate questions to prepare questions for your doctor visit.": "डॉक्टर से पूछने के सवाल तैयार करने के लिए यहाँ टैप करें।",
+        "Here are your doctor visit questions, ready to review or take with you.": "डॉक्टर से पूछने के सवाल तैयार हैं — इन्हें पढ़ लें या साथ ले जाएँ।",
+        "Tell me if you want to adjust your appointment or questions using your voice.": "अपॉइंटमेंट या सवालों में कुछ बदलना हो तो बोलकर बताइए।",
+        "Tap Health timeline to see your dated records and trends.": "तारीख़ के हिसाब से अपनी रिपोर्ट और सुधार देखने के लिए टाइमलाइन पर टैप करें।",
+        "This is your Health Timeline. It shows all your medical visits, prescriptions, and lab trends in date order.": "यह आपकी सेहत टाइमलाइन है। यहाँ आपकी सारी रिपोर्ट, पर्चे और जाँच बदलाव तारीख़ के क्रम में दिखते हैं।",
+        "Tell me which report or trend you want to check using your voice.": "कौन-सी रिपोर्ट या बदलाव देखना चाहते हैं, बोलकर बताइए।",
+        "Tap Full Body Check to explore marked health areas.": "शरीर के चिह्नित हिस्से देखने के लिए पूरा बॉडी चेक पर टैप करें।",
+        "This is Full Body Check. Here you can see which body areas are marked in your health records and tap any area for details.": "यह पूरा बॉडी चेक है। यहाँ आप शरीर के हिस्से पर टैप करके दर्ज जानकारी देख सकते हैं।",
+        "Tell me which body area you want to inspect using your voice.": "शरीर के किस हिस्से की जानकारी देखनी है, बोलकर बताइए।",
+        "Tap Health details to review your summary and findings.": "अपनी सेहत का पूरा सारांश देखने के लिए सेहत की जानकारी पर टैप करें।",
+        "This is Health Details. Here you can see your conditions, active medicines, and key health findings in one place.": "यहाँ आपकी सभी दर्ज बीमारियाँ, चल रही दवाएँ और ज़रूरी जाँच एक ही जगह दिखती हैं।",
+        "Tell me what you want to check or update here using your voice.": "यहाँ क्या देखना या बदलना है, बोलकर बताइए।",
+        "Tap Family health records to view family profiles and reports.": "परिवार के रिकॉर्ड और प्रोफ़ाइल देखने के लिए परिवार के रिकॉर्ड पर टैप करें।",
+        "This is Family Health Records. Here you can switch between family members and check or upload their reports separately.": "यह परिवार का सेक्शन है। यहाँ हर सदस्य की रिपोर्ट अलग से देख या जोड़ सकते हैं।",
+        "Tell me whose records you want to open or upload using your voice.": "परिवार के किस सदस्य का रिकॉर्ड खोलना है, बोलकर बताइए।",
+        "Tap My Health to open your profile menu.": "अपनी प्रोफ़ाइल खोलने के लिए मेरी सेहत पर टैप करें।",
+        "Tap My family to manage your family members.": "परिवार के सदस्य जोड़ने या बदलने के लिए मेरा परिवार पर टैप करें।",
+        "This is My Family. Here you can add or update family members so their health records stay organized.": "यहाँ आप परिवार के लोगों की प्रोफ़ाइल जोड़ सकते हैं ताकि सबका रिकॉर्ड अलग रहे।",
+        "Here is My Family. Here you can add parents or family members so each person's health history stays separate.": "यहाँ आप माता-पिता या परिवार के सदस्यों को जोड़ सकते हैं ताकि हर किसी का स्वास्थ्य रिकॉर्ड अलग रहे।",
+        "Tell me who you want to add or update using your voice.": "किसे जोड़ना या बदलना है, बोलकर बताइए।",
+        "Tap My profile to view your health backup options.": "बैकअप विकल्प देखने के लिए मेरी प्रोफ़ाइल पर टैप करें।",
+        "Here it is. Tap Download health backup to save your health file.": "अपना स्वास्थ्य बैकअप सेव करने के लिए डाउनलोड बटन पर टैप करें।",
+        "Tap My profile to continue.": "आगे बढ़ने के लिए मेरी प्रोफ़ाइल पर टैप करें।",
+        "Tap Import health file to bring in a saved JSON or FHIR file.": "पुरानी सेव की हुई हेल्थ फ़ाइल जोड़ने के लिए इम्पोर्ट बटन पर टैप करें।",
+        "Tap My profile to view and edit your personal details.": "अपनी जानकारी देखने और बदलने के लिए मेरी प्रोफ़ाइल पर टैप करें।",
+        "This is My Profile. Here you can view or update your age, conditions, allergies, and emergency contacts.": "यह आपकी प्रोफ़ाइल है। यहाँ उम्र, एलर्जी, बीमारियाँ और इमरजेंसी नंबर बदल सकते हैं।",
+        "Tell me what you want to update in your profile using your voice — just tap the mic here.": "प्रोफ़ाइल में क्या बदलना है, यहाँ माइक पर टैप करके बताइए।",
+        "Open Add or scan card details and tap Scan card photo to save your ABHA details.": "आभा कार्ड सेव करने के लिए स्कैन कार्ड फोटो पर टैप करें।",
+        "Tap the bell icon to open your medicine reminders.": "दवा रिमाइंडर देखने के लिए ऊपर घंटी के आइकन पर टैप करें।",
+        "This is Medicine Reminders. Here you can add daily medicine timings so Mr.Doc reminds you on time.": "यह दवा रिमाइंडर है। यहाँ रोज़ की दवा का समय सेट करें ताकि मिस्टर डॉक आपको याद दिला सके।",
+        "Tell me which medicine reminder you want to set or change using your voice.": "किस दवा का रिमाइंडर लगाना या बदलना है, बोलकर बताइए।",
+        "Tap My QR to view and share your health profile QR code.": "अपना हेल्थ क्यूआर कोड देखने के लिए मेरा क्यूआर पर टैप करें।",
+        "Here is My QR. It displays your Mr.Doc profile share ID. Opening this screen does not send your medical records or connect an ABHA account.": "यह आपका मेरा क्यूआर कोड है। इसे खोलने से आपके मेडिकल रिकॉर्ड किसी को भेजे नहीं जाते।",
+        "Tap the mic here if you'd like to ask anything or open another section by voice.": "कुछ भी पूछने या दूसरे सेक्शन में जाने के लिए यहाँ माइक पर टैप करें।",
+        "Tap Health guidance for tips on using Mr.Doc.": "मिस्टर डॉक इस्तेमाल करने की आसान गाइड देखने के लिए यहाँ टैप करें।",
+        "This is Health Guidance. Here you can read simple step-by-step tips for every feature in Mr.Doc.": "यह स्वास्थ्य गाइड है। यहाँ हर फ़ीचर को इस्तेमाल करने का आसान तरीका लिखा है।",
+        "Tell me what you want to explore or change using your voice — just tap the mic here.": "क्या देखना या बदलना चाहते हैं, यहाँ माइक दबाकर बताइए।",
+        "Tap Tutorial to start the interactive walkthrough.": "ऐप की पूरी जानकारी शुरू करने के लिए ट्यूटोरियल पर टैप करें।",
+        "Tap Settings to customize Mr.Doc's voice, theme, language, and reading options.": "मिस्टर डॉक की आवाज़, थीम और भाषा बदलने के लिए सेटिंग्स पर टैप करें।",
+        "Settings is open. Here you can change voice style, pace, energy, theme, and language.": "सेटिंग्स खुल गई हैं। यहाँ आप आवाज़ का स्टाइल, रफ़्तार, थीम और भाषा बदल सकते हैं।",
+        "Tell me what you want to change here using your voice — tap the mic below to speak.": "यहाँ जो बदलना हो, नीचे माइक दबाकर बोलिए।",
+        "Tap Settings first to open your voice controls.": "आवाज़ की सेटिंग्स खोलने के लिए पहले सेटिंग्स पर टैप करें।",
+        "Tap Settings first.": "पहले सेटिंग्स पर टैप करें।",
+        "Use this switch to turn automatic voice replies on or off.": "इस बटन से मिस्टर डॉक की आवाज़ चालू या बंद कर सकते हैं।",
+        "Choose Spark, My Clone, or Calm for Mr.Doc's voice style here.": "यहाँ मिस्टर डॉक की आवाज़ का स्टाइल चुनें।",
+        "Choose Soft, Balanced, or Energetic voice energy here.": "यहाँ आवाज़ का अंदाज़ चुनें — धीमा, संतुलित या जोशीला।",
+        "Slide this control left or right to adjust speaking speed.": "बोलने की रफ़्तार कम या ज़्यादा करने के लिए इसे सरकाएँ।",
+        "Tap Test voice here to hear a quick preview.": "आवाज़ कैसी लगती है, सुनने के लिए आवाज़ सुनें पर टैप करें।",
+        "Switch between Light and Dark theme right here.": "यहाँ से लाइट या डार्क थीम चुनें।",
+        "Choose your preferred language from this menu.": "इस लिस्ट से अपनी मनपसंद भाषा चुनें।",
+        "Toggle this switch to turn larger reading text on or off.": "बड़े अक्षर चालू या बंद करने के लिए यह बटन दबाएँ।",
+        "Tap Enable here to allow browser reminder notifications.": "ब्राउज़र अलर्ट चालू करने के लिए यहाँ टैप करें।",
+        "Tap Open My Health here to manage your profile, ABHA card, or backups.": "प्रोफ़ाइल, आभा कार्ड और बैकअप के लिए मेरी सेहत खोलें पर टैप करें।",
+        "Here is Sign out at the bottom of the sidebar. Tap it whenever you want to log out.": "लॉग आउट करने के लिए नीचे साइन आउट बटन पर टैप करें।",
+        "Tap Recent chats here to view and switch between past conversations.": "पुरानी बातचीत देखने के लिए पुरानी चैट पर टैप करें।",
+        "Tap this button to expand or collapse the sidebar labels.": "साइडबार छोटा या बड़ा करने के लिए इस बटन पर टैप करें।",
+        "Tap the plus button right here in the chat bar to upload a report or take a photo.": "चैट में रिपोर्ट या फोटो भेजने के लिए प्लस बटन पर टैप करें।",
+        "Tap this microphone button whenever you want to speak your message aloud.": "बोलकर मैसेज भेजने के लिए इस माइक बटन पर टैप करें।",
+        "Tap Back to chat to return to the main conversation screen.": "चैट स्क्रीन पर लौटने के लिए चैट पर वापस टैप करें।",
+        "Tap Tutorial to see where to upload reports, find your records, and use other health tools.": "रिपोर्ट अपलोड और बाकी सुविधाएँ देखने के लिए ट्यूटोरियल पर टैप करें।",
+        "Tap View full record to hear the visit notes, medicine schedule, and follow-up explained in detail.": "डॉक्टर के नोट्स, दवाओं का समय और अगली जाँच विस्तार से सुनने के लिए यहाँ टैप करें।",
+        "Use this box to ask about your reports, medicines, or other health questions.": "अपनी रिपोर्ट, दवाओं या सेहत से जुड़ा कोई भी सवाल यहाँ लिखें या बोलकर पूछें।",
+        "Tap here to switch between English, Hindi, Telugu, and Tamil.": "यहाँ से आप अंग्रेज़ी, हिन्दी, तेलुगु या तमिल भाषा चुन सकते हैं।",
+        "Tap the moon icon to switch to dark mode.": "डार्क मोड चालू करने के लिए चाँद वाले आइकन पर टैप करें।",
+        "Dark mode is now turned on for easier viewing.": "आराम से पढ़ने के लिए डार्क मोड चालू हो गया है।",
+        "Tap the sun icon to switch to light mode.": "लाइट मोड चालू करने के लिए सूरज वाले आइकन पर टैप करें।",
+        "Light mode is now turned on.": "लाइट मोड चालू हो गया है।",
+        "Tap New chat to return to a fresh conversation.": "नई बातचीत शुरू करने के लिए नई चैट पर टैप करें।",
+        "You are now on the main chat screen. You can type or tap the microphone to ask me anything about your health.": "अब आप मुख्य चैट स्क्रीन पर हैं। टाइप करके या माइक दबाकर सेहत से जुड़ा कुछ भी पूछ सकते हैं।",
+        "Tap Choose file to select your report. I will read it after you choose it.": "अपनी रिपोर्ट चुनने के लिए फ़ाइल चुनें पर टैप करें, फिर मैं उसे पढ़कर समझा दूँगा।",
+        "Tap Take photo to open the camera and capture your report.": "कैमरे से रिपोर्ट की फोटो लेने के लिए फोटो लें पर टैप करें।",
+        "Check the selected family member, then tap Add health report to choose their report.": "परिवार के सदस्य का नाम जाँचें और उनकी रिपोर्ट जोड़ें।",
+        "Tap More to see extra health sections.": "बाकी सेक्शन देखने के लिए और पर टैप करें।",
+        "Tap the menu button to open the sidebar.": "साइडबार खोलने के लिए मेन्यू बटन पर टैप करें।",
+
+        // Sample prescription narration speeches (entry/prescription-demo.js)
+        "This sample describes a shallow cut on the bottom of the right foot. The clinic note says the cut was cleaned and dressed, and a tetanus injection was already given. The prescription lists three tablets, an ointment, dressing instructions, and a follow-up after two days.": "इस सैंपल पर्चे में दाएँ पैर के तलवे पर लगे एक हल्के कट के बारे में लिखा है। क्लिनिक में घाव साफ करके पट्टी कर दी गई है और टिटनेस का इंजेक्शन भी पहले ही लगा दिया गया है। पर्चे में तीन गोलियाँ, एक मलहम, पट्टी की देखभाल और दो दिन बाद फिर दिखाने की सलाह दी गई है।",
+        "First, why this visit happened. On 14 October at 6:45 PM, the patient stepped barefoot on a sharp blade, leaving a shallow 2.5 centimeter cut on the sole of the right foot with mild bleeding and no object left inside.": "पहला भाग — यह विज़िट क्यों हुई। 14 अक्टूबर की शाम करीब साढ़े छह बजे नंगे पैर चलने से तेज़ ब्लेड लग गया, जिससे दाएँ पैर के तलवे पर ढाई सेंटीमीटर का हल्का कट आया। थोड़ा खून निकला, लेकिन अंदर कुछ फँसा नहीं था।",
+        "Second, what was already done at the clinic. The wound was cleaned and dressed, and a tetanus injection was already given there, so that is already completed.": "दूसरा भाग — क्लिनिक में क्या इलाज हो चुका है। घाव को अच्छी तरह साफ करके नई पट्टी बाँध दी गई है, और टिटनेस का टीका भी वहीं लग चुका है, इसलिए घर पर टीका दोहराने की ज़रूरत नहीं है।",
+        "Third, the four medicines. Amoxiclav 625 mg and Zerodol-P are twice daily, morning and night after food, though Zerodol-P leaves strength blank. Pantocid 40 mg is one tablet before breakfast for five days. Mupirocin ointment is applied daily with the duration left blank.": "तीसरा भाग — लिखी गई चार दवाएँ। Amoxiclav 625 मिलीग्राम और Zerodol-P सुबह और रात खाने के बाद एक-एक गोली लेनी है — हालाँकि Zerodol-P की ताकत पर्चे में खाली छूटी है। Pantocid 40 मिलीग्राम रोज़ नाश्ते से पहले एक गोली पाँच दिन तक लेनी है। और Mupirocin मलहम रोज़ घाव पर लगाना है — इसके दिन पर्चे में खाली हैं।",
+        "Fourth, home care and follow-up. Keep the foot raised, avoid putting weight on it, keep the dressing dry, and plan a review visit after two days.": "चौथा भाग — घर पर देखभाल और अगली जाँच। पैर को थोड़ा ऊँचा रखें और उस पर वज़न न डालें। पट्टी को सूखा रखें, और दो दिन बाद डॉक्टर को फिर दिखाएँ।",
+        "Finally, before leaving the pharmacy, ask to confirm any blank strength or duration, and check who will change the dressing.": "आख़िरी ज़रूरी बात — मेडिकल स्टोर से निकलने से पहले, Zerodol-P की ताकत और मलहम कितने दिन लगाना है, यह ज़रूर पूछकर पक्का कर लें, और पट्टी कब व कौन बदलेगा यह भी जान लें।",
+      };
+      const HI_GUIDE_PHRASES = [
+        [/^Tap Plus icon/i, "रिपोर्ट जोड़ने के लिए प्लस बटन पर टैप करें।"],
+        [/^Click Medical records/i, "मेडिकल रिकॉर्ड सेक्शन पर टैप करें।"],
+        [/^Tap Choose file/i, "फ़ाइल चुनने के लिए यहाँ टैप करें।"],
+        [/^Tap Take photo/i, "फोटो लेने के लिए यहाँ टैप करें।"],
+        [/^Tap Appointments/i, "अपॉइंटमेंट सेक्शन पर टैप करें।"],
+        [/^Tap Timeline/i, "सेहत टाइमलाइन देखने के लिए यहाँ टैप करें।"],
+        [/^Tap Full body check/i, "बॉडी चेक देखने के लिए यहाँ टैप करें।"],
+        [/^Tap Health details/i, "सेहत की जानकारी देखने के लिए यहाँ टैप करें।"],
+        [/^Tap My Family/i, "मेरा परिवार सेक्शन पर टैप करें।"],
+        [/^Tap Family health records/i, "परिवार के रिकॉर्ड देखने के लिए यहाँ टैप करें।"],
+        [/^Tap My Health/i, "अपनी प्रोफ़ाइल खोलने के लिए यहाँ टैप करें।"],
+        [/^Tap Reminders/i, "रिमाइंडर देखने के लिए यहाँ टैप करें।"],
+        [/^Tap My QR/i, "अपना हेल्थ क्यूआर कोड देखने के लिए यहाँ टैप करें।"],
+        [/^Tap Tutorial/i, "ऐप ट्यूटोरियल शुरू करने के लिए यहाँ टैप करें।"],
+        [/^Tap Health guidance/i, "स्वास्थ्य गाइड देखने के लिए यहाँ टैप करें।"],
+        [/^Tap Settings/i, "सेटिंग्स खोलने के लिए यहाँ टैप करें।"],
+        [/^Hi(?:,\s*([^!]+))?!\s*Welcome to Mr\.Doc\./i, (_, n) => `${n ? `नमस्ते ${n}! ` : "नमस्ते! "}मिस्टर डॉक में आपका स्वागत है। यहाँ आप अपनी रिपोर्ट सहेज सकते हैं और आसान भाषा में समझ सकते हैं।`],
+      ];
+      function shapeSpeechForClarity(text, lang) {
+        let out = String(text || "").trim();
+        if (!out) return "";
+        out = out.replace(/[\u{1F300}-\u{1FAFF}\u2600-\u27BF]+/gu, " ");
+        if (lang === "hi") {
+          const rules = [
+            [/\bMr\.?\s*Doc\b/gi, "मिस्टर डॉक"],
+            [/\b1-0-1\b/g, "सुबह और रात एक-एक गोली"],
+            [/\b1-0-0\b/g, "सुबह एक गोली"],
+            [/\b0-1-0\b/g, "दोपहर को एक गोली"],
+            [/\b0-0-1\b/g, "रात को एक गोली"],
+            [/\b1-1-1\b/g, "सुबह, दोपहर और रात एक-एक गोली"],
+            [/\b1-1-0\b/g, "सुबह और दोपहर एक-एक गोली"],
+            [/\b0-1-1\b/g, "दोपहर और रात एक-एक गोली"],
+            [/\bOD\b/g, "दिन में एक बार"],
+            [/\bBID\b|\bBD\b/g, "दिन में दो बार"],
+            [/\bTID\b|\bTDS\b/g, "दिन में तीन बार"],
+            [/\bSOS\b/g, "ज़रूरत पड़ने पर"],
+            [/(\d)\s*mg\b/gi, "$1 मिलीग्राम"],
+            [/(\d)\s*mcg\b/gi, "$1 माइक्रोग्राम"],
+            [/(\d)\s*mL\b|(\d)\s*ml\b/gi, "$1 मिलीलीटर"],
+            [/(\d)\s*cm\b/gi, "$1 सेंटीमीटर"],
+            [/(\d)\s*%/g, "$1 प्रतिशत"],
+            [/\bQR\b/g, "क्यूआर"],
+            [/\bABHA\b/g, "आभा"],
+            [/\b3D\b/g, "थ्री डी"],
+            [/\bPDF\b/g, "पीडीएफ"],
+            [/\bBP\b/g, "बीपी"],
+            [/~(?=\d)/g, "लगभग "],
+            [/\s*&\s*/g, " और "],
+          ];
+          for (const [re, target] of rules) out = out.replace(re, target);
+        } else if (lang === "te") {
+          out = out.replace(/\bMr\.?\s*Doc\b/gi, "మిస్టర్ డాక్");
+        }
+        return out.replace(/\s*[·•]\s*/g, ", ").replace(/\s+/g, " ").trim();
+      }
       function localizeSpeechText(text) {
         const raw = String(text || "").trim();
-        if (!raw || activeVoiceLang() !== "te" || /[\u0C00-\u0C7F]/.test(raw)) return raw;
-        if (TE_EXACT_SPEECH[raw]) return TE_EXACT_SPEECH[raw];
-        for (const [re, out] of TE_GUIDE_PHRASES) {
-          const m = raw.match(re);
-          if (m) return typeof out === "function" ? out(...m) : out;
+        if (!raw) return raw;
+        const lang = activeVoiceLang();
+        if (lang === "te") {
+          if (/[\u0C00-\u0C7F]/.test(raw)) return shapeSpeechForClarity(raw, "te");
+          if (TE_EXACT_SPEECH[raw]) return shapeSpeechForClarity(TE_EXACT_SPEECH[raw], "te");
+          for (const [re, out] of TE_GUIDE_PHRASES) {
+            const m = raw.match(re);
+            if (m) return shapeSpeechForClarity(typeof out === "function" ? out(...m) : out, "te");
+          }
+          return shapeSpeechForClarity(raw, "te");
+        }
+        if (lang === "hi") {
+          if (HI_EXACT_SPEECH[raw]) return shapeSpeechForClarity(HI_EXACT_SPEECH[raw], "hi");
+          for (const [re, out] of HI_GUIDE_PHRASES) {
+            const m = raw.match(re);
+            if (m) return shapeSpeechForClarity(typeof out === "function" ? out(...m) : out, "hi");
+          }
+          if (/[\u0900-\u097F]/.test(raw)) return shapeSpeechForClarity(raw, "hi");
+          // Translate common mixed English guide prefixes inside composite strings cleanly.
+          const translated = raw
+            .replace(/^I couldn't find that button right now\.\s*/i, "अभी वह बटन स्क्रीन पर नहीं दिख रहा है। ")
+            .replace(/\s+/g, " ")
+            .trim();
+          return shapeSpeechForClarity(translated, "hi");
         }
         return raw;
       }
+      if (typeof window !== "undefined") window.MrDocLocalizeSpeech = localizeSpeechText;
 
       function cleanSpeechText(text) {
-        return String(text || "")
-          .replace(/\r/g, "")
+        const lang = activeVoiceLang();
+        let raw = String(text || "").replace(/\r/g, "");
+        if (lang === "hi") raw = raw.replace(/~\s*(?=\d)/g, "लगभग ");
+        const cleaned = raw
           .replace(/[*_`#>~]/g, "")
           .replace(/^\s*[-•]\s+/gm, "")
           .replace(/(?<![.!?।:;,\n])\s*\n+/g, ". ")
           .replace(/\s+/g, " ")
-          .trim()
-          .slice(0, 1200);
+          .trim();
+        return shapeSpeechForClarity(cleaned, lang).slice(0, 1200);
       }
 
       function splitStreamFallbackChunks(clean) {
@@ -6614,8 +7229,43 @@
 
       const voiceCacheKey = (lang, clean) => {
         const p = currentVoicePrefs();
-        return `${lang}::${p.voiceStyle}::${p.voiceEnergy}::${p.voicePace}::${clean}`;
+        return `v2::${lang}::${p.voiceStyle}::${p.voiceEnergy}::${p.voicePace}::${clean}`;
       };
+
+      const TTS_CACHE_NAME = "mrdoc-tts-v2";
+      async function cacheStorageKeyUrl(cacheKey) {
+        try {
+          if (!crypto?.subtle?.digest) return "";
+          const buf = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(cacheKey));
+          const hex = [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, "0")).join("");
+          return `${location.origin}/__tts_cache/${hex}.mp3`;
+        } catch (_) {
+          return "";
+        }
+      }
+      async function readPersistentTtsBlob(cacheKey) {
+        try {
+          if (typeof caches === "undefined") return null;
+          const url = await cacheStorageKeyUrl(cacheKey);
+          if (!url) return null;
+          const cache = await caches.open(TTS_CACHE_NAME);
+          const match = await cache.match(url);
+          if (!match) return null;
+          const blob = await match.blob();
+          return blob?.size ? blob : null;
+        } catch (_) {
+          return null;
+        }
+      }
+      async function writePersistentTtsBlob(cacheKey, blob) {
+        try {
+          if (typeof caches === "undefined" || !blob?.size) return;
+          const url = await cacheStorageKeyUrl(cacheKey);
+          if (!url) return;
+          const cache = await caches.open(TTS_CACHE_NAME);
+          await cache.put(url, new Response(blob, { headers: { "Content-Type": blob.type || "audio/mpeg" } }));
+        } catch (_) {}
+      }
 
       async function fetchTtsAudio(text, signal) {
         const clean = cleanSpeechText(text);
@@ -6629,7 +7279,7 @@
             CONFIG.ttsEndpoint,
             { text: clean, language: lang, ...prefs },
             signal,
-            10000,
+            15000,
           );
           const audio = data?.audio || "";
           if (audio) {
@@ -6651,7 +7301,7 @@
         const onAbort = () => ctrl?.abort();
         if (signal?.aborted) ctrl?.abort();
         signal?.addEventListener?.("abort", onAbort, { once: true });
-        const timer = setTimeout(onAbort, 6500);
+        const timer = setTimeout(onAbort, 15000);
         try {
           return await (window.MrDocAccount?.fetch || fetch)(CONFIG.ttsStreamEndpoint, {
             method: "POST",
@@ -6907,8 +7557,13 @@
 
           const startStreamedOrFallback = async () => {
             const cacheKey = voiceCacheKey(speechShortLanguage(), clean);
-            const cachedBlob = ttsBlobCache.get(cacheKey);
+            const cachedBlob = ttsBlobCache.get(cacheKey) || await readPersistentTtsBlob(cacheKey);
+            if (finished || speechDone !== finish) return;
             if (cachedBlob) {
+              if (!ttsBlobCache.has(cacheKey)) {
+                if (ttsBlobCache.size >= 40) ttsBlobCache.delete(ttsBlobCache.keys().next().value);
+                ttsBlobCache.set(cacheKey, cachedBlob);
+              }
               playAudioUrl(URL.createObjectURL(cachedBlob), true);
               return;
             }
@@ -7022,8 +7677,10 @@
                         streamDone = true;
                         pump();
                         if (collected.length) {
+                          const fullBlob = new Blob(collected, { type: "audio/mpeg" });
                           if (ttsBlobCache.size >= 40) ttsBlobCache.delete(ttsBlobCache.keys().next().value);
-                          ttsBlobCache.set(cacheKey, new Blob(collected, { type: "audio/mpeg" }));
+                          ttsBlobCache.set(cacheKey, fullBlob);
+                          void writePersistentTtsBlob(cacheKey, fullBlob);
                         }
                         if (curTtsAbort === abortCtrl) curTtsAbort = null;
                         break;
@@ -7262,18 +7919,23 @@
         if (task.action === "navigate") { pendingVoiceFamily=null; guideEngine?.cancel(); switchPage(v.page); return task.reply; }
         if (task.action === "theme") { document.querySelector(v.theme === "dark" ? "#theme-dark" : "#theme-light")?.click(); return task.reply; }
         if (task.action === "language") {
-          const nextVoiceLang = ["en", "hi", "te", "ta"].includes(v.language) ? v.language : "en";
-          S.voiceLang = nextVoiceLang;
-          assistantSpeechLanguage = ({ en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" })[nextVoiceLang] || "";
-          save();
-          updateSpeechUI();
-          syncSettingsUI();
+          const nextLang = ["en", "hi", "te", "ta"].includes(v.language) ? v.language : "en";
+          if (typeof setInterfaceAndVoiceLanguage === "function") {
+            void setInterfaceAndVoiceLanguage(nextLang);
+          } else {
+            S.lang = nextLang;
+            S.voiceLang = nextLang;
+            assistantSpeechLanguage = ({ en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" })[nextLang] || "";
+            save();
+            updateLangUI();
+            updateSpeechUI();
+          }
           const switchedMsg = {
-            te: "ఇకపై నేను మీతో తెలుగులో మాట్లాడతాను. స్క్రీన్ ఇంగ్లీష్‌లోనే ఉంటుంది.",
-            hi: "अब मैं आपसे हिंदी में बात करूँगा। स्क्रीन अंग्रेज़ी में ही रहेगी।",
-            ta: "இனி நான் உங்களுடன் தமிழில் பேசுவேன்.",
-            en: "Got it! I will speak with you in English.",
-          }[nextVoiceLang];
+            te: "ఇకపై నేను మీతో తెలుగులో మాట్లాడతాను. స్క్రీన్ కూడా తెలుగులోకి మార్చబడింది.",
+            hi: "अब मैं आपसे हिंदी में बात करूँगा। स्क्रीन भी हिंदी में बदल दी गई है।",
+            ta: "இனி நான் உங்களுடன் தமிழில் பேசுவேன். திரையும் தமிழுக்கு மாற்றப்பட்டுள்ளது.",
+            en: "Got it! Both voice and screen are now in English.",
+          }[nextLang];
           return switchedMsg || task.reply;
         }
         if (task.action === "reader") { switchPage("me"); if (S.readerMode !== v.enabled) document.querySelector("#reader-mode")?.click(); return task.reply; }
@@ -7530,6 +8192,13 @@
           if (v.setting === "theme") setColorTheme(v.value, document.querySelector(v.value === "dark" ? "#theme-dark" : "#theme-light"));
           else {
             const result = appActions.commit("settings", v); if (!result.ok) throw new Error(result.message);
+            if (v.setting === "language" && ["en", "hi", "te", "ta"].includes(S.lang)) {
+              assistantSpeechLanguage = "";
+              updateLangUI();
+              renderChat();
+              renderDrawerChats();
+              void ensureRecordTranslations(S.lang).then(() => { if (activePage !== "chat") renderActivePage(); });
+            }
             voice = S.voice; document.body.classList.toggle("reader-mode", S.readerMode); updateLangUI(); updateSpeechUI();
             if (typeof syncSettingsUI === "function") syncSettingsUI();
             if (activePage !== "chat") renderActivePage();
@@ -7544,6 +8213,7 @@
         if (action.type === "visit_questions") { const button = document.querySelector(v.direction === "previous" ? "#guide-prev-page" : v.direction === "more" ? "#guide-more-btn" : "#guide-next-page"); if (!button || button.disabled || document.querySelector("#appointment-guide-overlay")?.hidden) throw new Error("Open a saved appointment's visit guide first."); button.click(); return { status: "opened", message: v.direction === "more" ? "Requested another set of visit questions; generation may take a moment." : "Changed the visit-guide page." }; }
         throw new Error("That action is not available in this version of Mr.Doc.");
       }
+      let activeSendAttachments = [];
       const assistantController = window.MrDocAssistantController.create({
         beforeRequest: async () => {
           await accountReady;
@@ -7556,6 +8226,7 @@
         },
         getContext: () => ({ conversationId: cur()?.id, accountId: cloudAuth?.user.id || "", guest: !cloudAuth,
           prewarmVoice: Boolean(voice), voiceLang: activeVoiceLang(), ...currentVoicePrefs(),
+          ...(activeSendAttachments.length ? { attachments: activeSendAttachments.map(({ name, mimeType, data }) => ({ name, mimeType, data })) } : {}),
           ...(!cloudAuth ? { workspace: { ...S, chats: cur() ? [cur()] : [] } } : {}),
           context: { page: activePage, selectedRecordId: (activePage === "prescription-demo" && prescriptionDemo?.recordId) || S.curRecord || "", selectedMemberId: activePage === "family-records" ? S.familySelectedMemberId : "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, timezoneOffset: new Date().getTimezoneOffset(), voiceLang: activeVoiceLang(),
             ...(activePage === "prescription-demo" && prescriptionDemo ? { activeSamplePrescription: { title: prescriptionDemo.title, summary: prescriptionDemo.summary, sections: prescriptionDemo.sections } } : {}) } }),
@@ -7600,7 +8271,7 @@
         if (!window.MrDocVoiceActions?.create || voiceTasks?.isActive()) return null;
         const statelessTask = window.MrDocVoiceActions.create({ getContext: voiceActionContext }).handle(trimmed);
         if (!statelessTask || statelessTask.type !== "action") return null;
-        if (/\b(?:where|how|show|can you|please)\b|\?/i.test(trimmed) && statelessTask.action !== "guide") return null;
+        if (/\b(?:where|how|show|can you|please)\b|\?/i.test(trimmed) && !["guide", "language"].includes(statelessTask.action)) return null;
         if (!["guide", "theme", "language", "reader", "reminders", "qr", "upload", "camera", "close", "tutorial"].includes(statelessTask.action)) return null;
         return statelessTask;
       }
@@ -7625,9 +8296,28 @@
         ensureVoiceFxContext();
         await accountReady;
         text = String(text || "").trim();
-        if (!text) return null;
+        const stagedPhotos = Array.isArray(options.attachments)
+          ? options.attachments
+          : (!options.fromVoiceOverlay && !options.retry && Array.isArray(pendingChatAttachments) ? [...pendingChatAttachments] : []);
+        const hasAttachments = stagedPhotos.length > 0;
+        if (!text && !hasAttachments) return null;
         if (busy) return { reply: "I am finishing your previous request. Please wait a moment, then send this message again." };
         if (text.length > 6000) { notify("Please keep each message under 6,000 characters.", true); return null; }
+        const effectivePromptText = text || "Please review and explain this image.";
+        const storedAttachments = stagedPhotos.map((att) => ({
+          name: stringValue(att.name) || "photo",
+          mimeType: stringValue(att.mimeType) || "image/jpeg",
+          previewUrl: stringValue(att.previewUrl),
+        })).filter((att) => att.previewUrl);
+        activeSendAttachments = stagedPhotos.map((att) => ({
+          name: stringValue(att.name) || "photo",
+          mimeType: stringValue(att.mimeType) || "image/jpeg",
+          data: stringValue(att.data),
+        })).filter((att) => att.data);
+        if (!options.retry && Array.isArray(pendingChatAttachments) && pendingChatAttachments.length && !options.attachments) {
+          pendingChatAttachments = [];
+          renderChatAttachmentTray?.();
+        }
         const chat = cur() || newChat();
         const request = { chatId: chat.id, controller: new AbortController() };
         pendingChat = request;
@@ -7637,16 +8327,23 @@
         finishActiveTextStream();
         assistantChoices = []; assistantControls = [];
         if (!options.retry) {
-          chat.msgs.push({ role: "user", text });
-          if (chat.title === "New chat") chat.title = `${text.slice(0, 40)}${text.length > 40 ? "…" : ""}`;
+          chat.msgs.push({
+            role: "user",
+            text,
+            ...(storedAttachments.length ? { attachments: storedAttachments } : {}),
+          });
+          if (chat.title === "New chat") {
+            const titleSeed = text || (storedAttachments.length > 1 ? "Attached photos" : (storedAttachments[0]?.name || "Attached photo"));
+            chat.title = `${titleSeed.slice(0, 40)}${titleSeed.length > 40 ? "…" : ""}`;
+          }
           $("#inp").value = "";
           if (typeof syncLocalInstantPreview === "function") syncLocalInstantPreview();
           if (activePage === "chat") {
             removeEmptyAndChipsForLiveChat();
-            bubble("user", text, undefined, { live: true });
+            bubble("user", text, undefined, { live: true, attachments: storedAttachments });
           }
         }
-        const localFact = (!voiceTasks?.isActive() && !currentAssistantState().drafts.length && window.MrDocLocalResolver?.resolve)
+        const localFact = (!hasAttachments && !voiceTasks?.isActive() && !currentAssistantState().drafts.length && window.MrDocLocalResolver?.resolve)
           ? window.MrDocLocalResolver.resolve(text, S, {
               accountName: typeof accountDisplayName === "function" ? accountDisplayName() : "",
               formatDate: formatDisplayDate,
@@ -7684,7 +8381,7 @@
           }
           return { reply: localFact.reply, handoff: false, audio: "" };
         }
-        const standaloneGuide = matchStandaloneGuideCommand(text);
+        const standaloneGuide = !hasAttachments ? matchStandaloneGuideCommand(text) : null;
         if (standaloneGuide) {
           const rawReply = performVoiceAction(standaloneGuide) || "I will show you the way. Follow the highlighted control.";
           const reply = localizeSpeechText(rawReply);
@@ -7714,7 +8411,7 @@
         }
         async function tryStreamClinicalTurn(userText, signal) {
           if (activePage !== "chat" || options.fromVoiceOverlay || voiceTasks?.isActive() || currentAssistantState().drafts.length) return null;
-          if (/\b(open|go to|navigate|show|where|how do i|book|schedule|reschedule|appointment|visit|remind|reminder|edit|update|change|set|add|delete|remove|cancel|draft|upload|photo|camera|scan|print|download|export|import|theme|dark|light|language|voice|qr|tutorial|records?|reports?|summary|review|explain my|family|abha|profile|log ?out|sign ?out)\b/i.test(userText)) {
+          if (!hasAttachments && (/\b(open|go to|navigate|show|where|how do i|book|schedule|reschedule|appointment|visit|remind|reminder|edit|update|change|set|add|delete|remove|cancel|draft|upload|photo|camera|scan|print|download|export|import|theme|dark|light|language|english|hindi|telugu|tamil|speak|talk|reply|voice|qr|tutorial|records?|reports?|summary|review|explain my|family|abha|profile|log ?out|sign ?out)\b/i.test(userText) || /[\u0900-\u097F]/.test(userText))) {
             return null;
           }
           if (checkCrossTabAccountState()) return null;
@@ -7733,6 +8430,7 @@
             prewarmVoice: Boolean(voice),
             voiceLang: activeVoiceLang(),
             ...currentVoicePrefs(),
+            ...(activeSendAttachments.length ? { attachments: activeSendAttachments } : {}),
             ...(!cloudAuth ? { workspace: { ...S, chats: cur() ? [cur()] : [] } } : {}),
             context: {
               page: activePage,
@@ -7839,7 +8537,7 @@
         save();
         renderDrawerChats(); setChatBusy(true); setExp("think");
         try {
-          const streamedResult = await tryStreamClinicalTurn(text, request.controller.signal);
+          const streamedResult = await tryStreamClinicalTurn(effectivePromptText, request.controller.signal);
           if (pendingChat !== request || S.active !== chat.id) {
             pendingGuideStartId = "";
             pendingGuideQueue = [];
@@ -7858,7 +8556,7 @@
             }
             return { ...streamedResult, audio: "" };
           }
-          const result = await assistantController.turn(text, { signal: request.controller.signal });
+          const result = await assistantController.turn(effectivePromptText, { signal: request.controller.signal });
           if (pendingChat !== request || S.active !== chat.id) {
             pendingGuideStartId = "";
             pendingGuideQueue = [];
@@ -7926,6 +8624,7 @@
           return { reply, outcomes: assistantOutcomes };
         } finally {
           if (pendingChat === request) {
+            activeSendAttachments = [];
             pendingChat = null;
             removeThinkingBubble();
             setChatBusy(false);
@@ -8361,20 +9060,30 @@
         applyInterfaceLanguage();
         if (typeof syncSettingsUI === "function") syncSettingsUI();
       }
+      async function setInterfaceAndVoiceLanguage(nextLang, { translateRecords = true } = {}) {
+        if (!["en", "hi", "te", "ta"].includes(nextLang)) return;
+        stopSpeech();
+        S.lang = nextLang;
+        S.voiceLang = nextLang;
+        assistantSpeechLanguage = ({ en: "en-IN", hi: "hi-IN", te: "te-IN", ta: "ta-IN" })[nextLang] || "";
+        save();
+        updateLangUI();
+        updateSpeechUI();
+        renderChat();
+        renderDrawerChats();
+        if (activePage !== "chat") renderActivePage();
+        if (translateRecords) {
+          await ensureRecordTranslations(nextLang);
+          if (activePage !== "chat") renderActivePage();
+        }
+      }
       updateLangUI();
 
       document.querySelectorAll("[data-mobile-lang]").forEach((b) => {
         b.onclick = async () => {
           const l = b.dataset.mobileLang;
           if (!l) return;
-          stopSpeech();
-          S.lang = l;
-          save();
-          updateLangUI();
-          renderChat();
-          if (activePage !== "chat") renderActivePage();
-          await ensureRecordTranslations(l);
-          if (activePage !== "chat") renderActivePage();
+          await setInterfaceAndVoiceLanguage(l);
         };
       });
 
@@ -8392,16 +9101,9 @@
             e.stopPropagation();
             const l = b.dataset.lang;
             if (l) {
-              stopSpeech();
-              S.lang = l;
-              save();
-              updateLangUI();
               langMenu.classList.remove("show");
               langBtn.setAttribute("aria-expanded", "false");
-              renderChat();
-              if (activePage !== "chat") renderActivePage();
-              await ensureRecordTranslations(l);
-              if (activePage !== "chat") renderActivePage();
+              await setInterfaceAndVoiceLanguage(l);
             }
           };
         });
@@ -8414,9 +9116,232 @@
       }
 
       // Back to Chat Button on top-right
-      $("#btn-back-chat").onclick = () => switchPage($("#btn-back-chat").dataset.target || "chat", { fromBack: true });
+      $("#btn-back-chat").onclick = () => {
+        if (window.history?.state?.mrdocPage && pageHistoryStack.length > 1) {
+          window.history.back();
+          return;
+        }
+        switchPage($("#btn-back-chat").dataset.target || "chat", { fromBack: true });
+      };
 
-      // Big Upload Button in Chat Input Bar
+      // Browser Back / Forward navigation inside the workspace (keeps Brave Back button on last visited view)
+      (() => {
+        const initialPage = getHashPage() || activePage || "chat";
+        try {
+          window.history?.replaceState?.(
+            {
+              mrdocPage: initialPage,
+              curRecord: S.curRecord || null,
+              familySelectedMemberId: S.familySelectedMemberId || "",
+            },
+            "",
+            initialPage === "chat" && !location.hash ? location.pathname + location.search : `#page=${encodeURIComponent(initialPage)}`,
+          );
+        } catch (_) {}
+        if (initialPage !== activePage) {
+          switchPage(initialPage, { fromPopstate: true });
+        }
+        window.addEventListener("popstate", (event) => {
+          const state = event.state;
+          let targetPage = state?.mrdocPage || getHashPage() || "chat";
+          if (targetPage === "prescription-demo" && !prescriptionDemo) {
+            targetPage = "records";
+          }
+          if (state && "curRecord" in state) S.curRecord = state.curRecord;
+          if (state && "familySelectedMemberId" in state) S.familySelectedMemberId = state.familySelectedMemberId;
+          if ($(`#view-${targetPage}`)) {
+            switchPage(targetPage, { fromPopstate: true, fromBack: true });
+          }
+        });
+      })();
+
+      // Big Upload Button in Chat Input Bar + Antigravity-style Drag-Drop & Paste Photo Tray
+      let pendingChatAttachments = [];
+      const MAX_CHAT_ATTACHMENTS = 4;
+
+      function renderChatAttachmentTray() {
+        const tray = $("#bar-attachments");
+        const composer = $("#chat-composer");
+        if (!tray || !composer) return;
+        tray.innerHTML = "";
+        const hasItems = pendingChatAttachments.length > 0;
+        tray.hidden = !hasItems;
+        composer.classList.toggle("has-attachments", hasItems);
+        if (!hasItems) return;
+        pendingChatAttachments.forEach((item) => {
+          const card = document.createElement("div");
+          card.className = "bar-thumb-card";
+          card.setAttribute("role", "listitem");
+          const img = document.createElement("img");
+          img.src = item.previewUrl;
+          img.alt = item.name || "Attached photo";
+          const removeBtn = document.createElement("button");
+          removeBtn.type = "button";
+          removeBtn.className = "bar-thumb-remove";
+          removeBtn.textContent = "×";
+          removeBtn.setAttribute("aria-label", `Remove ${item.name || "photo"}`);
+          removeBtn.onclick = () => {
+            pendingChatAttachments = pendingChatAttachments.filter((entry) => entry.id !== item.id);
+            renderChatAttachmentTray();
+          };
+          card.append(img, removeBtn);
+          tray.appendChild(card);
+        });
+      }
+
+      async function prepareChatImageAttachment(file) {
+        const fallbackMime = file.type && file.type.startsWith("image/")
+          ? (file.type === "image/jpg" ? "image/jpeg" : file.type)
+          : ({ png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", webp: "image/webp" }[String(file.name || "").split(".").pop().toLowerCase()] || "image/jpeg");
+        const normalizedMime = ["image/png", "image/jpeg", "image/webp"].includes(fallbackMime) ? fallbackMime : "image/jpeg";
+        try {
+          const objectUrl = URL.createObjectURL(file);
+          try {
+            const img = await new Promise((resolve, reject) => {
+              const el = new Image();
+              el.onload = () => resolve(el);
+              el.onerror = reject;
+              el.src = objectUrl;
+            });
+            const maxSide = 1280;
+            const scale = Math.min(1, maxSide / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+            const width = Math.max(1, Math.round((img.naturalWidth || 1) * scale));
+            const height = Math.max(1, Math.round((img.naturalHeight || 1) * scale));
+            const canvas = document.createElement("canvas");
+            canvas.width = width;
+            canvas.height = height;
+            const ctx = canvas.getContext("2d");
+            if (ctx) {
+              ctx.drawImage(img, 0, 0, width, height);
+              const outMime = normalizedMime === "image/png" ? "image/png" : "image/jpeg";
+              const dataUrl = canvas.toDataURL(outMime, 0.86);
+              if (dataUrl && dataUrl.includes(",")) {
+                return { mimeType: outMime, data: dataUrl.split(",", 2)[1], previewUrl: dataUrl };
+              }
+            }
+          } finally {
+            URL.revokeObjectURL(objectUrl);
+          }
+        } catch (_) {}
+        const rawB64 = await readFileBase64(file);
+        return {
+          mimeType: normalizedMime,
+          data: rawB64,
+          previewUrl: `data:${normalizedMime};base64,${rawB64}`,
+        };
+      }
+
+      async function addChatImageFiles(files) {
+        const list = [...(files || [])].filter(Boolean);
+        if (!list.length) return;
+        const imageFiles = list.filter((f) => {
+          const ext = String(f.name || "").split(".").pop().toLowerCase();
+          return (f.type && f.type.startsWith("image/")) || ["png", "jpg", "jpeg", "webp", "gif", "bmp"].includes(ext);
+        });
+        const nonImage = list.find((f) => !imageFiles.includes(f));
+        if (!imageFiles.length && nonImage) {
+          confirmUploadFile(nonImage);
+          return;
+        }
+        if (pendingChatAttachments.length >= MAX_CHAT_ATTACHMENTS) {
+          notify(`You can attach up to ${MAX_CHAT_ATTACHMENTS} photos per message.`, true);
+          return;
+        }
+        const slots = MAX_CHAT_ATTACHMENTS - pendingChatAttachments.length;
+        for (const file of imageFiles.slice(0, slots)) {
+          if (!file.size || file.size > 10 * 1024 * 1024) {
+            notify("Choose a non-empty photo up to 10 MB.", true);
+            continue;
+          }
+          try {
+            const prepared = await prepareChatImageAttachment(file);
+            pendingChatAttachments.push({
+              id: `att-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+              name: file.name || `pasted-photo-${pendingChatAttachments.length + 1}.jpg`,
+              ...prepared,
+            });
+          } catch (_) {
+            notify("Could not read that photo. Please try another image.", true);
+          }
+        }
+        renderChatAttachmentTray();
+        if (imageFiles.length > slots) {
+          notify(`Attached ${slots} photo${slots > 1 ? "s" : ""} (up to ${MAX_CHAT_ATTACHMENTS} per message).`);
+        }
+        $("#inp")?.focus({ preventScroll: true });
+      }
+
+      const chatViewEl = $("#view-chat");
+      const chatComposerEl = $("#chat-composer");
+      if (chatViewEl) {
+        for (const evt of ["dragenter", "dragover"]) {
+          chatViewEl.addEventListener(evt, (e) => {
+            if (![...(e.dataTransfer?.types || [])].includes("Files")) return;
+            e.preventDefault();
+            chatViewEl.classList.add("drag-over");
+            chatComposerEl?.classList.add("drag-over");
+          });
+        }
+        chatViewEl.addEventListener("dragleave", (e) => {
+          if (!chatViewEl.contains(e.relatedTarget)) {
+            chatViewEl.classList.remove("drag-over");
+            chatComposerEl?.classList.remove("drag-over");
+          }
+        });
+        chatViewEl.addEventListener("drop", (e) => {
+          if (!e.dataTransfer?.files?.length) return;
+          e.preventDefault();
+          chatViewEl.classList.remove("drag-over");
+          chatComposerEl?.classList.remove("drag-over");
+          void addChatImageFiles(e.dataTransfer.files);
+        });
+      }
+
+      document.addEventListener("paste", (e) => {
+        const items = [...(e.clipboardData?.items || [])]
+          .filter((item) => item.kind === "file" && item.type.startsWith("image/"))
+          .map((item) => item.getAsFile())
+          .filter(Boolean);
+        const files = items.length
+          ? items
+          : [...(e.clipboardData?.files || [])].filter((f) => f && f.type.startsWith("image/"));
+        if (!files.length) return;
+        const activeModalOpen = [
+          "#upload-confirm-overlay",
+          "#analysis-overlay",
+          "#ocr-review-overlay",
+          "#settings-overlay",
+          "#reminders-overlay",
+          "#appointment-guide-overlay",
+        ].some((sel) => {
+          const node = $(sel);
+          return node && !node.hidden;
+        });
+        if (activeModalOpen) return;
+        if (activePage === "chat") {
+          e.preventDefault();
+          void addChatImageFiles(files);
+        } else if (activePage === "records") {
+          e.preventDefault();
+          confirmUploadFile(files[0], "", () => $("#file-inp")?.click());
+        } else if (activePage === "family-records") {
+          const targetId = S.familySelectedMemberId || S.familyMembers?.[0]?.id || "";
+          if (targetId) {
+            e.preventDefault();
+            confirmUploadFile(files[0], targetId, () => $("#family-report-file")?.click());
+          }
+        }
+      });
+
+      // Prevent accidental browser tab navigation if files are dropped slightly outside active drop targets
+      for (const evt of ["dragover", "drop"]) {
+        window.addEventListener(evt, (e) => {
+          if ([...(e.dataTransfer?.types || [])].includes("Files")) {
+            e.preventDefault();
+          }
+        });
+      }
+
       const fileInp = $("#file-inp");
       const attachmentToggle = $("#attachment-toggle");
       const attachmentMenu = $("#attachment-menu");
@@ -8548,7 +9473,7 @@
             errorReply: "மன்னிக்கவும், இப்போது பதில் கிடைக்கவில்லை. மீண்டும் சொல்லுங்கள்.",
           },
         };
-        const voiceCopy = () => VOICE_COPY[S.lang] || VOICE_COPY.en;
+        const voiceCopy = () => VOICE_COPY[activeVoiceLang()] || VOICE_COPY[S.lang] || VOICE_COPY.en;
         const VOICE_SILENCE_MS = 7000;
         const voiceOverlay = $("#voice-recording-overlay");
         const voiceCloseBtn = $("#voice-recording-cancel");
@@ -9522,9 +10447,9 @@
       };
       const voicePreviewSamples = {
         en: "Hey! I'm Mr.Doc — ready to help make your health clear and easy!",
-        hi: "नमस्ते! मैं Mr.Doc हूँ — आपकी सेहत को आसान बनाने के लिए तैयार!",
+        hi: "नमस्ते! मैं मिस्टर डॉक हूँ — आपकी रिपोर्ट और सेहत को आसान भाषा में समझाने के लिए तैयार!",
         te: "హలో! నేను Mr.Doc — మీ ఆరోగ్యాన్ని సులభంగా అర్థం చేసుకోవడానికి సిద్ధంగా ఉన్నాను!",
-        ta: "வணக்கம்! நான் Mr.Doc — உங்கள் உடல்நலத்தை எளிதாக்கத் தயாராக இருக்கிறேன்!",
+        ta: "வணக்கம்! நான் Mr.Doc — உங்கள் உடல்நலத்தை எளிய மொழியில் விளக்கத் தயாராக இருக்கிறேன்!",
       };
       syncSettingsUI = () => {
         if (!settingsOverlay) return;
@@ -9548,7 +10473,7 @@
         const previewBtn = $("#settings-voice-preview");
         if (previewBtn) {
           const previewActive = speechActive || ttsPending;
-          previewBtn.textContent = previewActive ? "Stop preview" : "Test voice";
+          previewBtn.textContent = previewActive ? tr("stopPreview") : tr("testVoice");
         }
         const curTheme = document.documentElement.dataset.theme === "dark" ? "dark" : "light";
         settingsOverlay.querySelectorAll("[data-settings-theme]").forEach((btn) => {
@@ -9654,16 +10579,8 @@
         });
         $("#settings-lang-select")?.addEventListener("change", async (event) => {
           const lang = event.target.value;
-          if (!["en", "hi", "te", "ta"].includes(lang) || lang === S.lang) return;
-          stopSpeech();
-          S.lang = lang;
-          save();
-          updateLangUI();
-          renderChat();
-          if (activePage !== "chat") renderActivePage();
-          syncSettingsUI();
-          await ensureRecordTranslations(lang);
-          if (activePage !== "chat") renderActivePage();
+          if (!["en", "hi", "te", "ta"].includes(lang) || (lang === S.lang && lang === S.voiceLang)) return;
+          await setInterfaceAndVoiceLanguage(lang);
         });
         $("#settings-reader-toggle")?.addEventListener("click", () => {
           S.readerMode = !S.readerMode;
@@ -9769,6 +10686,11 @@
           if (!cloudAuth) {
             const confirmedGuest = await confirmSignOutDialog(true);
             if (!confirmedGuest) return;
+            try { localStorage.setItem("mrdoc_guest_workspace", JSON.stringify(S)); } catch (_) {}
+            localStorage.removeItem("carely");
+            localStorage.removeItem("mrdoc_account_id");
+            localStorage.removeItem("mrdoc_cloud_dirty");
+            localStorage.removeItem("mrdoc_cloud_updated_at");
             localStorage.removeItem("mrdoc_guest_mode");
             window.location.href = "/entry/index.html?auth=1";
             return;
@@ -9804,7 +10726,10 @@
           localStorage.setItem("mrdoc_has_signed_out", "1");
           localStorage.removeItem("carely");
           localStorage.removeItem("mrdoc_account_id");
+          localStorage.removeItem("mrdoc_auth_email");
+          localStorage.removeItem("mrdoc_auth_username");
           localStorage.removeItem("mrdoc_cloud_dirty");
+          localStorage.removeItem("mrdoc_cloud_updated_at");
           localStorage.removeItem("mrdoc_guest_mode");
           window.location.href = "/entry/index.html?auth=1";
         };
@@ -9842,13 +10767,40 @@
           if (!dataResponse.ok || !workspace.success) return;
           const currentAccount = localStorage.getItem("mrdoc_account_id");
           const remoteObj = workspace.data && typeof workspace.data === "object" ? workspace.data : null;
-          if (currentAccount !== result.user.id || (localStorage.getItem("mrdoc_cloud_dirty") !== "1" && remoteObj)) {
+          const isDirty = localStorage.getItem("mrdoc_cloud_dirty") === "1";
+          const localUpdatedAt = localStorage.getItem("mrdoc_cloud_updated_at") || "";
+          const remoteUpdatedAt = workspace.updatedAt || "";
+          const hydratedRemote = remoteObj ? hydrateWorkspaceState(remoteObj) : null;
+          const sameAsRemote = Boolean(hydratedRemote && workspaceMeaningfullyEqual(hydratedRemote, S));
+          const timestampStale = Boolean(remoteUpdatedAt && localUpdatedAt && !sameCloudTimestamp(remoteUpdatedAt, localUpdatedAt));
+          const localHasRealData = Boolean(
+            S.records?.length ||
+            S.appointments?.length ||
+            S.healthItems?.length ||
+            S.reminders?.length ||
+            S.familyMembers?.length ||
+            S.chats?.some((c) => c.msgs?.length || c.assistantState?.drafts?.length)
+          );
+          if (currentAccount !== result.user.id || (!isDirty && remoteObj) || (isDirty && sameAsRemote && remoteObj)) {
             S = hydrateWorkspaceState(remoteObj || { profile: { name: result.user.username || "" } });
             localStorage.setItem("carely", JSON.stringify(S));
             localStorage.setItem("mrdoc_account_id", result.user.id);
             localStorage.setItem("mrdoc_cloud_dirty", "0");
-            if (workspace.updatedAt) localStorage.setItem("mrdoc_cloud_updated_at", workspace.updatedAt);
-          } else if (localStorage.getItem("mrdoc_cloud_dirty") === "1") {
+            if (remoteUpdatedAt) localStorage.setItem("mrdoc_cloud_updated_at", remoteUpdatedAt);
+            else localStorage.removeItem("mrdoc_cloud_updated_at");
+          } else if (!remoteObj && !localHasRealData) {
+            localStorage.setItem("mrdoc_account_id", result.user.id);
+            if (remoteUpdatedAt) localStorage.setItem("mrdoc_cloud_updated_at", remoteUpdatedAt);
+            else localStorage.removeItem("mrdoc_cloud_updated_at");
+            localStorage.setItem("mrdoc_cloud_dirty", "0");
+          } else if (isDirty && timestampStale) {
+            setWorkspaceSyncStatus("error");
+            notify(
+              "Newer workspace changes exist on another tab or device. Reload to avoid overwriting newer records. Your latest changes remain on this device.",
+              true,
+              { actionLabel: "Reload", onAction: reloadLatestCloudWorkspace },
+            );
+          } else if (isDirty) {
             queueAccountSync();
           }
           localStorage.setItem("mrdoc_auth_email", result.user.email || "");
@@ -9862,7 +10814,9 @@
           renderDrawerChats();
           if (currentAssistantState().drafts.length) assistantUi?.revealPending(currentAssistantState().drafts[0].id);
           if (activePage !== "chat") renderActivePage();
-          setWorkspaceSyncStatus(localStorage.getItem("mrdoc_cloud_dirty") === "1" ? "syncing" : "synced");
+          if (!timestampStale || !isDirty || sameAsRemote) {
+            setWorkspaceSyncStatus(localStorage.getItem("mrdoc_cloud_dirty") === "1" ? "syncing" : "synced");
+          }
           return true;
         } catch (_) {
           cloudAuth = null;
@@ -10279,18 +11233,33 @@
                 behavior: "instant",
               });
             i = n;
-            elCount.textContent = `Step ${n + 1} of ${STEPS.length}`;
-            elTitle.textContent = s.title;
-            elText.textContent = s.text;
+            const curLang = S.lang || "en";
+            const tourLabels = {
+              hi: { stepOf: `चरण ${n + 1} / ${STEPS.length}`, next: "आगे", sample: "सैंपल पर्चा देखें", skip: "ट्यूटोरियल छोड़ें", chat: "चैट पर जाएँ", back: "पीछे", dismiss: "बंद करने के लिए बाहर टैप करें या Esc दबाएँ।" },
+              te: { stepOf: `దశ ${n + 1} / ${STEPS.length}`, next: "తరువాత", sample: "నమూనా చీటీ చూడండి", skip: "దాటవేయి", chat: "చాట్‌కు వెళ్ళండి", back: "వెనుకకు", dismiss: "మూసివేయడానికి బయట నొక్కండి లేదా Esc నొక్కండి." },
+              ta: { stepOf: `படி ${n + 1} / ${STEPS.length}`, next: "அடுத்து", sample: "மாதிரி சீட்டைப் பார்", skip: "தவிர்", chat: "உரையாடலுக்குச் செல்", back: "பின்", dismiss: "மூட வெளியே தட்டவும் அல்லது Esc அழுத்தவும்." },
+              en: { stepOf: `Step ${n + 1} of ${STEPS.length}`, next: "Next", sample: "Try a sample prescription", skip: "Skip tour", chat: "Continue to chat", back: "Back", dismiss: "Tap outside or press Esc to close." },
+            };
+            const tl = tourLabels[curLang] || tourLabels.en;
+            const tourTitles = {
+              hi: ["मिस्टर डॉक से मिलें", "आसान चैट स्क्रीन", "रिपोर्ट भेजें या बोलें", "सेहत के सभी सेक्शन", "मेडिकल रिकॉर्ड और अपलोड", "प्रोफ़ाइल, परिवार और विज़िट", "सब तैयार है!"],
+              te: ["మిస్టర్ డాక్‌ను కలవండి", "సులభమైన చాట్ తెర", "నివేదిక పంపండి లేదా మాట్లాడండి", "మీ ఆరోగ్య విభాగాలు", "వైద్య నివేదికలు & అప్‌లోడ్", "ప్రొఫైల్, కుటుంబం & సందర్శనలు", "అన్నీ సిద్ధంగా ఉన్నాయి!"],
+            };
+            elCount.textContent = tl.stepOf;
+            elTitle.textContent = tourTitles[curLang]?.[n] || s.title;
+            elText.textContent = localizeSpeechText(s.text);
             elBar.style.width = ((n + 1) / STEPS.length) * 100 + "%";
             btnBack.disabled = n === 0;
+            btnBack.textContent = tl.back;
+            const dismissHint = root.querySelector(".tour-dismiss-hint");
+            if (dismissHint) dismissHint.textContent = tl.dismiss;
             const lastStep = n === STEPS.length - 1;
-            btnNext.textContent = lastStep ? "Try a sample prescription" : "Next";
-            btnSkip.textContent = lastStep ? "Continue to chat" : "Skip tour";
+            btnNext.textContent = lastStep ? tl.sample : tl.next;
+            btnSkip.textContent = lastStep ? tl.chat : tl.skip;
             root.classList.toggle("tour-finish", lastStep);
             layout();
             btnNext.focus({ preventScroll: true });
-            if (voice) speakText(s.text);
+            if (voice) speakText(localizeSpeechText(s.text));
             return;
           }
           finish();
@@ -10393,10 +11362,7 @@
               btn.addEventListener("click", () => {
                 const chosen = btn.dataset.gateLang;
                 if (!["en", "hi", "te", "ta"].includes(chosen)) return;
-                S.voiceLang = chosen;
-                assistantSpeechLanguage = "";
-                save();
-                syncSettingsUI();
+                void setInterfaceAndVoiceLanguage(chosen, { translateRecords: false });
                 gate.querySelectorAll("[data-gate-lang]").forEach((el) => {
                   const active = el.dataset.gateLang === chosen;
                   el.classList.toggle("is-active", active);
@@ -10435,7 +11401,7 @@
         S.firstVisitWelcome = true;
         const shortName = accountDisplayName().trim().split(/\s+/)[0];
         const greeting = shortName ? `Hi, ${shortName}!` : "Hi!";
-        const welcome = `${greeting} Welcome to Mr.Doc. You can upload and store your health records here. Open Tutorial to see how it works. You can also chat with me about your reports, medicines, and other health questions.`;
+        const welcome = localizeSpeechText(`${greeting} Welcome to Mr.Doc. You can upload and store your health records here. Open Tutorial to see how it works. You can also chat with me about your reports, medicines, and other health questions.`);
         const chat = cur() || newChat();
         chat.msgs.push({ role: "assistant", text: welcome });
         save();
@@ -10444,7 +11410,7 @@
         renderDrawerChats();
         if (firstVisitTourStarted) return;
         if (!guideEngine?.startGuide("firstVisitTutorial", {
-          speechPrefix: `${greeting} Welcome to Mr.Doc. You can upload and store your health records here.`,
+          speechPrefix: localizeSpeechText(`${greeting} Welcome to Mr.Doc. You can upload and store your health records here.`),
         }) && voice) await speakText(welcome);
       });
 

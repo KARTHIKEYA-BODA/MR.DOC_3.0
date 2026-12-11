@@ -33,11 +33,11 @@ function create(options={}){
  function finish(action){const values={...flow.values};reset();const parts=Object.entries(values).filter(([,val])=>val!==''&&val!=null&&typeof val!=='object').map(([k,val])=>`${k}: ${val}`).slice(0,4).join(', ');return result(action,values,{handoff:true,reply:(parts?`I drafted ${parts}. `:'')+'Your details are ready to review. Please use the highlighted control to finish.'});}
  function selectFlow(kind,list,action,prompt){if(!list.length)return result('message',{}, {reply:'There are no matching saved items yet. Please add or review the relevant details first.'});flow={kind:'select',values:{},list,action};return ask(prompt+' '+list.map((x,i)=>`${i+1}: ${x.label}`).join('; '));}
  function fieldName(text){const s=clean(text).toLowerCase();return Object.keys(profileFields).find(k=>s===k||s===profileFields[k]||({gender:['sex','gender'],blood:['blood type'],meds:['medications','medicines'],notes:['notes']}[k]||[]).includes(s));}
- const teluguMap=[
-  {re:/(?:తెలుగులో\s*మాట్లాడు|తెలుగు\s*మార్చు|తెలుగు\s*పెట్టు|telugu\s*lo\s*matladu|telugu\s*pettu)/i,out:'speak telugu'},
-  {re:/(?:ఇంగ్లీష్\s*మాట్లాడు|english\s*lo\s*matladu)/i,out:'speak english'},
-  {re:/(?:హిందీలో\s*మాట్లాడు|hindi\s*lo\s*matladu)/i,out:'speak hindi'},
-  {re:/(?:తమిళంలో\s*మాట్లాడు|tamil\s*lo\s*matladu)/i,out:'speak tamil'},
+ const regionalMap=[
+  {re:/(?:తెలుగులో\s*మాట్లాడు|తెలుగు\s*మార్చు|తెలుగు\s*పెట్టు|telugu\s*lo\s*matladu|telugu\s*pettu|తెలుగు\s*భాష)/i,out:'speak telugu'},
+  {re:/(?:ఇంగ్లీష్\s*మాట్లాడు|english\s*lo\s*matladu|अंग्रेज़ी\s*में\s*बोल|अंग्रेजी\s*में\s*(?:बोल|बात)|english\s*(?:mein|me)\s*(?:bolo|baat))/i,out:'speak english'},
+  {re:/(?:హిందీలో\s*మాట్లాడు|hindi\s*lo\s*matladu|हि[न्ं]दी\s*(?:में|मे)?\s*(?:बोलो|बोलिए|बात\s*करो|करो|भाषा|लगाओ)?|hindi\s*(?:mein|me)\s*(?:bolo|baat\s*karo|kaho))/i,out:'speak hindi'},
+  {re:/(?:తమిళంలో\s*మాట్లాడు|tamil\s*lo\s*matladu|तमिल\s*में\s*(?:बोल|बात)|தமிழில்\s*பேசு|தமிழ்\s*மொழி)/i,out:'speak tamil'},
   {re:/(?:డార్క్\s*మోడ్|చీకటి\s*మోడ్|నలుపు\s*రంగు|dark\s*mode\s*(?:on|pettu|cheyyi|chey))/i,out:'use dark mode'},
   {re:/(?:లైట్\s*మోడ్|వెలుగు\s*మోడ్|తెలుపు\s*రంగు|light\s*mode\s*(?:on|pettu|cheyyi|chey))/i,out:'use light mode'},
   {re:/(?:పెద్ద\s*అక్షరాలు|రీడర్\s*మోడ్|pedda\s*aksharalu)/i,out:'use larger text'},
@@ -62,9 +62,9 @@ function create(options={}){
  ];
  function normalizeRegionalCommand(raw){
   const t=String(raw||'').trim();if(!t)return t;
-  const hasRegional=/[\u0C00-\u0C7F]/.test(t)||/\b(?:teeyandi|teravandi|chupinchandi|ekkada|rekard|apayintment|pettu|cheyyi|matladu)\b/i.test(t);
+  const hasRegional=/[\u0900-\u097F\u0B80-\u0BFF\u0C00-\u0C7F]/.test(t)||/\b(?:teeyandi|teravandi|chupinchandi|ekkada|rekard|apayintment|pettu|cheyyi|matladu|baat\s*karo|bolo)\b/i.test(t);
   if(!hasRegional)return t;
-  for(const rule of teluguMap){if(rule.re.test(t))return rule.out;}
+  for(const rule of regionalMap){if(rule.re.test(t))return rule.out;}
   return t;
  }
  function handle(input){
@@ -184,8 +184,8 @@ function create(options={}){
    return result('message',{}, {reply:'Should I set that reminder for an appointment, a medicine, or a care suggestion?'});
  }
  if(/\b(?:fill|add|edit|enter|save)\b/.test(s)&&/\babha\b/.test(s)){flow={kind:'abha',stage:'number',values:{}};return ask('What is the fourteen-digit ABHA number printed on your card?');}
- if(/\b(?:switch|change|speak|use)\b/.test(s)&&/\b(?:language|english|hindi|telugu|tamil)\b/.test(s)){
-   const lang=Object.entries({english:'en',hindi:'hi',telugu:'te',tamil:'ta'}).find(([k])=>s.includes(k));if(lang)return result('language',{language:lang[1]},{reply:'Changing the interface language.'});flow={kind:'language',values:{}};return ask('Which language: English, Hindi, Telugu or Tamil?');
+ if((/\b(?:switch|change|speak|talk|reply|respond|answer|chat|use|shift|set|turn\s+on)\b/.test(s)&&/\b(?:language|english|hindi|telugu|tamil)\b/.test(s))||/^(?:in\s+)?(?:english|hindi|telugu|tamil)(?:\s+(?:please|only|language|mode))?$/i.test(s)){
+   const lang=Object.entries({english:'en',hindi:'hi',telugu:'te',tamil:'ta'}).find(([k])=>s.includes(k));if(lang)return result('language',{language:lang[1]},{reply:'Changing the language.'});flow={kind:'language',values:{}};return ask('Which language: English, Hindi, Telugu or Tamil?');
  }
  if(/\b(?:dark|light) (?:mode|theme)\b/.test(s))return result('theme',{theme:s.includes('dark')?'dark':'light'},{reply:'Changing the colour theme.'});
  if(/\b(?:larger|bigger|standard|normal|smaller) text\b|\breader mode\b/.test(s))return result('reader',{enabled:!(/standard|normal|smaller|off/.test(s))},{reply:'Changing text size.'});

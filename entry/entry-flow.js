@@ -61,11 +61,24 @@
     if (signup) updateStrength();
   }
 
-  function showAuth(isSignup = false) {
+  function showLanding(fromPopstate = false) {
+    auth.hidden = true; landing.hidden = false;
+    document.body.classList.remove("auth-active", "onboarding-active");
+    document.body.classList.add("intro-active");
+    if (!fromPopstate && window.history?.pushState && window.location.hash === "#auth") {
+      try { window.history.pushState({ entryView: "landing" }, "", window.location.pathname + window.location.search); } catch (_) {}
+    }
+    window.scrollTo(0, 0);
+  }
+
+  function showAuth(isSignup = false, fromPopstate = false) {
     landing.hidden = true; auth.hidden = false;
     document.body.classList.remove("intro-active");
     document.body.classList.add("auth-active");
     setMode(isSignup);
+    if (!fromPopstate && window.history?.pushState) {
+      try { window.history.pushState({ entryView: "auth", isSignup: Boolean(isSignup) }, "", "#auth"); } catch (_) {}
+    }
     window.scrollTo(0, 0);
   }
 
@@ -93,12 +106,52 @@
     $("auth-reset-password").focus();
   }
 
+  const GUEST_WORKSPACE_KEY = "mrdoc_guest_workspace";
+
   function readWorkspace() {
     try { const value = JSON.parse(localStorage.getItem("carely") || "{}"); return value && typeof value === "object" && !Array.isArray(value) ? value : {}; }
     catch (_) { return {}; }
   }
   function updateWorkspace(update) {
     const workspace = readWorkspace(); update(workspace); localStorage.setItem("carely", JSON.stringify(workspace));
+  }
+  function readGuestWorkspace() {
+    try {
+      const raw = localStorage.getItem(GUEST_WORKSPACE_KEY);
+      if (raw !== null) {
+        const parsed = JSON.parse(raw || "{}");
+        return parsed && typeof parsed === "object" && !Array.isArray(parsed) ? parsed : {};
+      }
+      if (!localStorage.getItem("mrdoc_account_id") && localStorage.getItem("mrdoc_has_signed_out") !== "1") {
+        const legacy = readWorkspace();
+        if (Object.keys(legacy).length) {
+          localStorage.setItem(GUEST_WORKSPACE_KEY, JSON.stringify(legacy));
+          return legacy;
+        }
+      }
+    } catch (_) {}
+    return {};
+  }
+  function updateGuestWorkspace(update) {
+    const workspace = readGuestWorkspace();
+    update(workspace);
+    const serialized = JSON.stringify(workspace);
+    localStorage.setItem(GUEST_WORKSPACE_KEY, serialized);
+    localStorage.setItem("carely", serialized);
+  }
+  function hasNonEmptyValue(value) {
+    if (Array.isArray(value)) return value.length > 0;
+    return value !== undefined && value !== null && String(value).trim() !== "";
+  }
+  function shouldSkipOnboarding(workspace) {
+    if (!workspace || typeof workspace !== "object") return false;
+    if (workspace.onboardingStatus === "complete" || workspace.onboardingStatus === "deferred") return true;
+    const profile = workspace.profile && typeof workspace.profile === "object" ? workspace.profile : {};
+    const detailKeys = ["age", "gender", "goals", "conditions", "allergies", "voiceLanguage", "language", "blood", "height", "weight", "city", "meds"];
+    if (detailKeys.some(key => hasNonEmptyValue(profile[key]))) return true;
+    if (Array.isArray(workspace.records) && workspace.records.length > 0) return true;
+    if (Array.isArray(workspace.chats) && workspace.chats.length > 0) return true;
+    return false;
   }
 
   async function saveCloudWorkspace(workspace, csrfToken) {
@@ -107,7 +160,7 @@
       method: "POST",
       credentials: "same-origin",
       headers: { "Content-Type": "application/json", "X-CSRF-Token": csrfToken },
-      body: JSON.stringify({ data: workspace }),
+      body: JSON.stringify({ data: workspace, force: true }),
     });
     const result = await resp.json().catch(() => ({}));
     if (!resp.ok || !result.success) throw new Error(result.error || "Could not save your workspace to Supabase.");
@@ -145,7 +198,7 @@
   function launchOnboardingOrApp(workspace, user, csrfToken, forceOnboarding = false) {
     auth.hidden = true;
     document.body.classList.remove("auth-active");
-    if (!forceOnboarding && workspace.onboardingStatus === "complete") {
+    if (!forceOnboarding && shouldSkipOnboarding(workspace)) {
       showVideo();
       return;
     }
@@ -166,9 +219,9 @@
           state.profile = { ...(state.profile || {}), ...profile };
           state.onboardingStatus = "complete";
           delete state.onboardingDraft;
-          // Screen UI stays cleanly in English; spoken replies & TTS use voiceLang!
-          state.voiceLang = ({ English: "en", Hindi: "hi", Telugu: "te", Tamil: "ta" })[profile.voiceLanguage || profile.language] || state.voiceLang || state.lang || "en";
-          if (!state.lang) state.lang = "en";
+          const chosenLang = ({ English: "en", Hindi: "hi", Telugu: "te", Tamil: "ta" })[profile.voiceLanguage || profile.language] || state.voiceLang || state.lang || "en";
+          state.voiceLang = chosenLang;
+          state.lang = chosenLang;
         });
         if (csrfToken) await saveCloudWorkspace(readWorkspace(), csrfToken);
       },
@@ -197,7 +250,8 @@
     localStorage.setItem("carely", JSON.stringify(remote));
     localStorage.setItem("mrdoc_cloud_dirty", "0");
     if (dataJson.updatedAt) localStorage.setItem("mrdoc_cloud_updated_at", dataJson.updatedAt);
-    launchOnboardingOrApp(remote, user, csrfToken, isNewSignup);
+    else localStorage.removeItem("mrdoc_cloud_updated_at");
+    launchOnboardingOrApp(remote, user, csrfToken, isNewSignup && !shouldSkipOnboarding(remote));
   }
 
   let openingEntry = false;
@@ -205,7 +259,7 @@
     if (openingEntry) return;
     if (activeSession) {
       const localWorkspace = localStorage.getItem("mrdoc_has_signed_out") === "1" ? {} : readWorkspace();
-      const sameUserCached = localStorage.getItem("mrdoc_account_id") === activeSession.user?.id && localWorkspace.onboardingStatus === "complete";
+      const sameUserCached = localStorage.getItem("mrdoc_account_id") === activeSession.user?.id && shouldSkipOnboarding(localWorkspace);
       const runTransition = update => window.MrDocNavigationMotion ? window.MrDocNavigationMotion.run(button, update) : update();
       if (sameUserCached) {
         await runTransition(() => showVideo());
@@ -251,11 +305,27 @@
     openFromLanding($("intro-tutorial-btn"));
   });
   $("auth-back").addEventListener("click", () => {
-    auth.hidden = true; landing.hidden = false;
-    document.body.classList.remove("auth-active");
-    document.body.classList.add("intro-active");
-    window.scrollTo(0, 0);
+    if (window.history?.state?.entryView === "auth") {
+      window.history.back();
+      return;
+    }
+    showLanding();
   });
+  window.addEventListener("popstate", event => {
+    const st = event.state;
+    if (st?.entryView === "auth") {
+      showAuth(Boolean(st.isSignup), true);
+    } else if (st?.entryView === "onboarding") {
+      return;
+    } else if (!document.body.classList.contains("onboarding-active")) {
+      showLanding(true);
+    }
+  });
+  try {
+    if (window.history?.replaceState && !window.history.state?.entryView) {
+      window.history.replaceState({ entryView: window.location.hash === "#auth" ? "auth" : "landing" }, "", window.location.href);
+    }
+  } catch (_) {}
   $("auth-signin-tab").addEventListener("click", () => setMode(false));
   $("auth-signup-tab").addEventListener("click", () => setMode(true));
   $("auth-toggle-mode").addEventListener("click", () => setMode(!signup));
@@ -309,10 +379,7 @@
     submitText.textContent = signup ? "Creating account..." : "Signing in...";
     setStatus("Connecting securely via Supabase Auth...", true);
     try {
-      const canImportLocalWorkspace = !localStorage.getItem("mrdoc_account_id") &&
-        localStorage.getItem("mrdoc_has_signed_out") !== "1";
-      const initialData = signup && canImportLocalWorkspace ? readWorkspace() : {};
-      if (signup) initialData.profile = { ...(initialData.profile || {}), name: username };
+      const initialData = signup ? { profile: { name: username } } : {};
       const resp = await fetch(signup ? "/api/auth/register" : "/api/auth/login", {
         method: "POST",
         credentials: "same-origin",
@@ -415,20 +482,29 @@
 
   $("auth-guest-btn").addEventListener("click", () => {
     instantAccess = true;
+    const guestWorkspace = readGuestWorkspace();
     localStorage.setItem("mrdoc_guest_mode", "1");
+    localStorage.removeItem("mrdoc_account_id");
+    localStorage.removeItem("mrdoc_auth_completed");
+    localStorage.removeItem("mrdoc_cloud_dirty");
+    localStorage.removeItem("mrdoc_cloud_updated_at");
+    localStorage.setItem("carely", JSON.stringify(guestWorkspace));
     auth.hidden = true; document.body.classList.remove("auth-active");
-    const workspace = readWorkspace();
+    if (shouldSkipOnboarding(guestWorkspace)) {
+      showVideo();
+      return;
+    }
     window.MrDocOnboarding.open({
-      profile: workspace.profile || {}, draft: workspace.onboardingDraft,
-      language: ({ en: "English", hi: "Hindi", te: "Telugu", ta: "Tamil" })[workspace.voiceLang || workspace.lang] || "English",
-      onDraft: draft => { try { updateWorkspace(state => { state.onboardingDraft = draft; }); } catch (_) {} },
-      onLater: () => { try { updateWorkspace(state => { state.onboardingStatus = "deferred"; }); } catch (_) {} },
-      onComplete: async profile => updateWorkspace(state => {
+      profile: guestWorkspace.profile || {}, draft: guestWorkspace.onboardingDraft,
+      language: ({ en: "English", hi: "Hindi", te: "Telugu", ta: "Tamil" })[guestWorkspace.voiceLang || guestWorkspace.lang] || "English",
+      onDraft: draft => { try { updateGuestWorkspace(state => { state.onboardingDraft = draft; }); } catch (_) {} },
+      onLater: () => { try { updateGuestWorkspace(state => { state.onboardingStatus = "deferred"; }); } catch (_) {} },
+      onComplete: async profile => updateGuestWorkspace(state => {
         state.profile = { ...(state.profile || {}), ...profile };
         state.onboardingStatus = "complete"; delete state.onboardingDraft;
-        // Screen UI stays cleanly in English; spoken replies & TTS use voiceLang!
-        state.voiceLang = ({ English: "en", Hindi: "hi", Telugu: "te", Tamil: "ta" })[profile.voiceLanguage || profile.language] || state.voiceLang || "en";
-        if (!state.lang) state.lang = "en";
+        const chosenLang = ({ English: "en", Hindi: "hi", Telugu: "te", Tamil: "ta" })[profile.voiceLanguage || profile.language] || state.voiceLang || state.lang || "en";
+        state.voiceLang = chosenLang;
+        state.lang = chosenLang;
       }),
       onExit: showVideo
     });

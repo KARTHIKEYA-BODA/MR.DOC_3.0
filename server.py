@@ -41,12 +41,25 @@ from assistant_service import (
     build_prompt,
     build_stream_prompt,
     call_planner,
+    detect_language_switch_plan,
     needs_tool_planner,
     normalize_state,
     process_plan,
     report_upload_demo_plan,
 )
 from medicine_safety import detect_emergency_red_flag, resolve_medicine_query
+from claude_proxy import (
+    ClaudeProxyError,
+    DEFAULT_ANTHROPIC_VERSION,
+    DEFAULT_MAX_TOKENS_CAP,
+    SlidingWindowRateLimiter,
+    authenticate_proxy_token,
+    call_claude_messages,
+    parse_proxy_auth_tokens,
+    scrub_secret_text,
+    stream_claude_messages,
+    validate_claude_request,
+)
 
 # Load simple .env file if present
 def load_env():
@@ -120,8 +133,63 @@ def active_gemini_keys() -> list[str]:
 
 
 DEFAULT_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3-flash-preview")
-ANTHROPIC_KEY = os.environ.get("ANTHROPIC_API_KEY", "")
-ANTHROPIC_MODEL = os.environ.get("CARELY_MODEL", "claude-sonnet-5-5")
+ANTHROPIC_KEY = os.environ.get("ANTHROPIC_API_KEY", "").strip()
+ANTHROPIC_MODEL = (
+    os.environ.get("ANTHROPIC_MODEL", "").strip()
+    or os.environ.get("CARELY_MODEL", "claude-sonnet-5-5").strip()
+    or "claude-sonnet-5-5"
+)
+ANTHROPIC_VERSION = os.environ.get("ANTHROPIC_VERSION", DEFAULT_ANTHROPIC_VERSION).strip() or DEFAULT_ANTHROPIC_VERSION
+CLAUDE_PROXY_AUTH_TOKEN = os.environ.get("CLAUDE_PROXY_AUTH_TOKEN", "")
+CLAUDE_PROXY_AUTH_TOKENS = os.environ.get("CLAUDE_PROXY_AUTH_TOKENS", "")
+CLAUDE_RATE_LIMITER = SlidingWindowRateLimiter()
+
+
+def _anthropic_api_key() -> str:
+    """Return the server-side Anthropic API key without ever exposing it to clients."""
+    return str(ANTHROPIC_KEY or "").strip()
+
+
+def _anthropic_model() -> str:
+    return str(ANTHROPIC_MODEL or "claude-sonnet-5-5").strip() or "claude-sonnet-5-5"
+
+
+def _anthropic_allowed_models() -> tuple[str, ...]:
+    raw = os.environ.get("ANTHROPIC_ALLOWED_MODELS", "").strip()
+    if not raw:
+        return ()
+    return tuple(m.strip() for m in raw.split(",") if m.strip())
+
+
+def _claude_proxy_tokens() -> tuple[str, ...]:
+    return parse_proxy_auth_tokens(CLAUDE_PROXY_AUTH_TOKEN, CLAUDE_PROXY_AUTH_TOKENS)
+
+
+def _claude_rate_config() -> tuple[int, int, int]:
+    def _pos_int(name: str, default: int) -> int:
+        raw = os.environ.get(name, "").strip()
+        if not raw:
+            return default
+        try:
+            return max(1, int(raw))
+        except ValueError:
+            return default
+
+    return (
+        _pos_int("CLAUDE_RATE_LIMIT_MAX", 30),
+        _pos_int("CLAUDE_RATE_LIMIT_IP_MAX", 60),
+        _pos_int("CLAUDE_RATE_LIMIT_WINDOW", 60),
+    )
+
+
+def _claude_max_tokens_cap() -> int:
+    raw = os.environ.get("CLAUDE_PROXY_MAX_TOKENS", "").strip()
+    if not raw:
+        return DEFAULT_MAX_TOKENS_CAP
+    try:
+        return max(1, min(32768, int(raw)))
+    except ValueError:
+        return DEFAULT_MAX_TOKENS_CAP
 GEMINI_TTS_MODEL = os.environ.get("GEMINI_TTS_MODEL", "gemini-3.8-flash-tts")
 GEMINI_TTS_VOICE = os.environ.get("GEMINI_TTS_VOICE", "Puck")
 SARVAM_KEY = os.environ.get("SARVAM_API_KEY", "").strip()
@@ -156,6 +224,7 @@ SYSTEM_PROMPT = (
 TRANSLATION_SYSTEM_PROMPT = (
     "You are a precise medical-language translator. Translate only the patient-facing explanation requested by the user. "
     "Preserve medicine names, numbers, units, dates, and clinical meaning exactly. Do not add diagnoses, advice, facts, or missing details. "
+    "Use clear, warm, everyday spoken language that sounds natural when read aloud—avoid stiff or overly formal textbook phrasing. "
     "The caller requires one valid JSON object with the requested keys and value types. Return JSON only, without markdown fences or commentary."
 )
 
@@ -175,7 +244,46 @@ def clean_reply(text: str) -> str:
     return cleaned.strip()
 
 
-def call_gemini(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_output_tokens: int = 700) -> str:
+def _parse_chat_attachments(raw_attachments) -> list[dict]:
+    """Validate up to 4 inline chat image attachments (PNG/JPEG/WebP, <=4 MB each)."""
+    if not raw_attachments:
+        return []
+    if not isinstance(raw_attachments, list):
+        raise ValueError("Invalid chat attachments format.")
+    cleaned = []
+    for item in raw_attachments[:4]:
+        if not isinstance(item, dict):
+            continue
+        mime = str(item.get("mimeType") or "").strip().lower()
+        if mime not in ("image/png", "image/jpeg", "image/webp"):
+            raise ValueError("Chat attachments support PNG, JPEG, or WebP images only.")
+        raw_data = str(item.get("data") or "").strip()
+        if "," in raw_data and raw_data.startswith("data:"):
+            raw_data = raw_data.split(",", 1)[1]
+        if not raw_data:
+            continue
+        try:
+            decoded = base64.b64decode(raw_data, validate=True)
+        except Exception:
+            raise ValueError("Attached image could not be decoded.") from None
+        if not decoded or len(decoded) > 4 * 1024 * 1024:
+            raise ValueError("Each attached photo must be under 4 MB.")
+        cleaned.append({
+            "name": str(item.get("name") or "photo")[:120],
+            "mimeType": mime,
+            "data": raw_data,
+        })
+    return cleaned
+
+
+def _gemini_parts_with_attachments(prompt: str, attachments: list[dict] | None = None) -> list[dict]:
+    parts: list[dict] = [{"text": prompt}]
+    for att in attachments or []:
+        parts.append({"inline_data": {"mime_type": att["mimeType"], "data": att["data"]}})
+    return parts
+
+
+def call_gemini(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_output_tokens: int = 700, attachments: list[dict] | None = None) -> str:
     candidate_models = []
     for m in [DEFAULT_MODEL, "gemini-3.5-flash-lite", "gemini-3.1-flash-lite", "gemini-flash-lite-latest", "gemini-3.5-flash"]:
         if m and m not in candidate_models:
@@ -196,7 +304,7 @@ def call_gemini(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_output_toke
             gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
         payload = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"parts": [{"text": prompt}]}],
+            "contents": [{"parts": _gemini_parts_with_attachments(prompt, attachments)}],
             "generationConfig": gen_cfg,
         }
         for key_idx, api_key in enumerate(keys, 1):
@@ -226,7 +334,7 @@ def call_gemini(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_output_toke
     raise RuntimeError("The chat service is temporarily unavailable. Please try again.")
 
 
-def stream_gemini_sse(prompt: str, on_chunk, system_prompt: str = SYSTEM_PROMPT, max_output_tokens: int = 900) -> str:
+def stream_gemini_sse(prompt: str, on_chunk, system_prompt: str = SYSTEM_PROMPT, max_output_tokens: int = 900, attachments: list[dict] | None = None) -> str:
     """Stream text deltas from Gemini SSE API; return full cleaned text or empty string on failure."""
     keys = active_gemini_keys()
     if not keys:
@@ -243,7 +351,7 @@ def stream_gemini_sse(prompt: str, on_chunk, system_prompt: str = SYSTEM_PROMPT,
             gen_cfg["thinkingConfig"] = {"thinkingBudget": 0}
         payload = {
             "systemInstruction": {"parts": [{"text": system_prompt}]},
-            "contents": [{"parts": [{"text": prompt}]}],
+            "contents": [{"parts": _gemini_parts_with_attachments(prompt, attachments)}],
             "generationConfig": gen_cfg,
         }
         for key_idx, api_key in enumerate(keys, 1):
@@ -289,20 +397,33 @@ def stream_gemini_sse(prompt: str, on_chunk, system_prompt: str = SYSTEM_PROMPT,
     return ""
 
 
-def call_anthropic(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_tokens: int = 700) -> str:
+def call_anthropic(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_tokens: int = 700, attachments: list[dict] | None = None) -> str:
+    api_key = _anthropic_api_key()
+    if not api_key:
+        raise RuntimeError("Claude API is not configured on this server.")
     url = "https://api.anthropic.com/v1/messages"
+    if attachments:
+        user_content: str | list[dict] = [
+            {
+                "type": "image",
+                "source": {"type": "base64", "media_type": att["mimeType"], "data": att["data"]},
+            }
+            for att in attachments
+        ] + [{"type": "text", "text": prompt}]
+    else:
+        user_content = prompt
     payload = {
-        "model": ANTHROPIC_MODEL,
+        "model": _anthropic_model(),
         "max_tokens": max_tokens,
         "system": system_prompt,
-        "messages": [{"role": "user", "content": prompt}],
+        "messages": [{"role": "user", "content": user_content}],
     }
     req = urllib.request.Request(
         url,
         data=json.dumps(payload).encode("utf-8"),
         headers={
-            "x-api-key": ANTHROPIC_KEY,
-            "anthropic-version": "2023-06-01",
+            "x-api-key": api_key,
+            "anthropic-version": ANTHROPIC_VERSION,
             "content-type": "application/json",
         },
     )
@@ -312,13 +433,13 @@ def call_anthropic(prompt: str, system_prompt: str = SYSTEM_PROMPT, max_tokens: 
     return clean_reply(full)
 
 
-def call_chat_provider(prompt: str) -> str:
+def call_chat_provider(prompt: str, attachments: list[dict] | None = None) -> str:
     """Try each configured chat provider so one provider outage is recoverable."""
     providers = []
     if GEMINI_KEY:
-        providers.append(("Gemini", lambda: call_gemini(prompt)))
-    if ANTHROPIC_KEY:
-        providers.append(("Anthropic", lambda: call_anthropic(prompt)))
+        providers.append(("Gemini", lambda: call_gemini(prompt, attachments=attachments)))
+    if _anthropic_api_key():
+        providers.append(("Anthropic", lambda: call_anthropic(prompt, attachments=attachments)))
     if not providers:
         raise RuntimeError("AI chat is not configured on this server. Please add a provider API key.")
 
@@ -539,9 +660,12 @@ def call_gemini_chat_with_tools(prompt: str) -> dict:
 
 
 def call_anthropic_chat_with_tools(prompt: str) -> dict:
+    api_key = _anthropic_api_key()
+    if not api_key:
+        raise RuntimeError("Claude API is not configured on this server.")
     url = "https://api.anthropic.com/v1/messages"
     payload = {
-        "model": ANTHROPIC_MODEL,
+        "model": _anthropic_model(),
         "max_tokens": 700,
         "system": SYSTEM_PROMPT,
         "tools": [{
@@ -564,8 +688,8 @@ def call_anthropic_chat_with_tools(prompt: str) -> dict:
         url,
         data=json.dumps(payload).encode("utf-8"),
         headers={
-            "x-api-key": ANTHROPIC_KEY,
-            "anthropic-version": "2023-06-01",
+            "x-api-key": api_key,
+            "anthropic-version": ANTHROPIC_VERSION,
             "content-type": "application/json",
         },
     )
@@ -589,7 +713,7 @@ def call_chat_provider_with_tools(prompt: str) -> dict:
     providers = []
     if GEMINI_KEY:
         providers.append(("Gemini", lambda: call_gemini_chat_with_tools(prompt)))
-    if ANTHROPIC_KEY:
+    if _anthropic_api_key():
         providers.append(("Anthropic", lambda: call_anthropic_chat_with_tools(prompt)))
     if not providers:
         raise RuntimeError("AI chat is not configured on this server. Please add a provider API key.")
@@ -615,15 +739,21 @@ def translate_record(record, language):
         "selfCareTips": [str(item)[:1000] for item in record.get("selfCareTips", [])[:12] if isinstance(item, (str, int, float))],
         "doctorQuestions": [str(item)[:1000] for item in record.get("doctorQuestions", [])[:12] if isinstance(item, (str, int, float))],
     }
+    hindi_style_note = (
+        " Use simple, warm, natural everyday Hindi in Devanagari that feels friendly when spoken aloud "
+        "(avoid stiff Sanskritized words like भोजनोपरान्त, पूर्ववत, अनुभाग; keep English medicine brand names recognizable and spell schedules clearly in Hindi like 'सुबह और रात, खाने के बाद 1 गोली')."
+        if language == "hi" else ""
+    )
     prompt = (
         f"Translate the following patient-facing medical record explanation into {language_name}. "
-        "Preserve medicine names, numbers, units, dates, and meaning exactly. Do not add a diagnosis, advice, facts, or missing details. "
-        "Return only one valid JSON object with exactly these keys: summary, abnormalExplanation, selfCareTips, doctorQuestions. "
+        "Preserve medicine names, numbers, units, dates, and meaning exactly. Do not add a diagnosis, advice, facts, or missing details."
+        + hindi_style_note +
+        " Return only one valid JSON object with exactly these keys: summary, abnormalExplanation, selfCareTips, doctorQuestions. "
         "The last two values must be arrays of strings.\nINPUT:\n" + json.dumps(source, ensure_ascii=False)
     )
     if GEMINI_KEY:
         raw = call_gemini(prompt, system_prompt=TRANSLATION_SYSTEM_PROMPT, max_output_tokens=4096)
-    elif ANTHROPIC_KEY:
+    elif _anthropic_api_key():
         raw = call_anthropic(prompt, system_prompt=TRANSLATION_SYSTEM_PROMPT, max_tokens=4096)
     else:
         raise RuntimeError("AI translation is not configured on this server. Please add an API key.")
@@ -765,48 +895,90 @@ def _tts_voice_profile(
     if style == "calm":
         lang_map = {
             "en": ("en-IN", SARVAM_TTS_SPEAKER or "dev_en_conversational"),
-            "hi": ("hi-IN", os.environ.get("SARVAM_TTS_SPEAKER_HI", "rahul_hi_conversational").strip()),
+            "hi": ("hi-IN", os.environ.get("SARVAM_TTS_SPEAKER_HI", "ratan_hi_latenight_warm").strip()),
             "te": ("te-IN", os.environ.get("SARVAM_TTS_SPEAKER_TE", "tarun_te_narration").strip()),
             "ta": ("ta-IN", os.environ.get("SARVAM_TTS_SPEAKER_TA", "gokul_ta_narration").strip()),
         }
         lang_code, speaker = lang_map.get(short, ("en-IN", SARVAM_TTS_SPEAKER or "dev_en_conversational"))
+        is_hi_ratan = short == "hi" and speaker == "ratan_hi_latenight_warm"
+        raw_pace = 0.98 if (is_hi_ratan and (voice_pace is None or voice_pace == 1.08)) else voice_pace
         return {
             "style": "calm",
-            "energy": energy,
+            "energy": "soft" if is_hi_ratan else energy,
             "lang_code": lang_code,
             "speaker": speaker,
             "use_cloned": False,
-            "pace": _normalize_voice_pace(voice_pace, 0.98),
-            "pitch": energy_presets["pitch"] if voice_energy else 0.0,
-            "loudness": energy_presets["loudness"] if voice_energy else 1.05,
-            "temperature": energy_presets["temperature"] if voice_energy else 0.55,
+            "pace": _normalize_voice_pace(raw_pace, 0.98),
+            "pitch": 0.0 if is_hi_ratan else (energy_presets["pitch"] if voice_energy else 0.0),
+            "loudness": 1.06 if is_hi_ratan else (energy_presets["loudness"] if voice_energy else 1.05),
+            "temperature": 0.54 if is_hi_ratan else (energy_presets["temperature"] if voice_energy else 0.55),
         }
     spark_map = {
         "en": ("en-IN", SARVAM_TTS_SPEAKER_SPARK or "sunny_en_social"),
-        "hi": ("hi-IN", os.environ.get("SARVAM_TTS_SPEAKER_HI_SPARK", "ratan_hi_sports").strip()),
+        "hi": ("hi-IN", os.environ.get("SARVAM_TTS_SPEAKER_HI_SPARK", "ratan_hi_latenight_warm").strip()),
         "te": ("te-IN", os.environ.get("SARVAM_TTS_SPEAKER_TE", "tarun_te_narration").strip()),
         "ta": ("ta-IN", os.environ.get("SARVAM_TTS_SPEAKER_TA_SPARK", "aravind_ta_ads").strip()),
     }
     lang_code, speaker = spark_map.get(short, ("en-IN", SARVAM_TTS_SPEAKER_SPARK or "sunny_en_social"))
     use_cloned = style == "clone" and bool(SARVAM_VOICE_ID)
+    is_hi_ratan = short == "hi" and speaker == "ratan_hi_latenight_warm" and not use_cloned
+    raw_pace = 0.98 if (is_hi_ratan and (voice_pace is None or voice_pace == 1.08)) else voice_pace
     return {
         "style": "clone" if use_cloned else "spark",
-        "energy": energy,
+        "energy": "soft" if is_hi_ratan else energy,
         "lang_code": lang_code,
         "speaker": speaker,
         "use_cloned": use_cloned,
-        "pace": _normalize_voice_pace(voice_pace, 1.08),
-        "pitch": energy_presets["pitch"] if voice_energy else 0.05,
-        "loudness": energy_presets["loudness"] if voice_energy else 1.22,
-        "temperature": energy_presets["temperature"] if voice_energy else 0.72,
+        "pace": _normalize_voice_pace(raw_pace, 0.98 if is_hi_ratan else 1.08),
+        "pitch": 0.0 if is_hi_ratan else (energy_presets["pitch"] if voice_energy else 0.05),
+        "loudness": 1.06 if is_hi_ratan else (energy_presets["loudness"] if voice_energy else 1.22),
+        "temperature": 0.54 if is_hi_ratan else (energy_presets["temperature"] if voice_energy else 0.72),
     }
 
 
-def _clean_tts_text(text: str) -> str:
+def _clean_tts_text(text: str, language: str = "en") -> str:
     clean = str(text or "").replace("\r", "")
+    short = _tts_lang_short(language)
+    if short == "hi":
+        clean = re.sub(r"~\s*(?=\d)", "लगभग ", clean)
     clean = re.sub(r"[*_`#>~]", "", clean)
     clean = re.sub(r"^\s*[-•]\s+", "", clean, flags=re.MULTILINE)
-    # Give headings and bullet items natural spoken pauses instead of running sentences together.
+    # Remove emoji/symbol clutter so TTS speaks cleanly without awkward pauses.
+    clean = re.sub(r"[\U0001F300-\U0001FAFF\u2600-\u27BF]+", " ", clean)
+    if short == "hi":
+        hi_replacements = [
+            (r"\bMr\.?\s*Doc\b", "मिस्टर डॉक"),
+            (r"\b1-0-1\b", "सुबह और रात एक-एक गोली"),
+            (r"\b1-0-0\b", "सुबह एक गोली"),
+            (r"\b0-1-0\b", "दोपहर को एक गोली"),
+            (r"\b0-0-1\b", "रात को एक गोली"),
+            (r"\b1-1-1\b", "सुबह, दोपहर और रात एक-एक गोली"),
+            (r"\b1-1-0\b", "सुबह और दोपहर एक-एक गोली"),
+            (r"\b0-1-1\b", "दोपहर और रात एक-एक गोली"),
+            (r"\bOD\b", "दिन में एक बार"),
+            (r"\bBID\b|\bBD\b", "दिन में दो बार"),
+            (r"\bTID\b|\bTDS\b", "दिन में तीन बार"),
+            (r"\bSOS\b", "ज़रूरत पड़ने पर"),
+            (r"(?<=\d)\s*mg\b", " मिलीग्राम"),
+            (r"(?<=\d)\s*mcg\b", " माइक्रोग्राम"),
+            (r"(?<=\d)\s*mL\b|\b(?<=\d)\s*ml\b", " मिलीलीटर"),
+            (r"(?<=\d)\s*cm\b", " सेंटीमीटर"),
+            (r"(?<=\d)\s*%", " प्रतिशत"),
+            (r"\bQR\b", "क्यूआर"),
+            (r"\bABHA\b", "आभा"),
+            (r"\b3D\b", "थ्री डी"),
+            (r"\bPDF\b", "पीडीएफ"),
+            (r"\bBP\b", "बीपी"),
+            (r"\s*&\s*", " और "),
+        ]
+        for pattern, repl in hi_replacements:
+            clean = re.sub(pattern, repl, clean, flags=re.IGNORECASE if pattern not in (r"\bOD\b", r"\bBID\b|\bBD\b", r"\bTID\b|\bTDS\b", r"\bSOS\b", r"\bQR\b", r"\bABHA\b", r"\bPDF\b", r"\bBP\b") else 0)
+    elif short == "te":
+        clean = re.sub(r"\bMr\.?\s*Doc\b", "మిస్టర్ డాక్", clean, flags=re.IGNORECASE)
+    else:
+        clean = re.sub(r"\bMr\.?\s*Doc\b", "Mr Doc", clean, flags=re.IGNORECASE)
+    # Give headings, bullets, and middot-separated cards natural spoken pauses.
+    clean = re.sub(r"\s*[·•]\s*", ", ", clean)
     clean = re.sub(r"(?<![.!?।:;,\n])\s*\n+", ". ", clean)
     clean = re.sub(r"\s+", " ", clean).strip()
     return clean[:1200]
@@ -832,6 +1004,26 @@ def _stream_cache_key(clean: str, profile: dict) -> str:
         )
         tts_input = clean
     return hashlib.sha256(f"{mode_tag}|{profile['lang_code']}|{tts_input}".encode("utf-8")).hexdigest()[:32]
+
+
+_TTS_CACHE_MAX_MEM = 400
+_TTS_CACHE_MAX_DISK = 1000
+
+
+def _store_stream_cache(cache_key: str, audio_bytes: bytes) -> None:
+    """Persist streamed MP3 audio in memory and .tts_cache with FIFO eviction."""
+    with _TTS_CACHE_LOCK:
+        while len(_TTS_STREAM_CACHE) >= _TTS_CACHE_MAX_MEM:
+            _TTS_STREAM_CACHE.pop(next(iter(_TTS_STREAM_CACHE)))
+        _TTS_STREAM_CACHE[cache_key] = audio_bytes
+        try:
+            _TTS_CACHE_DIR.mkdir(exist_ok=True)
+            (_TTS_CACHE_DIR / f"{cache_key}.mp3").write_bytes(audio_bytes)
+            cached_files = sorted(_TTS_CACHE_DIR.glob("*.mp3"), key=lambda p: p.stat().st_mtime, reverse=True)
+            for stale_file in cached_files[_TTS_CACHE_MAX_DISK:]:
+                stale_file.unlink(missing_ok=True)
+        except OSError:
+            pass
 
 
 def _run_tts_stream_job(job: _TTSStreamJob, clean: str, profile: dict) -> None:
@@ -892,18 +1084,7 @@ def _run_tts_stream_job(job: _TTSStreamJob, clean: str, profile: dict) -> None:
 
         if collected:
             audio_bytes = bytes(collected)
-            with _TTS_CACHE_LOCK:
-                if len(_TTS_STREAM_CACHE) > 200:
-                    _TTS_STREAM_CACHE.clear()
-                _TTS_STREAM_CACHE[job.cache_key] = audio_bytes
-                try:
-                    _TTS_CACHE_DIR.mkdir(exist_ok=True)
-                    (_TTS_CACHE_DIR / f"{job.cache_key}.mp3").write_bytes(audio_bytes)
-                    cached_files = sorted(_TTS_CACHE_DIR.glob("*.mp3"), key=lambda p: p.stat().st_mtime, reverse=True)
-                    for stale_file in cached_files[200:]:
-                        stale_file.unlink(missing_ok=True)
-                except OSError:
-                    pass
+            _store_stream_cache(job.cache_key, audio_bytes)
         else:
             job.failed = True
     except Exception as exc:
@@ -927,7 +1108,7 @@ def get_or_start_tts_stream(
     """Return (cached_bytes | None, active_job | None) for a streamed MP3 utterance."""
     if not SARVAM_KEY:
         return None, None
-    clean = _clean_tts_text(text)
+    clean = _clean_tts_text(text, language=language)
     if not clean:
         return None, None
     profile = _tts_voice_profile(language, voice_style, voice_pace=voice_pace, voice_energy=voice_energy)
@@ -1001,7 +1182,7 @@ def call_sarvam_tts(
 ) -> str:
     if not SARVAM_KEY:
         return ""
-    clean = _clean_tts_text(text)
+    clean = _clean_tts_text(text, language=language)
     if not clean:
         return ""
     profile = _tts_voice_profile(language, voice_style, voice_pace=voice_pace, voice_energy=voice_energy)
@@ -1069,8 +1250,8 @@ def call_sarvam_tts(
             audio_b64 = _combine_wav_chunks(getattr(response, "audios", None) or [])
         if audio_b64:
             with _TTS_CACHE_LOCK:
-                if len(_TTS_MEM_CACHE) > 200:
-                    _TTS_MEM_CACHE.clear()
+                while len(_TTS_MEM_CACHE) >= _TTS_CACHE_MAX_MEM:
+                    _TTS_MEM_CACHE.pop(next(iter(_TTS_MEM_CACHE)))
                 _TTS_MEM_CACHE[cache_key] = audio_b64
                 try:
                     _TTS_CACHE_DIR.mkdir(exist_ok=True)
@@ -2230,6 +2411,8 @@ class Handler(SimpleHTTPRequestHandler):
                 "publicUrl": sb.config.public_url,
                 "sarvamConfigured": bool(SARVAM_KEY),
                 "clonedVoiceAvailable": bool(SARVAM_VOICE_ID),
+                "ttsProvider": "sarvam" if SARVAM_KEY else ("gemini" if GEMINI_KEY else "browser"),
+                "claudeConfigured": bool(_anthropic_api_key()),
             })
         if route == "/api/auth/oauth":
             qs = parse_qs(urlsplit(self.path).query)
@@ -2496,6 +2679,119 @@ class Handler(SimpleHTTPRequestHandler):
             raise ValueError("Expected a JSON object.")
         return value
 
+    def _client_ip(self) -> str:
+        if os.environ.get("TRUST_PROXY_HEADERS", "").lower() in ("1", "true", "yes"):
+            forwarded = self.headers.get("X-Forwarded-For", "").split(",")[0].strip()
+            if forwarded:
+                return forwarded[:64]
+        return str((self.client_address or ("0.0.0.0", 0))[0])
+
+    def _authenticate_claude_proxy(self):
+        auth_header = self.headers.get("Authorization", "")
+        token_session = authenticate_proxy_token(auth_header, _claude_proxy_tokens())
+        if token_session:
+            return token_session, None
+        session = self.current_session()
+        if not session:
+            return None, (401, {"success": False, "error": "Authentication is required to access the Claude API proxy.", "code": "auth_required"})
+        if session.get("auth_mode") == "cookie":
+            expected_account = self.headers.get("X-MrDoc-Account", "")
+            if expected_account and expected_account != session["user"]["id"]:
+                return None, (409, {"success": False, "error": "The signed-in account changed. Reload before continuing.", "code": "account_mismatch"})
+            if not self.require_csrf(session):
+                return None, (403, {"success": False, "error": "This request could not be verified.", "code": "csrf_expired"})
+        return session, None
+
+    def _handle_claude_proxy(self):
+        session, auth_err = self._authenticate_claude_proxy()
+        if auth_err:
+            code, body = auth_err
+            return self.reply(code, body)
+
+        user_limit, ip_limit, window = _claude_rate_config()
+        subject_id = str(session["user"]["id"])
+        client_ip = self._client_ip()
+        rate_res = CLAUDE_RATE_LIMITER.check_all([
+            (f"claude:user:{subject_id}", user_limit, window),
+            (f"claude:ip:{client_ip}", ip_limit, window),
+        ])
+        rate_headers = rate_res.headers()
+        if not rate_res.allowed:
+            return self.reply(
+                429,
+                {
+                    "success": False,
+                    "error": "Rate limit exceeded. Please wait before making more Claude API requests.",
+                    "code": "rate_limited",
+                    "retryAfter": rate_res.retry_after,
+                },
+                extra_headers=rate_headers,
+            )
+
+        try:
+            data = self.read_json()
+            if session.get("auth_mode") == "cookie":
+                expected_account = str(data.get("accountId") or "").strip()
+                if expected_account and expected_account != session["user"]["id"]:
+                    return self.reply(
+                        409,
+                        {"success": False, "error": "The signed-in account changed. Reload before continuing.", "code": "account_mismatch"},
+                        extra_headers=rate_headers,
+                    )
+            payload = validate_claude_request(
+                data,
+                default_model=_anthropic_model(),
+                allowed_models=_anthropic_allowed_models(),
+                max_tokens_cap=_claude_max_tokens_cap(),
+            )
+            api_key = _anthropic_api_key()
+            if payload.get("stream"):
+                chunks = stream_claude_messages(
+                    payload,
+                    api_key=api_key,
+                    api_version=ANTHROPIC_VERSION,
+                )
+                try:
+                    self.send_response(200)
+                    self.send_header("Content-Type", "text/event-stream; charset=utf-8")
+                    self.send_header("Cache-Control", "no-store")
+                    self.send_header("X-Accel-Buffering", "no")
+                    for hk, hv in rate_headers.items():
+                        self.send_header(hk, hv)
+                    for cookie in getattr(self, "_pending_cookies", None) or []:
+                        self.send_header("Set-Cookie", cookie)
+                    self.end_headers()
+                    for chunk in chunks:
+                        if chunk:
+                            self.wfile.write(chunk)
+                            self.wfile.flush()
+                except (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+                    pass
+                return
+
+            result = call_claude_messages(
+                payload,
+                api_key=api_key,
+                api_version=ANTHROPIC_VERSION,
+            )
+            return self.reply(200, result, extra_headers=rate_headers)
+        except ClaudeProxyError as error:
+            return self.reply(
+                error.status_code,
+                {"success": False, "error": str(error), "code": error.code},
+                extra_headers=rate_headers,
+            )
+        except (ValueError, UnicodeError) as error:
+            return self.reply(400, {"success": False, "error": str(error)}, extra_headers=rate_headers)
+        except Exception as error:
+            safe_err = scrub_secret_text(type(error).__name__, _anthropic_api_key())
+            print(f"[ClaudeProxy] Request failed: {safe_err}", flush=True)
+            return self.reply(
+                502,
+                {"success": False, "error": "The Claude proxy could not complete this request. Please try again."},
+                extra_headers=rate_headers,
+            )
+
     def do_POST(self):
         route = urlsplit(self.path).path
         allowed_routes = (
@@ -2508,6 +2804,8 @@ class Handler(SimpleHTTPRequestHandler):
             "/api/account/data",
             "/api/files/upload",
             "/api/files/delete",
+            "/api/claude",
+            "/api/claude/messages",
             "/api/chat",
             "/api/assistant",
             "/api/assistant/stream",
@@ -2522,6 +2820,8 @@ class Handler(SimpleHTTPRequestHandler):
         )
         if route not in allowed_routes:
             return self.reply(404, {"error": "Unknown endpoint."})
+        if route in ("/api/claude", "/api/claude/messages"):
+            return self._handle_claude_proxy()
         try:
             data = self.read_json()
             sb = self.get_supabase()
@@ -2739,9 +3039,12 @@ class Handler(SimpleHTTPRequestHandler):
                         return self.reply(403, {"success": False, "error": "This request could not be verified.", "code": "csrf_expired"})
                 if auth_rate_limited(f"assistant:{session['user']['id'] if session and not guest else self.client_address[0]}", limit=90, window=300):
                     return self.reply(429, {"success": False, "error": "Please wait a moment before sending another request. Your draft is preserved."})
+                attachments = _parse_chat_attachments(data.get("attachments"))
                 message = data.get("message", "")
-                if not isinstance(message, str) or not message.strip() or len(message) > 6000:
+                if not isinstance(message, str) or len(message) > 6000 or (not message.strip() and not attachments):
                     raise ValueError("Enter a message under 6,000 characters.")
+                if not message.strip() and attachments:
+                    message = "Please review and explain the attached photo."
                 if data.get("phase") == "report":
                     outcomes = data.get("outcomes", [])
                     if not isinstance(outcomes, list) or len(outcomes) > 12:
@@ -2797,13 +3100,15 @@ class Handler(SimpleHTTPRequestHandler):
                 state = normalize_state(chat.get("assistantState"))
                 history = [{"role": item.get("role"), "text": str(item.get("text", ""))[:4000]}
                            for item in chat.get("msgs", [])[-12:] if isinstance(item, dict)]
-                plan = report_upload_demo_plan(message)
+                plan = report_upload_demo_plan(message) if not attachments else None
+                if plan is None and not attachments:
+                    plan = detect_language_switch_plan(message)
                 if plan is None:
                     plan = detect_emergency_red_flag(message)
                 req_lang = str(context.get("voiceLang") or workspace.get("voiceLang") or workspace.get("lang") or "en")
-                if plan is None and req_lang == "en" and message.isascii():
+                if plan is None and not attachments and req_lang == "en" and message.isascii():
                     plan = resolve_medicine_query(message)
-                if is_stream_route and plan is None and not needs_tool_planner(message, state, context):
+                if is_stream_route and plan is None and (attachments or not needs_tool_planner(message, state, context)):
                     self.send_response(200)
                     self.send_header("Content-Type", "text/event-stream; charset=utf-8")
                     self.send_header("Cache-Control", "no-cache")
@@ -2814,22 +3119,27 @@ class Handler(SimpleHTTPRequestHandler):
                         self.wfile.write(block)
                         self.wfile.flush()
 
-                    stream_prompt = build_stream_prompt(message.strip(), workspace, context, history)
+                    stream_prompt = build_stream_prompt(message.strip(), workspace, context, history, has_attachments=bool(attachments))
                     reply_lang = str(context.get("voiceLang") or workspace.get("voiceLang") or workspace.get("lang") or "en")
-                    full_reply = stream_gemini_sse(stream_prompt, lambda delta: emit_sse("chunk", {"text": delta}))
+                    full_reply = stream_gemini_sse(stream_prompt, lambda delta: emit_sse("chunk", {"text": delta}), attachments=attachments)
                     if not full_reply:
-                        full_reply = call_chat_provider(stream_prompt)
+                        full_reply = call_chat_provider(stream_prompt, attachments=attachments)
                         if full_reply:
                             emit_sse("chunk", {"text": full_reply})
                     cleaned_final = clean_reply(full_reply)
                     emit_sse("done", {"reply": cleaned_final, "replyLanguage": reply_lang})
                     return
 
+                if plan is None and attachments:
+                    vision_prompt = build_stream_prompt(message.strip(), workspace, context, history, has_attachments=True)
+                    vision_reply = call_chat_provider(vision_prompt, attachments=attachments)
+                    plan = {"reply": vision_reply, "replyLanguage": req_lang, "actions": []}
+
                 if plan is None:
                     prompt = build_prompt(message.strip(), workspace, context, state, history)
-                    plan = call_planner(prompt, gemini_key=GEMINI_KEY, gemini_keys=active_gemini_keys(), anthropic_key=ANTHROPIC_KEY,
+                    plan = call_planner(prompt, gemini_key=GEMINI_KEY, gemini_keys=active_gemini_keys(), anthropic_key=_anthropic_api_key(),
                                         gemini_models=(DEFAULT_MODEL, "gemini-flash-lite-latest", "gemini-3.5-flash-lite", "gemini-3.1-flash-lite"),
-                                        anthropic_model=ANTHROPIC_MODEL, fallback_chat=call_chat_provider)
+                                        anthropic_model=_anthropic_model(), fallback_chat=call_chat_provider)
                 result = process_plan(plan, workspace, context, state, message, call_chat_provider)
                 result["reply"] = clean_reply(result["reply"])
                 if data.get("prewarmVoice") is True and not result.get("actions") and result.get("reply"):
@@ -2870,7 +3180,7 @@ class Handler(SimpleHTTPRequestHandler):
                     return self.reply_audio_stream(iter((cached_bytes,)), content_length=len(cached_bytes))
                 if not job:
                     return self.reply(503, {"success": False, "error": "Streaming speech is unavailable."})
-                deadline = time.monotonic() + 12.0
+                deadline = time.monotonic() + 15.0
                 with job.cond:
                     while not job.chunks and not job.done:
                         remaining = deadline - time.monotonic()
@@ -2942,6 +3252,19 @@ class Handler(SimpleHTTPRequestHandler):
                 result = check_appointment_email_replies(data.get("appointments") or [])
                 return self.reply(200, {"success": True, **result})
             if route == "/api/chat":
+                session = self.current_session()
+                chat_subject = session["user"]["id"] if session else self._client_ip()
+                user_limit, ip_limit, window = _claude_rate_config()
+                chat_rate = CLAUDE_RATE_LIMITER.check_all([
+                    (f"chat:user:{chat_subject}", user_limit, window),
+                    (f"chat:ip:{self._client_ip()}", ip_limit, window),
+                ])
+                if not chat_rate.allowed:
+                    return self.reply(
+                        429,
+                        {"success": False, "error": "Please wait a moment before sending another chat message.", "code": "rate_limited", "retryAfter": chat_rate.retry_after},
+                        extra_headers=chat_rate.headers(),
+                    )
                 prompt = data.get("prompt", "")
                 if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 40000:
                     raise ValueError("Enter a message under 40,000 characters.")
@@ -3032,13 +3355,15 @@ class Handler(SimpleHTTPRequestHandler):
             print(f"[API] Request failed: {type(error).__name__}: {error}", flush=True)
             return self.reply(502, {"success": False, "error": "The service could not complete this request. Please try again."})
 
-    def reply(self, code, obj, cookies=None):
+    def reply(self, code, obj, cookies=None, extra_headers=None):
         body = json.dumps(obj).encode("utf-8")
         try:
             self.send_response(code)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Cache-Control", "no-store")
             self.send_header("Content-Length", str(len(body)))
+            for hk, hv in (extra_headers or {}).items():
+                self.send_header(hk, hv)
             for cookie in (cookies if cookies is not None else getattr(self, "_pending_cookies", None)) or []:
                 self.send_header("Set-Cookie", cookie)
             self.end_headers()

@@ -1576,6 +1576,19 @@ body.intro-active .copilot-intro,
 body.intro-active .wrapper {
   position: relative;
   z-index: 1;
+  padding-top: 0 !important;
+  overflow-x: clip !important;
+  overflow-y: visible !important;
+}
+
+body.intro-active #Hero.section {
+  padding-top: 0 !important;
+  margin-top: 0 !important;
+}
+
+body.intro-active #Hero .content-holder {
+  transform: none !important;
+  padding-top: 0 !important;
 }
 
 /* Paper Crease static CSS fallback when WebGL2 is unavailable */
@@ -1741,8 +1754,8 @@ body.intro-active .hero-section-wrapper {
   position: relative;
   z-index: 2;
   width: 100%;
-  margin-top: -70px;
-  padding-top: 130px;
+  margin-top: 0 !important;
+  padding-top: 112px !important;
   padding-bottom: 40px;
   min-height: 850px;
   overflow: visible;

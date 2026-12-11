@@ -22,6 +22,7 @@
   function useGuide(deps) {
     const registry = window.MrDocGuides || { AUTO_CLICK_MS: 6000, TARGET_WAIT_MS: 3200, FINAL_IDLE_MS: 20000, GUIDES: {} };
     const overlay = window.MrDocGuideOverlay.createGuideOverlay();
+    const loc = (text) => (typeof window !== "undefined" && typeof window.MrDocLocalizeSpeech === "function" ? window.MrDocLocalizeSpeech(text) : text);
 
     let activeRun = null;
 
@@ -67,7 +68,7 @@
         const timer = setTimeout(() => finish(findTarget(targetId)), timeoutMs);
       });
 
-    function cleanupRun(completed = false) {
+    function cleanupRun(completed = false, skipStopSpeech = false) {
       if (!activeRun) return;
       const run = activeRun;
       activeRun = null;
@@ -80,9 +81,10 @@
       }
       if (run.completeHandler) document.removeEventListener(run.completeEvent, run.completeHandler);
       if (run.endHandler) document.removeEventListener(run.endEvent, run.endHandler);
+      window.MrDocAssistant?.setVoiceState?.({ forceMic: false });
       overlay.setSpeaking(false);
       overlay.hide();
-      deps.stopSpeech();
+      if (!skipStopSpeech) deps.stopSpeech();
       deps.setExp("happy");
       if (completed && typeof run.onDone === "function") {
         run.onDone();
@@ -169,7 +171,7 @@
       if (run.cancelled) return;
 
       if (!target) {
-        const fallbackMsg = step.fallback || `I couldn't find that button right now. ${step.say}`;
+        const fallbackMsg = loc(step.fallback || `I couldn't find that button right now. ${step.say}`);
         cleanupRun();
         deps.notifyMissing(fallbackMsg);
         return;
@@ -193,7 +195,8 @@
       }
 
       run.targetEl = target;
-      const stepText = typeof step.say === "function" ? step.say(target) : step.say;
+      const rawStepText = typeof step.say === "function" ? step.say(target) : step.say;
+      const stepText = loc(rawStepText);
       const isFinal = Boolean(step.final);
       const shouldAutoClick = step.autoClick !== false;
       const autoSec = Math.ceil(Math.max(registry.AUTO_CLICK_MS, stepText.length * 65 + 1800) / 1000);
@@ -209,12 +212,11 @@
       });
       if (step.focusTarget) target.focus({ preventScroll: true });
 
-      const speech = index === 0 && run.speechPrefix ? `${run.speechPrefix} ${stepText}` : stepText;
+      const localizedPrefix = run.speechPrefix ? loc(run.speechPrefix) : "";
+      const speech = index === 0 && localizedPrefix ? `${localizedPrefix} ${stepText}` : stepText;
       const isMicStep = step.targetId === "mda-voice-btn";
       if (isMicStep) window.MrDocAssistant?.setVoiceState?.({ speaking: false, forceMic: true });
-      const speechPromise = speakStep(run, speech).finally(() => {
-        if (isMicStep) window.MrDocAssistant?.setVoiceState?.({ forceMic: false });
-      });
+      const speechPromise = speakStep(run, speech);
       overlay.setPausable?.(shouldAutoClick);
 
       let advanced = false;
@@ -230,27 +232,29 @@
         run.targetEl = null;
 
         if (isFinal) {
+          if (isMicStep) deps.stopSpeech();
           // Wait one tick so the real click event fires cleanly on the target before closing overlay
           setTimeout(() => {
             if (!run.cancelled) {
-              cleanupRun(!step.afterOpenSay);
+              cleanupRun(!step.afterOpenSay, isMicStep);
               if (step.afterOpenSay) {
+                const afterOpenText = loc(step.afterOpenSay);
                 setTimeout(async () => {
                   window.MrDocAssistant?.startGuideVisual?.({
-                    text: step.afterOpenSay,
+                    text: afterOpenText,
                     stepLabel: "",
                     targetRect: null,
                   });
                   window.MrDocAssistant?.setGuideSpeaking?.(true);
                   try {
-                    await deps.speak(step.afterOpenSay);
+                    await deps.speak(afterOpenText);
                   } finally {
                     window.MrDocAssistant?.setGuideSpeaking?.(false);
                     window.MrDocAssistant?.setVoiceState?.({ speaking: false, forceMic: false });
                   }
                   if (step.micHandoff && !activeRun) {
                     const micTarget = findTarget("mda-voice-btn");
-                    const handoffLine = step.micHandoffSay || "Tell me what you want to change using your voice — tap the mic here whenever you're ready.";
+                    const handoffLine = loc(step.micHandoffSay || "Tell me what you want to change using your voice — tap the mic here whenever you're ready.");
                     if (micTarget) {
                       window.MrDocAssistant?.setVoiceState?.({ speaking: false, forceMic: true });
                       overlay.showStep({
@@ -273,7 +277,6 @@
                       window.MrDocAssistant?.setGuideSpeaking?.(true);
                       try { await deps.speak(handoffLine); } finally {
                         window.MrDocAssistant?.setGuideSpeaking?.(false);
-                        window.MrDocAssistant?.setVoiceState?.({ speaking: false, forceMic: false });
                       }
                       return;
                     }
@@ -311,7 +314,7 @@
         run.finalTimer = setTimeout(() => {
           if (run.cancelled || advanced) return;
           cleanupRun();
-          deps.speak("Whenever you're ready, just tap that highlighted button — or ask me again anytime.");
+          deps.speak(loc("Whenever you're ready, just tap that highlighted button — or ask me again anytime."));
         }, registry.FINAL_IDLE_MS);
       } else if (shouldAutoClick) {
         const autoClick = async () => {

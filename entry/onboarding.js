@@ -238,14 +238,43 @@
 
       let moving = false;
       const motion = (trigger, update) => window.MrDocNavigationMotion ? window.MrDocNavigationMotion.run(trigger, update) : Promise.resolve(update());
-      async function navigate(step, trigger) {
-        if (moving || !validate()) return;
+      function pushStepHistory(step) {
+        try {
+          if (window.history?.pushState) {
+            window.history.pushState({ entryView: "onboarding", onboardingStep: step }, "", `#onboarding-${step + 1}`);
+          }
+        } catch (_) {}
+      }
+      async function navigate(step, trigger, fromPopstate = false) {
+        if (moving || (!fromPopstate && !validate())) return;
         collect();
         moving = true;
-        try { await motion(trigger, () => { index = step; draft(); render(); }); }
-        finally { moving = false; }
+        try {
+          await motion(trigger, () => {
+            index = step;
+            furthest = Math.max(furthest, index);
+            if (!fromPopstate) pushStepHistory(index);
+            draft();
+            render();
+          });
+        } finally { moving = false; }
       }
-      function close() { root.remove(); document.body.classList.remove("onboarding-active"); }
+      function onPopState(event) {
+        const st = event.state;
+        if (!root.isConnected) return;
+        if (st?.entryView === "onboarding" && Number.isInteger(st.onboardingStep)) {
+          const targetStep = Math.max(0, Math.min(steps.length - 1, st.onboardingStep));
+          if (targetStep !== index) void navigate(targetStep, null, true);
+          return;
+        }
+        close();
+      }
+      window.addEventListener("popstate", onPopState);
+      function close() {
+        window.removeEventListener("popstate", onPopState);
+        root.remove();
+        document.body.classList.remove("onboarding-active");
+      }
 
       root.addEventListener("input", collect);
       root.addEventListener("click", event => {
@@ -296,6 +325,7 @@
             await motion(event.submitter || $("#ob-next"), () => {
               index += 1;
               furthest = Math.max(furthest, index);
+              pushStepHistory(index);
               draft();
               render();
             });
@@ -348,6 +378,11 @@
         } catch (error) { $("#ob-error").textContent = error.message || "This file could not be read."; }
       });
 
+      try {
+        if (window.history?.pushState) {
+          window.history.pushState({ entryView: "onboarding", onboardingStep: index }, "", `#onboarding-${index + 1}`);
+        }
+      } catch (_) {}
       render();
     },
   };

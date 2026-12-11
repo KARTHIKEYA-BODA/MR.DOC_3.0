@@ -125,8 +125,8 @@
             <button data-lang="ta">தமிழ் (Tamil)</button>
           </div>
         </div>
-        <button class="top-feature-btn top-qr-btn" id="top-qr-btn" data-guide-id="nav-qr" type="button" aria-label="Open my health QR">My QR</button>
-        <button class="top-feature-btn" id="top-appointments-btn" data-page="appointments" data-guide-id="nav-appointments" type="button">Appointments</button>
+        <button class="top-feature-btn top-qr-btn" id="top-qr-btn" data-guide-id="nav-qr" type="button" aria-label="Open my health QR" data-i18n="myQr">My QR</button>
+        <button class="top-feature-btn" id="top-appointments-btn" data-page="appointments" data-guide-id="nav-appointments" type="button" data-i18n="appointments">Appointments</button>
         <div class="profile-menu-wrap">
           <button class="top-my-health-btn" id="top-my-health-btn" data-page="me" data-guide-id="nav-my-health" data-label="My Health" aria-label="My Health" aria-haspopup="menu" aria-expanded="false">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="8" r="3.5"/><path d="M5 20.5a7 7 0 0 1 14 0"/></svg>
@@ -136,12 +136,12 @@
             <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9"/><path d="M10 21h4"/></svg>
           </button>
           <div class="profile-mini-menu" id="profile-mini-menu" role="menu" hidden>
-            <button type="button" data-profile-go="me" data-guide-id="menu-my-profile" role="menuitem">My profile</button>
-            <button type="button" data-profile-go="family" data-guide-id="menu-my-family" role="menuitem">My family</button>
+            <button type="button" data-profile-go="me" data-guide-id="menu-my-profile" role="menuitem" data-i18n="myProfile">My profile</button>
+            <button type="button" data-profile-go="family" data-guide-id="menu-my-family" role="menuitem" data-i18n="myFamily">My family</button>
           </div>
         </div>
         <div id="top-page-nav" aria-hidden="true" style="visibility: hidden; pointer-events: none;">
-          <button class="btn-back-chat" id="btn-back-chat" data-guide-id="nav-back-chat" tabindex="-1">
+          <button class="btn-back-chat" id="btn-back-chat" data-guide-id="nav-back-chat" tabindex="-1" data-i18n="backChatArrow">
             ← Back to Chat
           </button>
         </div>
@@ -171,7 +171,7 @@
 
       <button class="nav-item drawer-home-btn on" data-page="chat" data-home-nav="1" data-guide-id="nav-home" data-label="Home" title="Home" aria-label="Home">
         <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 10.5 12 3l9 7.5V20a1.5 1.5 0 0 1-1.5 1.5H14v-6h-4v6H4.5A1.5 1.5 0 0 1 3 20Z"/></svg>
-        <span class="nav-label">Home</span>
+        <span class="nav-label" data-i18n="home">Home</span>
       </button>
 
       <button class="nav-item drawer-new-chat" data-page="chat" data-guide-id="nav-chat" data-label="New chat" title="New chat" aria-label="New chat">
@@ -193,7 +193,7 @@
         <div id="drawer-chats-list"></div>
       </div>
 
-      <div class="drawer-section-label">YOUR HEALTH</div>
+      <div class="drawer-section-label" data-i18n="yourHealth">YOUR HEALTH</div>
 
       <!-- Navigation Items (visible while they fit; excess items automatically move to More ...) -->
       <div class="drawer-nav" id="drawer-nav">
@@ -211,7 +211,7 @@
         </button>
         <button class="nav-item" data-nav-order="3" data-page="family-records" data-guide-id="nav-family-records" data-label="Family health records" title="Family health records" aria-label="Family health records">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="16.5" cy="9" r="2.2"/><path d="M16.5 14a4.5 4.5 0 0 1 4.5 5.5"/></svg>
-          <span class="nav-label">Family health records</span>
+          <span class="nav-label" data-i18n="familyRecords">Family health records</span>
         </button>
       </div>
 
@@ -219,31 +219,31 @@
       <div class="drawer-more-sec" id="drawer-more-sec" hidden>
         <button class="drawer-more-trigger" id="drawer-more-toggle" type="button" data-guide-id="nav-more" data-label="More sections" title="More sections" aria-label="More sections" aria-controls="drawer-more-menu" aria-expanded="false" aria-haspopup="true">
           <svg class="nav-icon drawer-dots-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="5.5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="18.5" cy="12" r="2.1"/></svg>
-          <span class="drawer-more-label">More</span>
+          <span class="drawer-more-label" data-i18n="more">More</span>
           <span class="drawer-more-caret" aria-hidden="true">
             <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
           </span>
         </button>
         <div class="drawer-more-menu" id="drawer-more-menu" role="region" aria-label="More health tools">
-          <div class="drawer-more-head">More sections</div>
+          <div class="drawer-more-head" data-i18n="moreSections">More sections</div>
           <div class="drawer-more-items" id="drawer-more-items"></div>
         </div>
       </div>
 
       <div class="mobile-drawer-extras" id="mobile-drawer-extras" aria-label="Quick tools and language">
-        <div class="mobile-drawer-subhead">QUICK TOOLS</div>
+        <div class="mobile-drawer-subhead" data-i18n="quickTools">QUICK TOOLS</div>
         <div class="mobile-drawer-tools-grid">
           <button type="button" class="mobile-tool-pill" data-mobile-action="guide" data-mobile-guide-id="nav-guidance">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18h6m-5 3h4m-2-19a7 7 0 0 0-4.2 12.6c.8.6 1.2 1.4 1.2 2.4h6c0-1 .4-1.8 1.2-2.4A7 7 0 0 0 12 2Z"/></svg>
-            <span>Guidance</span>
+            <span data-i18n="guidanceShort">Guidance</span>
           </button>
           <button type="button" class="mobile-tool-pill" data-mobile-action="appointments" data-mobile-guide-id="nav-appointments">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>
-            <span>Visits</span>
+            <span data-i18n="visits">Visits</span>
           </button>
           <button type="button" class="mobile-tool-pill" data-mobile-action="qr" data-mobile-guide-id="nav-qr">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></svg>
-            <span>My QR</span>
+            <span data-i18n="myQr">My QR</span>
           </button>
           <button type="button" class="mobile-tool-pill" data-mobile-action="tutorial" data-mobile-guide-id="nav-tutorial">
             <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
@@ -263,17 +263,17 @@
           <circle cx="12" cy="12" r="3.2"/>
           <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.78 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z"/>
         </svg>
-        <span class="drawer-settings-label">Settings</span>
+        <span class="drawer-settings-label" data-i18n="settings">Settings</span>
       </button>
 
       <div class="theme-mode-controls" role="group" aria-label="Color theme">
         <button class="theme-mode-btn" id="theme-light" data-guide-id="theme-light" type="button" data-theme="light" data-label="Light mode" title="Light mode" aria-label="Light mode" aria-pressed="true">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2.5 12h2M19.5 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg>
-          <span class="theme-mode-label">Light</span>
+          <span class="theme-mode-label" data-i18n="light">Light</span>
         </button>
         <button class="theme-mode-btn" id="theme-dark" data-guide-id="theme-dark" type="button" data-theme="dark" data-label="Dark mode" title="Dark mode" aria-label="Dark mode" aria-pressed="false">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.5 14.5A8.5 8.5 0 0 1 9.5 3.5a8.5 8.5 0 1 0 11 11Z"/></svg>
-          <span class="theme-mode-label">Dark</span>
+          <span class="theme-mode-label" data-i18n="dark">Dark</span>
         </button>
       </div>
 
@@ -282,7 +282,7 @@
       <div class="drawer-profile-bottom">
         <button type="button" class="drawer-signout-btn" id="drawer-signout-btn" data-guide-id="nav-signout" data-label="Sign out" title="Sign out" aria-label="Sign out" hidden>
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>
-          <span class="drawer-signout-label">Sign out</span>
+          <span class="drawer-signout-label" data-i18n="signOut">Sign out</span>
         </button>
       </div>
     </aside>
@@ -319,68 +319,71 @@
           <div id="local-instant-preview" class="local-instant-preview" hidden></div>
 
           <!-- Chat Input Bar -->
-          <div class="bar">
-            <div class="attachment-picker" id="attachment-picker">
-              <button class="attachment-plus" id="attachment-toggle" data-guide-id="chat-attach" type="button" aria-label="Add a health report" aria-expanded="false">+</button>
-              <div class="attachment-menu" id="attachment-menu" hidden>
-                <button class="attachment-choice" id="rec-up" data-guide-id="chat-attach-upload" type="button"><span aria-hidden="true">⇧</span><b data-i18n="uploadReport">Upload report</b><small>PDF or image</small></button>
-                <button class="attachment-choice" id="rec-take" data-guide-id="chat-attach-photo" type="button"><span aria-hidden="true">◉</span><b data-i18n="takePhoto">Take photo</b><small>Use your camera</small></button>
+          <div class="bar" id="chat-composer">
+            <div class="bar-attachments" id="bar-attachments" role="list" aria-label="Attached photos" hidden></div>
+            <div class="bar-row">
+              <div class="attachment-picker" id="attachment-picker">
+                <button class="attachment-plus" id="attachment-toggle" data-guide-id="chat-attach" type="button" aria-label="Add a health report" aria-expanded="false">+</button>
+                <div class="attachment-menu" id="attachment-menu" hidden>
+                  <button class="attachment-choice" id="rec-up" data-guide-id="chat-attach-upload" type="button"><span aria-hidden="true">⇧</span><b data-i18n="uploadReport">Upload report</b><small>PDF or image</small></button>
+                  <button class="attachment-choice" id="rec-take" data-guide-id="chat-attach-photo" type="button"><span aria-hidden="true">◉</span><b data-i18n="takePhoto">Take photo</b><small>Use your camera</small></button>
+                </div>
               </div>
+              <input
+                type="file"
+                id="file-inp"
+                accept="image/png,image/jpeg,image/webp,application/pdf"
+                style="display: none"
+              />
+
+              <input
+                type="file"
+                id="file-take"
+                accept="image/*"
+                capture="environment"
+                style="display: none"
+              />
+
+              <!-- Text Input -->
+              <input
+                id="inp"
+                data-guide-id="nav-health-chat"
+                class="mr-input"
+                aria-label="Message Mr.Doc"
+                maxlength="6000"
+                placeholder="Ask Mr.Doc about your symptoms or medical records…"
+                autocomplete="off"
+              />
+
+              <!-- Clear, native voice input control -->
+              <button
+                class="orb-mic"
+                id="mic"
+                data-guide-id="chat-mic"
+                data-tooltip="Speak a message"
+                type="button"
+                title="Speak a message"
+                aria-label="Speak a message"
+                aria-pressed="false"
+              >
+                <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
+              </button>
+
+              <!-- Unified Send / Stop Reply / Stop Voice Button -->
+              <button class="ib send" id="go" type="button" data-mode="send" data-tooltip="Send message" title="Send" aria-label="Send message">
+                <span class="go-icon go-icon-send" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
+                </span>
+                <span class="go-icon go-icon-stop-req" aria-hidden="true">
+                  <span class="go-ring"></span>
+                  <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2.4"/></svg>
+                </span>
+                <span class="go-icon go-icon-stop-speech" aria-hidden="true">
+                  <span class="go-wave"><i></i><i></i><i></i></span>
+                  <svg class="go-stop-sq" viewBox="0 0 24 24" fill="currentColor"><rect x="7.5" y="7.5" width="9" height="9" rx="2.2"/></svg>
+                </span>
+              </button>
             </div>
-            <input
-              type="file"
-              id="file-inp"
-              accept="image/png,image/jpeg,image/webp,application/pdf"
-              style="display: none"
-            />
-
-            <input
-              type="file"
-              id="file-take"
-              accept="image/*"
-              capture="environment"
-              style="display: none"
-            />
-
-            <!-- Text Input -->
-            <input
-              id="inp"
-              data-guide-id="nav-health-chat"
-              class="mr-input"
-              aria-label="Message Mr.Doc"
-              maxlength="6000"
-              placeholder="Ask Mr.Doc about your symptoms or medical records…"
-              autocomplete="off"
-            />
-
-            <!-- Clear, native voice input control -->
-            <button
-              class="orb-mic"
-              id="mic"
-              data-guide-id="chat-mic"
-              data-tooltip="Speak a message"
-              type="button"
-              title="Speak a message"
-              aria-label="Speak a message"
-              aria-pressed="false"
-            >
-              <svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>
-            </button>
-
-            <!-- Unified Send / Stop Reply / Stop Voice Button -->
-            <button class="ib send" id="go" type="button" data-mode="send" data-tooltip="Send message" title="Send" aria-label="Send message">
-              <span class="go-icon go-icon-send" aria-hidden="true">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14"/><path d="M13 6l6 6-6 6"/></svg>
-              </span>
-              <span class="go-icon go-icon-stop-req" aria-hidden="true">
-                <span class="go-ring"></span>
-                <svg viewBox="0 0 24 24" fill="currentColor"><rect x="7" y="7" width="10" height="10" rx="2.4"/></svg>
-              </span>
-              <span class="go-icon go-icon-stop-speech" aria-hidden="true">
-                <span class="go-wave"><i></i><i></i><i></i></span>
-                <svg class="go-stop-sq" viewBox="0 0 24 24" fill="currentColor"><rect x="7.5" y="7.5" width="9" height="9" rx="2.2"/></svg>
-              </span>
-            </button>
           </div>
 
           <div class="foot">
@@ -642,17 +645,17 @@
       <section class="settings-dialog" role="dialog" aria-modal="true" aria-labelledby="settings-title">
         <button class="settings-close" id="settings-close" type="button" aria-label="Close settings">×</button>
         <div class="settings-head">
-          <span class="health-source-tag">Preferences</span>
-          <h2 id="settings-title">Settings</h2>
-          <p class="settings-intro">Customize Mr.Doc's voice, appearance, language, and alerts.</p>
+          <span class="health-source-tag" data-i18n="preferences">Preferences</span>
+          <h2 id="settings-title" data-i18n="settings">Settings</h2>
+          <p class="settings-intro" data-i18n="settingsIntro">Customize Mr.Doc's voice, appearance, language, and alerts.</p>
         </div>
 
         <div class="settings-sections">
           <section class="settings-card" aria-labelledby="settings-voice-heading">
             <div class="settings-card-head">
               <div>
-                <h3 id="settings-voice-heading">Voice &amp; Speech</h3>
-                <p>Tune how Mr.Doc sounds and responds aloud.</p>
+                <h3 id="settings-voice-heading" data-i18n="voiceSpeech">Voice &amp; Speech</h3>
+                <p data-i18n="voiceSpeechSub">Tune how Mr.Doc sounds and responds aloud.</p>
               </div>
               <button type="button" class="settings-switch" id="settings-voice-toggle" data-guide-id="settings-voice-toggle" role="switch" aria-checked="true" aria-label="Auto-speak replies">
                 <span class="settings-switch-knob"></span>
@@ -660,7 +663,7 @@
             </div>
 
             <div class="settings-row">
-              <span class="settings-label">Voice style</span>
+              <span class="settings-label" data-i18n="voiceStyle">Voice style</span>
               <div class="settings-seg" id="settings-voice-style" data-guide-id="settings-voice-style" role="group" aria-label="Voice style">
                 <button type="button" class="settings-seg-btn on" data-voice-style="spark">Spark</button>
                 <button type="button" class="settings-seg-btn" data-voice-style="clone" id="settings-voice-clone" hidden>My Clone</button>
@@ -669,7 +672,7 @@
             </div>
 
             <div class="settings-row">
-              <span class="settings-label">Voice energy</span>
+              <span class="settings-label" data-i18n="voiceEnergy">Voice energy</span>
               <div class="settings-seg" id="settings-voice-energy" data-guide-id="settings-voice-energy" role="group" aria-label="Voice energy">
                 <button type="button" class="settings-seg-btn" data-voice-energy="soft">Soft</button>
                 <button type="button" class="settings-seg-btn" data-voice-energy="balanced">Balanced</button>
@@ -679,7 +682,7 @@
 
             <div class="settings-row settings-row-stack">
               <div class="settings-slider-head">
-                <label class="settings-label" for="settings-voice-pace">Speaking speed</label>
+                <label class="settings-label" for="settings-voice-pace" data-i18n="speakingSpeed">Speaking speed</label>
                 <span class="settings-value-pill" id="settings-voice-pace-val">1.08×</span>
               </div>
               <input class="settings-range" id="settings-voice-pace" data-guide-id="settings-voice-pace" type="range" min="0.85" max="1.30" step="0.05" value="1.08">
@@ -687,22 +690,22 @@
             </div>
 
             <div class="settings-preview-bar">
-              <button type="button" class="btn-sm btn-pri" id="settings-voice-preview" data-guide-id="settings-voice-preview">Test voice</button>
+              <button type="button" class="btn-sm btn-pri" id="settings-voice-preview" data-guide-id="settings-voice-preview" data-i18n="testVoice">Test voice</button>
               <span class="settings-preview-hint" id="settings-voice-hint">Upbeat, crisp Sarvam voice</span>
             </div>
           </section>
 
           <section class="settings-card" aria-labelledby="settings-appearance-heading">
-            <h3 id="settings-appearance-heading">Appearance &amp; Reading</h3>
+            <h3 id="settings-appearance-heading" data-i18n="appearanceReading">Appearance &amp; Reading</h3>
             <div class="settings-row">
-              <span class="settings-label">Theme</span>
+              <span class="settings-label" data-i18n="theme">Theme</span>
               <div class="settings-seg" id="settings-theme-group" data-guide-id="settings-theme" role="group" aria-label="Theme">
-                <button type="button" class="settings-seg-btn" data-settings-theme="light">Light</button>
-                <button type="button" class="settings-seg-btn" data-settings-theme="dark">Dark</button>
+                <button type="button" class="settings-seg-btn" data-settings-theme="light" data-i18n="light">Light</button>
+                <button type="button" class="settings-seg-btn" data-settings-theme="dark" data-i18n="dark">Dark</button>
               </div>
             </div>
             <div class="settings-row">
-              <label class="settings-label" for="settings-lang-select">Language</label>
+              <label class="settings-label" for="settings-lang-select" data-i18n="language">Language</label>
               <select class="settings-select" id="settings-lang-select" data-guide-id="settings-lang">
                 <option value="en">English (ENG)</option>
                 <option value="hi">हिन्दी (Hindi)</option>
@@ -712,8 +715,8 @@
             </div>
             <div class="settings-row">
               <div>
-                <span class="settings-label">Larger reading text</span>
-                <small class="settings-sub">Increases text size across pages and chat</small>
+                <span class="settings-label" data-i18n="largerText">Larger reading text</span>
+                <small class="settings-sub" data-i18n="largerTextSub">Increases text size across pages and chat</small>
               </div>
               <button type="button" class="settings-switch" id="settings-reader-toggle" data-guide-id="settings-reader" role="switch" aria-checked="false" aria-label="Larger reading text">
                 <span class="settings-switch-knob"></span>
@@ -722,37 +725,37 @@
           </section>
 
           <section class="settings-card" aria-labelledby="settings-alerts-heading">
-            <h3 id="settings-alerts-heading">Alerts &amp; Profile</h3>
+            <h3 id="settings-alerts-heading" data-i18n="alertsProfile">Alerts &amp; Profile</h3>
             <div class="settings-row">
               <div>
-                <span class="settings-label">Browser notifications</span>
+                <span class="settings-label" data-i18n="browserNotifications">Browser notifications</span>
                 <small class="settings-sub" id="settings-notif-status">Allow alerts for saved reminders</small>
               </div>
-              <button type="button" class="btn-sm btn-sec" id="settings-notifications-btn" data-guide-id="settings-notifications">Enable</button>
+              <button type="button" class="btn-sm btn-sec" id="settings-notifications-btn" data-guide-id="settings-notifications" data-i18n="enable">Enable</button>
             </div>
             <div class="settings-row">
               <div>
-                <span class="settings-label">Health profile, ABHA &amp; backups</span>
-                <small class="settings-sub">Manage personal details and export data</small>
+                <span class="settings-label" data-i18n="healthProfileBackups">Health profile, ABHA &amp; backups</span>
+                <small class="settings-sub" data-i18n="healthProfileBackupsSub">Manage personal details and export data</small>
               </div>
-              <button type="button" class="btn-sm btn-sec" id="settings-open-health-btn" data-guide-id="settings-open-health">Open My Health</button>
+              <button type="button" class="btn-sm btn-sec" id="settings-open-health-btn" data-guide-id="settings-open-health" data-i18n="openMyHealth">Open My Health</button>
             </div>
             <div class="settings-row">
               <div>
-                <span class="settings-label">Welcome intro &amp; overview</span>
-                <small class="settings-sub">Revisit the Mr.Doc welcome screen</small>
+                <span class="settings-label" data-i18n="welcomeIntroOverview">Welcome intro &amp; overview</span>
+                <small class="settings-sub" data-i18n="welcomeIntroOverviewSub">Revisit the Mr.Doc welcome screen</small>
               </div>
-              <a class="btn-sm btn-sec" href="/entry/index.html">Replay intro</a>
+              <a class="btn-sm btn-sec" href="/entry/index.html" data-i18n="replayIntro">Replay intro</a>
             </div>
           </section>
           <section class="settings-card settings-danger-card" aria-labelledby="settings-privacy-heading">
-            <h3 id="settings-privacy-heading">Data &amp; privacy</h3>
+            <h3 id="settings-privacy-heading" data-i18n="dataPrivacy">Data &amp; privacy</h3>
             <div class="settings-row settings-row-danger">
               <div>
-                <span class="settings-label">Clear saved data</span>
-                <small class="settings-sub">Permanently deletes your medical records, chat history, reminders, health progress, and profile details saved in this browser. This action cannot be undone.</small>
+                <span class="settings-label" data-i18n="clearSavedData">Clear saved data</span>
+                <small class="settings-sub" data-i18n="clearSavedDataSub">Permanently deletes your medical records, chat history, reminders, health progress, and profile details saved in this browser. This action cannot be undone.</small>
               </div>
-              <button type="button" id="delete-all-records" class="btn-sm btn-danger">Clear all data</button>
+              <button type="button" id="delete-all-records" class="btn-sm btn-danger" data-i18n="clearAllData">Clear all data</button>
             </div>
           </section>
         </div>

@@ -27,8 +27,10 @@
   var reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   var oauthResuming = root.classList.contains("oauth-resuming");
   var replay = new URLSearchParams(window.location.search).get("reveal") === "1";
+  var navEntry = (window.performance && window.performance.getEntriesByType) ? window.performance.getEntriesByType("navigation")[0] : null;
+  var isBackForward = !!(navEntry && navEntry.type === "back_forward");
   var seen = false;
-  try { seen = !replay && once && sessionStorage.getItem("mrdoc-intro") === "1"; } catch (e) {}
+  try { seen = !replay && (isBackForward || (once && sessionStorage.getItem("mrdoc-intro") === "1")); } catch (e) {}
   if ((reduce || seen || oauthResuming) && !manual) {
     root.classList.remove("mrdoc-pre");
     return;

@@ -703,14 +703,18 @@ class SupabaseClient:
             for row in appointment_rows
         ]
 
+        prof_profile = dict((prof or {}).get("profile") or {})
+        if not prof_profile and isinstance(snapshot.get("profile"), dict):
+            prof_profile = dict(snapshot["profile"])
+        raw_onboarding = str((prof or {}).get("onboarding_status") or snapshot.get("onboardingStatus") or "")
         state: dict[str, Any] = {
-            "profile": dict((prof or {}).get("profile") or {}),
+            "profile": prof_profile,
             "profileId": str((prof or {}).get("profile_id") or user_id),
-            "lang": str((prof or {}).get("lang") or "en"),
-            "voice": bool((prof or {}).get("voice", True)),
-            "readerMode": bool((prof or {}).get("reader_mode", False)),
-            "watchConnected": bool((prof or {}).get("watch_connected", False)),
-            "onboardingStatus": str((prof or {}).get("onboarding_status") or ""),
+            "lang": str((prof or {}).get("lang") or snapshot.get("lang") or "en"),
+            "voice": bool((prof or {}).get("voice", snapshot.get("voice", True))),
+            "readerMode": bool((prof or {}).get("reader_mode", snapshot.get("readerMode", False))),
+            "watchConnected": bool((prof or {}).get("watch_connected", snapshot.get("watchConnected", False))),
+            "onboardingStatus": raw_onboarding,
             "curRecord": (prof or {}).get("cur_record") or None,
             "active": (prof or {}).get("active_chat_id") or None,
             "familyRole": str((prof or {}).get("family_role") or ""),
@@ -729,9 +733,17 @@ class SupabaseClient:
         }
         if isinstance(snapshot.get("firstVisitWelcome"), bool):
             state["firstVisitWelcome"] = snapshot["firstVisitWelcome"]
+        if snapshot.get("voiceLang") in ("en", "hi", "te", "ta"):
+            state["voiceLang"] = snapshot["voiceLang"]
+        if snapshot.get("voiceStyle") in ("spark", "clone", "calm"):
+            state["voiceStyle"] = snapshot["voiceStyle"]
+        if snapshot.get("voiceEnergy") in ("soft", "balanced", "energetic"):
+            state["voiceEnergy"] = snapshot["voiceEnergy"]
+        if isinstance(snapshot.get("voicePace"), (int, float)):
+            state["voicePace"] = snapshot["voicePace"]
         if prof and prof.get("onboarding_draft") is not None:
             state["onboardingDraft"] = prof["onboarding_draft"]
-        updated_at = (prof or {}).get("updated_at") or (ud_row or {}).get("updated_at")
+        updated_at = (ud_row or {}).get("updated_at") or (prof or {}).get("updated_at")
         return state, updated_at
 
     def save_workspace(
@@ -749,7 +761,7 @@ class SupabaseClient:
         if expected_updated_at:
             current_rows = self._rest_select("user_data", {"user_id": f"eq.{user_id}"}, access_token=access_token, use_secret=use_secret)
             current_updated_at = str((current_rows[0] if current_rows else {}).get("updated_at") or "")
-            if current_updated_at and current_updated_at != expected_updated_at:
+            if current_updated_at and not self._same_instant(current_updated_at, expected_updated_at):
                 raise SupabaseError(
                     "Newer workspace changes exist on another tab or device. Reload to avoid overwriting newer records.",
                     status_code=409,
@@ -946,12 +958,27 @@ class SupabaseClient:
         # Legacy-compatible user_data snapshot
         ud_res = self._rest_upsert(
             "user_data",
-            {"user_id": user_id, "data_json": data},
+            {"user_id": user_id, "data_json": data, "updated_at": now_iso},
             "user_id",
             access_token=access_token,
             use_secret=use_secret,
         )
         return str((ud_res[0] if ud_res else {}).get("updated_at") or now_iso)
+
+    @staticmethod
+    def _same_instant(ts_a: str, ts_b: str) -> bool:
+        a = str(ts_a or "").strip()
+        b = str(ts_b or "").strip()
+        if not a or not b:
+            return False
+        if a == b:
+            return True
+        try:
+            da = datetime.fromisoformat(a.replace("Z", "+00:00"))
+            db = datetime.fromisoformat(b.replace("Z", "+00:00"))
+            return abs((da - db).total_seconds()) < 1e-3
+        except Exception:
+            return False
 
     def _upsert_workspace_rows(self, table, rows, optional_columns, **kwargs):
         """Allow a rolling upgrade; the workspace snapshot retains new fields.

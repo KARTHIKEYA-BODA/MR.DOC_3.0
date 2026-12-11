@@ -11,7 +11,15 @@
 })(typeof window !== "undefined" ? window : globalThis, function createAccountTransport(deps) {
   "use strict";
   let session = null, refreshing = null;
-  const protectedRoutes = new Set(["/api/account/data", "/api/files/upload", "/api/files/delete", "/api/auth/logout", "/api/assistant"]);
+  const protectedRoutes = new Set([
+    "/api/account/data",
+    "/api/files/upload",
+    "/api/files/delete",
+    "/api/auth/logout",
+    "/api/assistant",
+    "/api/claude",
+    "/api/claude/messages",
+  ]);
   const ACCOUNT_CONFLICT_MSG = "The signed-in account changed in another tab. Reload before saving; your on-device changes have been preserved.";
   function acceptSession(next) {
     session = next?.user?.id ? { user: next.user, csrfToken: next.csrfToken || "" } : null;

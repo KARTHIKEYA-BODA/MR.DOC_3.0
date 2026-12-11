@@ -132,7 +132,7 @@
           item = { id: values.id };
         } else if (kind === "settings") {
           const setting = values.setting;
-          if (setting === "language" && ["en", "hi", "te", "ta"].includes(values.value)) { keys = ["lang"]; state.lang = values.value; }
+          if (setting === "language" && ["en", "hi", "te", "ta"].includes(values.value)) { keys = ["lang", "voiceLang"]; state.lang = values.value; state.voiceLang = values.value; }
           else if (["voice", "readerMode"].includes(setting) && typeof values.enabled === "boolean") { keys = [setting]; state[setting] = values.enabled; }
           else if (setting === "voiceStyle" && ["spark", "calm", "clone"].includes(values.value)) { keys = ["voiceStyle"]; state.voiceStyle = values.value; }
           else if (setting === "voiceEnergy" && ["soft", "balanced", "energetic"].includes(values.value)) { keys = ["voiceEnergy"]; state.voiceEnergy = values.value; }

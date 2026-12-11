@@ -421,6 +421,49 @@
         Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : null;
       const strings = (v) =>
         Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+      function normalizeRecordTranslation(value) {
+        return {
+          sourceKey: stringValue(value?.sourceKey),
+          title: stringValue(value?.title),
+          diagnoses: strings(value?.diagnoses),
+          followUp: stringValue(value?.followUp),
+          summary: stringValue(value?.summary),
+          abnormalExplanation: stringValue(value?.abnormalExplanation),
+          selfCareTips: strings(value?.selfCareTips),
+          doctorQuestions: strings(value?.doctorQuestions),
+          medicineSchedules: Array.isArray(value?.medicineSchedules)
+            ? Array.from(value.medicineSchedules, stringValue)
+            : [],
+        };
+      }
+
+      function recordTranslationSource(record) {
+        return {
+          title: record.title || "",
+          diagnoses: record.diagnoses || [],
+          followUp: record.followUp || "",
+          summary: record.summary || "",
+          abnormalExplanation: record.abnormalExplanation || "",
+          selfCareTips: record.selfCareTips || [],
+          doctorQuestions: record.doctorQuestions || [],
+          medicines: (record.medicines || []).slice(0, 20).map((medicine) => ({
+            name: medicine.name || "",
+            strength: medicine.strength || "",
+            dosage: medicine.dosage || "",
+            frequency: medicine.frequency || "",
+            timing: medicine.timing || "",
+            duration: medicine.duration || "",
+            instructions: medicine.instructions || "",
+          })),
+        };
+      }
+
+      function currentRecordTranslation(record, language) {
+        const translation = record?.translations?.[language];
+        if (!translation) return undefined;
+        if (isDemo(record) || translation.sourceKey === JSON.stringify(recordTranslationSource(record))) return translation;
+        return undefined;
+      }
       const demoIds = new Set(["REC-LAB-8921", "REC-RX-3419", "REC-DC-7120"]);
       const isDemo = (record) => !!record.isDemo || demoIds.has(record.id);
       const isUnavailable = (record) =>
@@ -432,6 +475,9 @@
         form: "Form", frequency: "Frequency", timing: "Timing",
         duration: "Duration", instructions: "Other instructions",
       };
+      function reviewText(english, telugu) {
+        return S.lang === "te" ? telugu : english;
+      }
       function normalizeRecord(input) {
         const value = objectValue(input);
         if (typeof value.id !== "string" || !value.id) return null;
@@ -575,12 +621,7 @@
         for (const [language, t] of Object.entries(
           objectValue(value.translations),
         )) {
-          record.translations[language] = {
-            summary: stringValue(t?.summary),
-            abnormalExplanation: stringValue(t?.abnormalExplanation),
-            selfCareTips: strings(t?.selfCareTips),
-            doctorQuestions: strings(t?.doctorQuestions),
-          };
+          record.translations[language] = normalizeRecordTranslation(t);
         }
         if (String(record.id).startsWith("REC-OCR-") && record.ocrVersion < 2) {
           record.summary =
@@ -2462,6 +2503,7 @@
             window.history.pushState(
               {
                 mrdocPage: page,
+                prescriptionRecordId: page === "prescription-demo" ? prescriptionDemo?.recordId || null : null,
                 curRecord: S.curRecord || null,
                 familySelectedMemberId: S.familySelectedMemberId || "",
               },
@@ -2541,7 +2583,7 @@
             back.dataset.target = returnPage === "me" ? "me" : "chat";
             back.textContent = `← ${tr(returnPage === "me" ? "backHealth" : "backChat")}`;
           }
-          renderActivePage();
+          renderActivePage({ skipPrescriptionDom: Boolean(options.skipPrescriptionDom) });
           requestAnimationFrame(() => {
             const view = $(`#view-${page}`);
             revealMotion(view, pageRevealSelector);
@@ -2664,7 +2706,7 @@
         });
       }
 
-      function renderActivePage() {
+      function renderActivePage(options = {}) {
         if (activePage === "records") renderRecordsPage();
         else if (activePage === "timeline") renderTimelinePage();
         else if (activePage === "me") renderProfilePage();
@@ -2673,7 +2715,7 @@
         else if (activePage === "family-records") renderFamilyRecordsPage();
         else if (activePage === "guide") renderGuidePage();
         else if (activePage === "details") renderHealthDetailsPage();
-        else if (activePage === "prescription-demo" && prescriptionDemo) renderPrescriptionCardView(prescriptionDemo);
+        else if (activePage === "prescription-demo" && prescriptionDemo && !options.skipPrescriptionDom) populatePrescriptionCardDom(prescriptionDemo);
         applyInterfaceLanguage();
         if (typeof syncSettingsUI === "function") syncSettingsUI();
       }
@@ -3701,7 +3743,7 @@
           const record = workspaceRecord(reminder.recordId);
           const careRecord = reminder.type === "care" && record && !isDemo(record) && !isUnavailable(record) ? record : null;
           const med = reminder.type === "care" ? null : record?.medicines?.[reminder.medicineIndex];
-          if (reminder.type === "care" ? ![...(careRecord?.selfCareTips || []), ...(careRecord?.translations?.[S.lang]?.selfCareTips || [])].includes(reminder.message) : !record?.medicinesConfirmed || !med?.userVerified || med.needsReview) continue;
+          if (reminder.type === "care" ? ![...(careRecord?.selfCareTips || []), ...(currentRecordTranslation(careRecord, S.lang)?.selfCareTips || [])].includes(reminder.message) : !record?.medicinesConfirmed || !med?.userVerified || med.needsReview) continue;
           if (oneTimeDue) reminder.firedAt = now.toISOString();
           else reminder.lastFired = day;
           save();
@@ -3794,7 +3836,7 @@
       function openCareReminderSetup(recordId, message) {
         const candidate = workspaceRecord(recordId);
         const record = candidate && !isDemo(candidate) && !isUnavailable(candidate) ? candidate : null;
-        const availableTips = [...(record?.selfCareTips || []), ...(record?.translations?.[S.lang]?.selfCareTips || [])];
+        const availableTips = [...(record?.selfCareTips || []), ...(currentRecordTranslation(record, S.lang)?.selfCareTips || [])];
         if (!availableTips.includes(message)) return notify("This report suggestion is no longer available.", true);
         const setup = $("#medicine-reminder-setup");
         const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
@@ -4061,10 +4103,10 @@
         const selected =
           userRecords.find((r) => r.id === S.curRecord) || userRecords[0];
         const curR = selected ? htmlData(selected) : null;
-        const t =
-          (curR && curR.translations && curR.translations[S.lang]) || {};
+        const translation = currentRecordTranslation(selected, S.lang);
+        const t = translation ? htmlData(translation) : {};
         const rawSum =
-          selected?.translations?.[S.lang]?.summary ||
+          translation?.summary ||
           selected?.summary ||
           "No record selected yet.";
         const sumHtml = highlightClinicalMarkers(esc(rawSum));
@@ -4218,14 +4260,14 @@
           needsDocumentReview
             ? `
           <details class="ocr-advanced-disclosure ocr-correction-disclosure">
-            <summary>Review details that need confirmation</summary>
+            <summary>${reviewText("Review details that need confirmation", "నిర్ధారించాల్సిన వివరాలను చూడండి")}</summary>
           <section class="medicine-review" aria-labelledby="medicine-review-title">
             <div class="medicine-review-heading">
-              <div><h3 id="medicine-review-title">Check details against the prescription</h3><p>Check each field you verified. Leave unclear fields unchecked. A checked blank means that detail was not written.</p></div>
+              <div><h3 id="medicine-review-title">${reviewText("Check details against the prescription", "అసలు చీటీతో వివరాలను పోల్చండి")}</h3><p>${reviewText("Check each field you verified. Leave unclear fields unchecked. A checked blank means that detail was not written.", "మీరు చూసిన ప్రతి వివరానికి టిక్ పెట్టండి. స్పష్టంగా లేనివాటికి టిక్ పెట్టవద్దు. ఖాళీకి టిక్ పెడితే ఆ వివరాన్ని చీటీలో రాయలేదని అర్థం.")}</p></div>
               ${curR.imageQuality && curR.imageQuality !== "unknown" ? `<span class="quality-pill quality-${curR.imageQuality}">Image: ${curR.imageQuality}</span>` : ""}
             </div>
-            ${previewUrl ? `<figure class="medicine-review-original"><figcaption>Original image for comparison</figcaption><img src="${esc(previewUrl)}" alt="Original uploaded medical document"></figure>` : ""}
-            <section class="document-facts-review"><h4>Condition and injury details</h4><label>Condition(s) written in the document<input id="review-diagnoses" value="${(curR.diagnoses || []).join(", ")}" autocomplete="off"></label><label>Body area<input id="review-body-site" value="${curR.bodySite || ""}" autocomplete="off"></label><label>Injury description<input id="review-injury-description" value="${curR.injuryDescription || ""}" autocomplete="off"></label><label>Cause stated in the document<input id="review-cause" value="${curR.cause || ""}" autocomplete="off"></label></section>
+            ${previewUrl ? `<figure class="medicine-review-original"><figcaption>${reviewText("Original image for comparison", "పోల్చడానికి అసలు చిత్రం")}</figcaption><img src="${esc(previewUrl)}" alt="Original uploaded medical document"></figure>` : ""}
+            <section class="document-facts-review"><h4>${reviewText("Condition and injury details", "పరిస్థితి, గాయం వివరాలు")}</h4><label>${reviewText("Condition(s) written in the document", "చీటీలో రాసిన పరిస్థితులు")}<input id="review-diagnoses" value="${(curR.diagnoses || []).join(", ")}" autocomplete="off"></label><label>${reviewText("Body area", "శరీర భాగం")}<input id="review-body-site" value="${curR.bodySite || ""}" autocomplete="off"></label><label>${reviewText("Injury description", "గాయం వివరాలు")}<input id="review-injury-description" value="${curR.injuryDescription || ""}" autocomplete="off"></label><label>${reviewText("Cause stated in the document", "చీటీలో రాసిన కారణం")}<input id="review-cause" value="${curR.cause || ""}" autocomplete="off"></label></section>
             ${curR.verbatimTranscription ? `<details class="review-transcription"><summary>Open the text read from the page</summary><pre>${curR.verbatimTranscription}</pre></details>` : ""}
             <div class="medicine-review-list">
               ${curR.medicines
@@ -4255,8 +4297,8 @@
                 })
                 .join("")}
             </div>
-            <label class="medicine-confirm-check"><input type="checkbox" id="confirm-meds-ack">I checked the extracted details against the original document.</label>
-            <button type="button" class="btn-sm btn-pri" id="confirm-meds" disabled>Save my review</button>
+            <label class="medicine-confirm-check"><input type="checkbox" id="confirm-meds-ack">${reviewText("I checked the extracted details against the original document.", "చదివిన వివరాలను అసలు చీటీతో పోల్చి చూశాను.")}</label>
+            <button type="button" class="btn-sm btn-pri" id="confirm-meds" disabled>${reviewText("Save my review", "పరిశీలనను సేవ్ చేయండి")}</button>
             <p class="medicine-safety-note">Verify medicines with your doctor or pharmacist before taking them.</p>
           </section>
           </details>
@@ -4264,7 +4306,7 @@
             : ""
         }
         ${isOcrRecord && selected.medicinesConfirmed ? `<p class="medicine-confirmed-note">Medicine review saved. Confirm instructions with your doctor or pharmacist before taking anything.</p>` : ""}
-        ${needsDocumentReview ? `<button class="btn-sm btn-sec" type="button" id="review-flagged-record">Review flagged details</button>` : ""}
+        ${needsDocumentReview ? `<button class="btn-sm btn-sec" type="button" id="review-flagged-record">${reviewText("Review flagged details", "గుర్తించిన వివరాలను పరిశీలించండి")}</button>` : ""}
         <div class="rec-head">
           <div>
             <span class="rec-tag">${curR.recordType}</span>${hasDuplicatePeer ? ` <span class="dup-pill">Possible duplicate</span>` : ""}
@@ -4391,7 +4433,7 @@
         const dz = el.querySelector("#records-dropzone");
         el.querySelectorAll("[data-open-care-reminder]").forEach((button) => button.addEventListener("click", () => {
           const tipIndex = Number(button.dataset.openCareReminder);
-          const tip = selected?.translations?.[S.lang]?.selfCareTips?.[tipIndex] || selected?.selfCareTips?.[tipIndex];
+          const tip = translation?.selfCareTips?.[tipIndex] || selected?.selfCareTips?.[tipIndex];
           if (tip) openCareReminderSetup(selected.id, tip);
         }));
         el.querySelectorAll("[data-open-med-reminder]").forEach((button) => button.addEventListener("click", () => {
@@ -5497,20 +5539,25 @@
 
       function renderPrescriptionDemoMessage() {
         if (!prescriptionDemo || prescriptionDemoChatId !== S.active) return;
+        const ui = pUiLang();
         const message = document.createElement("div");
         message.className = "m a prescription-demo-message";
         message.id = "prescription-demo-message";
         const title = document.createElement("strong");
-        title.textContent = prescriptionDemo.title;
+        title.textContent = S.lang !== "en" && ui.sampleTitle && prescriptionDemo.patient
+          ? ui.sampleTitle(prescriptionDemo.patient)
+          : prescriptionDemo.title;
         const summary = document.createElement("p");
         summary.id = "prescription-demo-summary";
-        summary.textContent = prescriptionDemo.summary;
+        summary.textContent = S.lang !== "en" && ui.sampleSummary
+          ? ui.sampleSummary
+          : prescriptionDemo.summary;
         const button = document.createElement("button");
         button.className = "btn-sm btn-pri";
         button.id = "open-prescription-demo";
         button.dataset.guideId = "nav-prescription-full";
         button.type = "button";
-        button.textContent = "View full record";
+        button.textContent = ui.viewFullRecord || "View full record";
         button.onclick = openPrescriptionDemo;
         message.append(title, summary, button);
         $("#prescription-demo-message")?.remove();
@@ -5688,6 +5735,19 @@
           practiceLabel: "Practice sample",
           choosePrompt: "Choose Summary or Full walkthrough",
           clickHear: "Click to hear:",
+          tapToHear: "Tap to hear",
+          needsReviewBadge: "Needs review",
+          clinicDoneBadge: "Already done at clinic · Do not repeat",
+          doubtTitle: "Have a doubt about this prescription?",
+          doubtSub: "Tap below to speak your question aloud to Mr.Doc.",
+          doubtBtn: "Speak your doubt",
+          viewFullRecord: "View full record",
+          translatingBanner: "Translating your prescription…",
+          overviewTitle: "Overview",
+          medicinesTitle: (n) => `Medicines (${n})`,
+          careTitle: "Care notes & follow-up",
+          questionsTitle: "Questions for your doctor",
+          verifyLine: "Verify every medicine name and dose against the paper prescription with your doctor or pharmacist.",
           sourceLabels: {
             "Hospital / Clinic": "Hospital / Clinic",
             "Doctor": "Doctor",
@@ -5715,6 +5775,20 @@
           practiceLabel: "सैंपल पर्चा",
           choosePrompt: "सारांश या पूरी जानकारी चुनें",
           clickHear: "सुनने के लिए क्लिक करें:",
+          tapToHear: "सुनने के लिए टैप करें",
+          needsReviewBadge: "जाँच ज़रूरी",
+          clinicDoneBadge: "क्लिनिक में हो चुका · घर पर न दोहराएँ",
+          doubtTitle: "इस पर्चे के बारे में कोई सवाल है?",
+          doubtSub: "बोलकर पूछने के लिए नीचे माइक बटन दबाएँ।",
+          doubtBtn: "बोलकर सवाल पूछें",
+          viewFullRecord: "पूरा रिकॉर्ड देखें",
+          translatingBanner: "आपके पर्चे का अनुवाद हो रहा है…",
+          overviewTitle: "पर्चे का सारांश",
+          medicinesTitle: (n) => `दवाएँ (${n})`,
+          careTitle: "देखभाल और अगली जाँच",
+          questionsTitle: "डॉक्टर से पूछने के सवाल",
+          verifyLine: "असली पर्चे से हर दवा का नाम और मात्रा अपने डॉक्टर या फ़ार्मासिस्ट से ज़रूर जाँच लें।",
+          sampleSummary: "यह सैंपल दाएँ पैर के तलवे पर लगे हल्के कट के बारे में है। क्लिनिक में घाव साफ करके पट्टी की गई और टिटनेस का इंजेक्शन पहले ही लग चुका है। पर्चे में तीन गोलियाँ, एक मलहम, पट्टी की देखभाल और दो दिन बाद फिर दिखाने की सलाह लिखी है।",
           sourceLabels: {
             "Hospital / Clinic": "अस्पताल / क्लिनिक",
             "Doctor": "डॉक्टर",
@@ -5788,6 +5862,20 @@
           practiceLabel: "నమూనా చీటీ",
           choosePrompt: "సారాంశం లేదా పూర్తి వివరణ ఎంచుకోండి",
           clickHear: "వినడానికి క్లిక్ చేయండి:",
+          tapToHear: "వినడానికి నొక్కండి",
+          needsReviewBadge: "సరిచూడాలి",
+          clinicDoneBadge: "క్లినిక్‌లో ఇచ్చారు · ఇంట్లో మళ్ళీ వేయకండి",
+          doubtTitle: "ఈ మందుల చీటీపై ఏదైనా సందేహం ఉందా?",
+          doubtSub: "మీ ప్రశ్నను మాట్లాడి అడగడానికి క్రింది మైక్ నొక్కండి.",
+          doubtBtn: "మాట్లాడి సందేహం అడగండి",
+          viewFullRecord: "పూర్తి రికార్డు చూడండి",
+          translatingBanner: "మీ మందుల చీటీ అనువాదం అవుతోంది…",
+          overviewTitle: "సారాంశం",
+          medicinesTitle: (n) => `మందులు (${n})`,
+          careTitle: "జాగ్రత్తలు & తదుపరి సందర్శన",
+          questionsTitle: "డాక్టర్‌ను అడగవలసిన ప్రశ్నలు",
+          verifyLine: "అసలు చీటీలోని ప్రతి మందు పేరు మరియు మోతాదును మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌తో సరిచూసుకోండి.",
+          sampleSummary: "ఈ నమూనా కుడి అరికాలిపై ఏర్పడిన చిన్న కోత గాయం గురించి వివరిస్తుంది. క్లినిక్‌లో గాయాన్ని శుభ్రం చేసి కట్టు కట్టారు, అలాగే టిటనస్ ఇంజెక్షన్ కూడా ఇచ్చారు. చీటీలో మూడు మాత్రలు, ఒక ఆయింట్‌మెంట్, కట్టు జాగ్రత్తలు మరియు రెండు రోజుల తర్వాత మళ్లీ చూపించాలని సూచించారు.",
           sourceLabels: {
             "Hospital / Clinic": "ఆసుపత్రి / క్లినిక్",
             "Doctor": "డాక్టర్",
@@ -5861,6 +5949,20 @@
           practiceLabel: "மாதிரி சீட்டு",
           choosePrompt: "சுருக்கம் அல்லது முழு விளக்கத்தைத் தேர்ந்தெடுக்கவும்",
           clickHear: "கேட்க கிளிக் செய்யவும்:",
+          tapToHear: "கேட்க தட்டவும்",
+          needsReviewBadge: "சரிபார்க்கவும்",
+          clinicDoneBadge: "கிளினிக்கில் வழங்கப்பட்டது · வீட்டில் மீண்டும் போடாதீர்கள்",
+          doubtTitle: "இந்த மருந்துச் சீட்டைப் பற்றி சந்தேகம் உள்ளதா?",
+          doubtSub: "பேசிக் கேட்க கீழே உள்ள மைக் பொத்தானை அழுத்தவும்.",
+          doubtBtn: "பேசிக் கேளுங்கள்",
+          viewFullRecord: "முழு பதிவைப் பார்க்கவும்",
+          translatingBanner: "உங்கள் மருந்துச் சீட்டு மொழிபெயர்க்கப்படுகிறது…",
+          overviewTitle: "சுருக்கம்",
+          medicinesTitle: (n) => `மருந்துகள் (${n})`,
+          careTitle: "பராமரிப்பு & மறுபரிசோதனை",
+          questionsTitle: "மருத்துவரிடம் கேட்க வேண்டிய கேள்விகள்",
+          verifyLine: "ஒவ்வொரு மருந்தின் பெயர் மற்றும் அளவையும் அசல் சீட்டுடன் உங்கள் மருத்துவர் அல்லது மருந்தாளரிடம் சரிபார்க்கவும்.",
+          sampleSummary: "இந்த மாதிரி வலது உள்ளங்காலில் ஏற்பட்ட ஆழமற்ற வெட்டுக் காயத்தைப் பற்றியது. கிளினிக்கில் காயம் சுத்தம் செய்யப்பட்டு கட்டு போடப்பட்டது, டெட்டனஸ் ஊசியும் போடப்பட்டுவிட்டது. சீட்டில் மூன்று மாத்திரைகள், ஒரு களிம்பு, கட்டு பராமரிப்பு மற்றும் இரண்டு நாட்களுக்குப் பிறகு மறுபரிசோதனை ஆகியவை உள்ளன.",
           sourceLabels: {
             "Hospital / Clinic": "மருத்துவமனை / கிளினிக்",
             "Doctor": "மருத்துவர்",
@@ -6121,10 +6223,24 @@
         return out.replace(/\s+/g, " ").trim();
       }
 
+      function isRecordFullyTranslated(record, language) {
+        if (!record || !language || language === "en") return true;
+        const trEntry = currentRecordTranslation(record, language);
+        if (!trEntry || typeof trEntry !== "object" || !String(trEntry.summary || "").trim()) return false;
+        const medsCount = Math.min(record.medicines?.length || 0, 20);
+        if (medsCount > 0 && (!Array.isArray(trEntry.medicineSchedules) || trEntry.medicineSchedules.length < medsCount)) {
+          return false;
+        }
+        return true;
+      }
+
       function buildRealPrescriptionData(record) {
         if (!record) return null;
         const lang = activeVoiceLang();
-        const t = record.translations?.[lang] || record.translations?.[S.lang] || {};
+        const ui = PRESCRIPTION_UI_I18N[lang] || pUiLang();
+        const t = currentRecordTranslation(record, lang) || {};
+        const displayDiagnoses = Array.isArray(t.diagnoses) && t.diagnoses.length ? t.diagnoses : (record.diagnoses || []);
+        const displayFollowUp = t.followUp || record.followUp || "";
         const patientParts = [
           record.patientName || accountDisplayName() || "Patient",
           [record.patientAge, record.patientGender].filter(Boolean).join(" / "),
@@ -6136,53 +6252,56 @@
         if (record.patientWeight) sourceDetails.push(["Weight", record.patientWeight]);
         if (record.vitalsOrMetrics) sourceDetails.push(["Clinical markers", record.vitalsOrMetrics]);
         if (record.date) sourceDetails.push(["Date", record.date]);
-        if (record.diagnoses?.length) sourceDetails.push(["Diagnosis", record.diagnoses.join(", ")]);
-        if (record.followUp) sourceDetails.push(["Follow-up", record.followUp]);
+        if (displayDiagnoses.length) sourceDetails.push(["Diagnosis", displayDiagnoses.join(", ")]);
+        if (displayFollowUp) sourceDetails.push(["Follow-up", displayFollowUp]);
 
         const meds = Array.isArray(record.medicines) ? record.medicines : [];
-        const medItems = meds.map((m) => {
-          const head = [m.name || "Medicine", m.strength || (m.dosage !== m.strength ? m.dosage : "")].filter(Boolean).join(" ");
-          const sched = [
+        const medSchedules = Array.isArray(t.medicineSchedules) ? t.medicineSchedules : [];
+        const medItems = meds.map((m, idx) => {
+          const head = [m.name || "Medicine", m.strength, m.dosage !== m.strength ? m.dosage : ""].filter(Boolean).join(" · ");
+          const translatedSched = cleanMedicineSchedule(medSchedules[idx], m);
+          const rawSched = [
             m.frequency || "",
             m.timing || "",
             m.duration || "",
             m.instructions || "",
-          ].filter(Boolean).join(" · ") || m.rawText || m.sourceText || "As written on prescription";
-          const teSched = m.spokenSchedule && /[\u0C00-\u0C7F]/.test(m.spokenSchedule)
-            ? m.spokenSchedule
-            : clinicalToTeluguSpeech(sched);
+          ].filter(Boolean).join(" · ");
+          const sched = lang !== "en" && translatedSched ? translatedSched : rawSched;
+          const teSched = translatedSched && /[\u0C00-\u0C7F]/.test(translatedSched)
+            ? translatedSched
+            : clinicalToTeluguSpeech(rawSched);
           const teHead = clinicalToTeluguSpeech(head);
-          const hiSched = m.spokenSchedule && /[\u0900-\u097F]/.test(m.spokenSchedule)
-            ? m.spokenSchedule
-            : clinicalToHindiSpeech(sched);
+          const hiSched = translatedSched && /[\u0900-\u097F]/.test(translatedSched)
+            ? translatedSched
+            : clinicalToHindiSpeech(rawSched);
           const hiHead = clinicalToHindiSpeech(head);
-          return { label: head, text: sched, teSpeech: `${teHead} — ${teSched}.`, hiSpeech: `${hiHead} — ${hiSched}.` };
+          return { label: head, text: sched, needsReview: Boolean(m.needsReview), teSpeech: `${teHead} — ${teSched}.`, hiSpeech: `${hiHead} — ${hiSched}.`, taSpeech: `${head} — ${sched}.` };
         });
 
         const summaryText = t.summary || record.summary || "Your prescription has been organized cleanly.";
         const teFollowUp = record.followUpSpeech && /[\u0C00-\u0C7F]/.test(record.followUpSpeech)
           ? record.followUpSpeech
-          : (record.followUp ? clinicalToTeluguSpeech(`Follow-up: ${record.followUp}`) : "");
+          : (displayFollowUp ? (/[\u0C00-\u0C7F]/.test(displayFollowUp) ? displayFollowUp : clinicalToTeluguSpeech(`Follow-up: ${displayFollowUp}`)) : "");
         const hiFollowUp = record.followUpSpeech && /[\u0900-\u097F]/.test(record.followUpSpeech)
           ? record.followUpSpeech
-          : (record.followUp ? clinicalToHindiSpeech(`Follow-up: ${record.followUp}`) : "");
+          : (displayFollowUp ? (/[\u0900-\u097F]/.test(displayFollowUp) ? displayFollowUp : clinicalToHindiSpeech(`Follow-up: ${displayFollowUp}`)) : "");
         const beats = [];
         const overviewLines = [];
-        if (record.facility) overviewLines.push(`Clinic: ${record.facility}${record.doctorName ? ` · ${record.doctorName}` : ""}`);
-        if (record.diagnoses?.length) overviewLines.push(`Diagnosis noted: ${record.diagnoses.join(", ")}`);
+        if (record.facility) overviewLines.push(`${ui.sourceLabels?.["Hospital / Clinic"] || "Clinic"}: ${record.facility}${record.doctorName ? ` · ${record.doctorName}` : ""}`);
+        if (displayDiagnoses.length) overviewLines.push(`${ui.sourceLabels?.["Diagnosis"] || "Diagnosis"}: ${displayDiagnoses.join(", ")}`);
         if (record.patientWeight || record.vitalsOrMetrics) {
-          overviewLines.push([record.patientWeight ? `Weight: ${record.patientWeight}` : "", record.vitalsOrMetrics || ""].filter(Boolean).join(" · "));
+          overviewLines.push([record.patientWeight ? `${ui.sourceLabels?.["Weight"] || "Weight"}: ${record.patientWeight}` : "", record.vitalsOrMetrics || ""].filter(Boolean).join(" · "));
         }
-        if (record.followUp) overviewLines.push(`Follow-up: ${record.followUp}`);
+        if (displayFollowUp) overviewLines.push(`${ui.sourceLabels?.["Follow-up"] || "Follow-up"}: ${displayFollowUp}`);
         if (!overviewLines.length) overviewLines.push(summaryText);
         const overviewSpeech = lang === "te"
           ? [summaryText, teFollowUp].filter(Boolean).join(" ")
           : lang === "hi"
             ? [summaryText, hiFollowUp].filter(Boolean).join(" ")
-            : summaryText;
+            : (lang === "ta" ? [summaryText, displayFollowUp].filter(Boolean).join(" ") : summaryText);
         beats.push({
           id: "overview",
-          title: lang === "hi" ? "पर्चे का सारांश" : "Overview",
+          title: ui.overviewTitle || "Overview",
           lines: overviewLines,
           speech: overviewSpeech,
         });
@@ -6192,10 +6311,12 @@
             ? `ఈ మందుల చీటీలో మొత్తం ${medItems.length} మందులు ఉన్నాయి. ` + medItems.map((it) => it.teSpeech).join(" ")
             : lang === "hi"
               ? `इस पर्चे में कुल ${medItems.length} दवाएँ लिखी हैं। ` + medItems.map((it) => it.hiSpeech).join(" ")
-              : `Here are the ${medItems.length} medicines listed: ` + medItems.map((it) => `${it.label}, ${it.text}`).join(". ");
+              : lang === "ta"
+                ? `இந்த மருந்துச் சீட்டில் மொத்தம் ${medItems.length} மருந்துகள் உள்ளன. ` + medItems.map((it) => it.taSpeech).join(" ")
+                : `Here are the ${medItems.length} medicines listed: ` + medItems.map((it) => `${it.label}, ${it.text}`).join(". ");
           beats.push({
             id: "medicines",
-            title: lang === "hi" ? `दवाएँ (${medItems.length})` : `Medicines (${medItems.length})`,
+            title: typeof ui.medicinesTitle === "function" ? ui.medicinesTitle(medItems.length) : `Medicines (${medItems.length})`,
             lines: medItems.map((it) => `${it.label} · ${it.text}`),
             items: medItems,
             speech: medSpeech,
@@ -6204,26 +6325,26 @@
 
         const tips = Array.isArray(t.selfCareTips) && t.selfCareTips.length ? t.selfCareTips : (record.selfCareTips || []);
         const careLines = [
-          ...(record.followUp ? [`Follow-up: ${record.followUp}`] : []),
+          ...(displayFollowUp ? [`${ui.sourceLabels?.["Follow-up"] || "Follow-up"}: ${displayFollowUp}`] : []),
           ...tips,
-          "Verify every medicine name and dose against the paper prescription with your doctor or pharmacist.",
+          ui.verifyLine || "Verify every medicine name and dose against the paper prescription with your doctor or pharmacist.",
         ];
         const careSpeech = lang === "te"
           ? [
               teFollowUp,
               ...tips.map((tip) => (/[\u0C00-\u0C7F]/.test(tip) ? tip : clinicalToTeluguSpeech(tip))),
-              "ఈ మందులు వాడే ముందు చీటీలోని పేరు మరియు మోతాదును మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌తో మరోసారి నిర్ధారించుకోండి.",
+              ui.verifyLine,
             ].filter(Boolean).join(" ")
           : lang === "hi"
             ? [
                 hiFollowUp,
                 ...tips.map((tip) => (/[\u0900-\u097F]/.test(tip) ? tip : clinicalToHindiSpeech(tip))),
-                "दवा लेने से पहले असली पर्चे पर दवा का नाम और मात्रा अपने डॉक्टर या फ़ार्मासिस्ट से ज़रूर जाँच लें।",
+                ui.verifyLine,
               ].filter(Boolean).join(" ")
             : careLines.join(" ");
         beats.push({
           id: "care",
-          title: lang === "hi" ? "देखभाल और अगली जाँच" : "Care notes & follow-up",
+          title: ui.careTitle || "Care notes & follow-up",
           lines: careLines,
           speech: careSpeech,
         });
@@ -6232,16 +6353,16 @@
         if (questions.length) {
           beats.push({
             id: "questions",
-            title: lang === "hi" ? "डॉक्टर से पूछने के सवाल" : "Questions for your doctor",
+            title: ui.questionsTitle || "Questions for your doctor",
             lines: questions,
-            speech: (lang === "te" ? "డాక్టర్‌ను అడగవలసిన ముఖ్యమైన ప్రశ్నలు: " : lang === "hi" ? "डॉक्टर से पूछने के ज़रूरी सवाल: " : "") + questions.join(" "),
+            speech: (lang === "te" ? "డాక్టర్‌ను అడగవలసిన ముఖ్యమైన ప్రశ్నలు: " : lang === "hi" ? "डॉक्टर से पूछने के ज़रूरी सवाल: " : lang === "ta" ? "மருத்துவரிடம் கேட்க வேண்டிய முக்கிய கேள்விகள்: " : "") + questions.join(" "),
           });
         }
 
         return {
           recordId: record.id,
           isSample: false,
-          title: record.title || record.recordType || "Uploaded Prescription",
+          title: t.title || record.title || record.recordType || "Uploaded Prescription",
           summary: summaryText,
           sourceDetails,
           sections: beats.map((b) => [b.title, b.lines.join(" ")]),
@@ -6249,25 +6370,34 @@
         };
       }
 
-      function renderPrescriptionCardView(viewData, preloadedAudio = "") {
+      function populatePrescriptionCardDom(viewData) {
         if (!viewData) return;
-        prescriptionDemo = viewData;
-        guideEngine?.cancel();
-        stopPrescriptionNarration();
+        const sourceRecord = viewData.isSample === false && viewData.recordId
+          ? S.records.find((r) => r.id === viewData.recordId)
+          : null;
+        const freshData = sourceRecord ? buildRealPrescriptionData(sourceRecord) : viewData;
+        prescriptionDemo = freshData;
         const ui = pUiLang();
-        const displayData = localizePrescriptionViewData(viewData);
+        const displayData = localizePrescriptionViewData(freshData);
         const tagEl = $(".prescription-demo-tag");
         const subEl = $(".prescription-demo-record .demo-subtitle");
         const choiceLabelEl = $("#prescription-demo-choice > span");
         const summaryBtn = $("#demo-choice-summary");
         const fullBtn = $("#demo-choice-full");
         const finishBtn = $("#finish-prescription-demo");
-        if (tagEl) tagEl.textContent = viewData.isSample === false ? ui.tagUploaded : ui.tagSample;
-        if (subEl) subEl.textContent = viewData.isSample === false ? ui.subUploaded : ui.subSample;
+        const doubtTitleEl = $("#prescription-demo-doubt-title");
+        const doubtSubEl = $("#prescription-demo-doubt-sub");
+        const doubtBtnLabelEl = $("#ask-prescription-doubt-label");
+        if (tagEl) tagEl.textContent = freshData.isSample === false ? ui.tagUploaded : ui.tagSample;
+        if (subEl) subEl.textContent = freshData.isSample === false ? ui.subUploaded : ui.subSample;
         if (choiceLabelEl) choiceLabelEl.textContent = ui.choicePrompt;
         if (summaryBtn) summaryBtn.textContent = ui.quickSummary;
         if (fullBtn) fullBtn.textContent = ui.fullWalkthrough;
         if (finishBtn) finishBtn.textContent = ui.continueChat;
+        if (doubtTitleEl) doubtTitleEl.textContent = ui.doubtTitle || "Have a doubt about this prescription?";
+        if (doubtSubEl) doubtSubEl.textContent = ui.doubtSub || "Tap below to speak your question aloud to Mr.Doc.";
+        if (doubtBtnLabelEl) doubtBtnLabelEl.textContent = ui.doubtBtn || "Speak your doubt";
+        renderPrescriptionTranslationStatus();
         const title = $("#prescription-demo-title");
         title.textContent = displayData.title;
         $("#prescription-demo-source").replaceChildren(...(displayData.sourceDetails || []).map(([label, value]) => {
@@ -6300,8 +6430,22 @@
               void narratePrescriptionDemo(idx);
             }
           };
+          const cardHead = document.createElement("div");
+          cardHead.className = "demo-card-head";
           const heading = document.createElement("h2");
           heading.textContent = beat.title;
+          cardHead.append(heading);
+          if (beat.id === "clinic") {
+            const clinicBadge = document.createElement("span");
+            clinicBadge.className = "demo-clinic-badge";
+            clinicBadge.textContent = ui.clinicDoneBadge || "Already done at clinic · Do not repeat";
+            cardHead.append(clinicBadge);
+          }
+          const hearPill = document.createElement("span");
+          hearPill.className = "demo-card-hear-pill";
+          hearPill.setAttribute("aria-hidden", "true");
+          hearPill.textContent = ui.tapToHear || "Tap to hear";
+          cardHead.append(hearPill);
           const appendWordTokens = (targetEl, text) => {
             for (const token of String(text).split(/(\s+)/)) {
               if (!token) continue;
@@ -6316,16 +6460,36 @@
             }
           };
           const list = document.createElement("ul");
-          list.className = "demo-beat-lines";
+          list.className = beat.id === "medicines" ? "demo-beat-lines demo-med-list" : "demo-beat-lines";
           if (beat.items?.length) {
             for (const entry of beat.items) {
               const li = document.createElement("li");
-              li.className = "demo-beat-line demo-key-line";
-              const keyEl = document.createElement("strong");
-              keyEl.className = "demo-line-label";
-              appendWordTokens(keyEl, entry.label);
-              li.append(keyEl, document.createTextNode(" · "));
-              appendWordTokens(li, entry.text);
+              if (beat.id === "medicines") {
+                li.className = "demo-beat-line demo-med-row";
+                const titleRow = document.createElement("div");
+                titleRow.className = "demo-med-title-row";
+                const keyEl = document.createElement("strong");
+                keyEl.className = "demo-line-label demo-med-name";
+                appendWordTokens(keyEl, entry.label);
+                titleRow.append(keyEl);
+                if (entry.needsReview) {
+                  const reviewBadge = document.createElement("span");
+                  reviewBadge.className = "demo-review-badge";
+                  reviewBadge.textContent = ui.needsReviewBadge || "Needs review";
+                  titleRow.append(reviewBadge);
+                }
+                const schedEl = document.createElement("div");
+                schedEl.className = "demo-med-schedule";
+                appendWordTokens(schedEl, entry.text);
+                li.append(titleRow, schedEl);
+              } else {
+                li.className = "demo-beat-line demo-key-line";
+                const keyEl = document.createElement("strong");
+                keyEl.className = "demo-line-label";
+                appendWordTokens(keyEl, entry.label);
+                li.append(keyEl, document.createTextNode(" · "));
+                appendWordTokens(li, entry.text);
+              }
               list.append(li);
             }
           } else {
@@ -6336,16 +6500,30 @@
               list.append(li);
             }
           }
-          card.append(heading, list);
+          card.append(cardHead, list);
           return card;
         }));
         setPrescriptionSpeakerUi(false);
-        switchPage("prescription-demo");
-        title.focus();
-        if (voice) {
+        return title;
+      }
+
+      function renderPrescriptionCardView(viewData, preloadedAudio = "", restoring = false) {
+        if (!viewData) return;
+        guideEngine?.cancel();
+        stopPrescriptionNarration();
+        const title = populatePrescriptionCardDom(viewData);
+        switchPage("prescription-demo", { skipPrescriptionDom: true, fromPopstate: restoring });
+        if (!restoring && window.history?.state?.prescriptionRecordId !== viewData.recordId) {
+          try {
+            history.replaceState({ ...history.state, prescriptionRecordId: viewData.recordId || null }, "");
+          } catch (_) {}
+        }
+        title?.focus();
+        if (viewData.isSample === false) void translateOpenPrescription();
+        if (voice && !restoring) {
           setPrescriptionSpeakerUi(true, pUiLang().choosePrompt);
           const promptPromise = preloadedAudio && viewData.isSample === false
-            ? speakText(viewData.summary, preloadedAudio, true)
+            ? speakText(prescriptionDemo.summary, preloadedAudio, true)
             : speakText("Would you like a quick summary, the full details, or to ask a question?");
           void promptPromise.finally(() => {
             if (!prescriptionNarration && activePage === "prescription-demo") {
@@ -6359,6 +6537,15 @@
         const viewData = buildRealPrescriptionData(record);
         if (!viewData) return;
         renderPrescriptionCardView(viewData, audio);
+      }
+
+      function restorePrescriptionRoute(state) {
+        if (state?.mrdocPage !== "prescription-demo") return false;
+        const record = personalRecords().find((item) => item.id === state.prescriptionRecordId);
+        if (!record) return false;
+        S.curRecord = record.id;
+        renderPrescriptionCardView(buildRealPrescriptionData(record), "", true);
+        return true;
       }
 
       function openPrescriptionDemo() {
@@ -6385,13 +6572,24 @@
         if (prescriptionNarration || window.MrDocIsSpeaking?.()) interruptAndListen();
         else void narratePrescriptionDemo(0);
       };
+      $("#ask-prescription-doubt")?.addEventListener("click", () => {
+        stopPrescriptionNarration();
+        stopSpeech();
+        if (typeof window.MrDocStartVoiceChat === "function") {
+          window.MrDocStartVoiceChat({ interrupted: false });
+        }
+      });
       $("#demo-choice-summary")?.addEventListener("click", async () => {
         if (!prescriptionDemo) return;
         stopPrescriptionNarration();
         stopSpeech();
-        setPrescriptionSpeakerUi(true, activeVoiceLang() === "hi" ? "छोटा सारांश" : "Quick summary");
+        const ui = pUiLang();
+        const summarySpeech = S.lang !== "en" && prescriptionDemo.isSample !== false && ui.sampleSummary
+          ? ui.sampleSummary
+          : prescriptionDemo.summary;
+        setPrescriptionSpeakerUi(true, ui.quickSummary || "Quick summary");
         try {
-          await speakText(prescriptionDemo.summary);
+          await speakText(summarySpeech);
         } finally {
           if (activePage === "prescription-demo") {
             setPrescriptionSpeakerUi(false);
@@ -6768,15 +6966,25 @@
         else delete resource.note;
       }
 
+      function cleanMedicineSchedule(value, medicine) {
+        const schedule = stringValue(value).trim();
+        if (!medicine.name || !medicine.strength) return schedule;
+        const escapePattern = (part) => part.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const prefix = new RegExp(`^${escapePattern(medicine.name)}[\\s·,:–—-]+${escapePattern(medicine.strength)}(?=$|[\\s·,:–—-])(?:[\\s·,:–—-]+)?`, "i");
+        return schedule.replace(prefix, "");
+      }
+
       function renderMedicineReviewFields(medicine = {}) {
-        return Object.entries(medicineReviewFields).map(([field, label]) => {
+        const labels = { name: "మందు పేరు", strength: "బలం", dosage: "మోతాదు", form: "మందు రూపం", frequency: "ఎన్నిసార్లు", timing: "ఎప్పుడు", duration: "ఎన్ని రోజులు", instructions: "ఇతర సూచనలు" };
+        return Object.entries(medicineReviewFields).map(([field, english]) => {
+          const label = reviewText(english, labels[field]);
           const value = medicine[field] || "";
           const difference = medicine.ocrDifferences?.[field];
           const checked = medicine.checkedFields?.[field] === value;
           return `<div data-review-control>
             <label>${label}<input data-med-field="${field}" value="${esc(value)}" autocomplete="off"></label>
-            ${difference ? `<p class="ocr-field-review">First reading: ${esc(difference.first || "blank")} · Second reading: ${esc(difference.second || "blank")}</p>` : ""}
-            <label class="medicine-confirm-check"><input type="checkbox" data-med-checked="${field}" ${checked ? "checked" : ""}>Checked ${label.toLowerCase()} against the original</label>
+            ${difference ? `<p class="ocr-field-review">${reviewText("First reading", "మొదటి పఠనం")}: ${esc(difference.first || reviewText("blank", "ఖాళీ"))} · ${reviewText("Second reading", "రెండో పఠనం")}: ${esc(difference.second || reviewText("blank", "ఖాళీ"))}</p>` : ""}
+            <label class="medicine-confirm-check"><input type="checkbox" data-med-checked="${field}" ${checked ? "checked" : ""}>${reviewText(`Checked ${english.toLowerCase()} against the original`, `${label}: అసలు చీటీతో పోల్చి చూశాను`)}</label>
           </div>`;
         }).join("");
       }
@@ -6827,8 +7035,8 @@
         };
         const medicineMarkup = medicines.map(({ medicine, index }) => `
           <article class="ocr-uncertain-item" data-review-med="${index}">
-            <h3>Medicine details to check</h3>
-            <p>Leave unclear fields unchecked. A checked blank means that detail was not written.</p>
+            <h3>${reviewText("Medicine details to check", "పరిశీలించాల్సిన మందుల వివరాలు")}</h3>
+            <p>${reviewText("Leave unclear fields unchecked. A checked blank means that detail was not written.", "స్పష్టంగా లేనివాటికి టిక్ పెట్టవద్దు. ఖాళీకి టిక్ పెడితే ఆ వివరాన్ని చీటీలో రాయలేదని అర్థం.")}</p>
             <p><b>As written:</b> ${esc(medicine.sourceText || medicine.rawText || "No clear line was read")}</p>
             ${medicine.reviewReason ? `<p class="ocr-field-review">${esc(medicine.reviewReason)}</p>` : ""}
             <div class="ocr-uncertain-fields">${renderMedicineReviewFields(medicine)}</div>
@@ -6838,12 +7046,17 @@
           <article class="ocr-uncertain-item" data-review-generic="${index}"><h3>${esc(reviewFieldLabel(item, index))}</h3>
           ${item.reason ? `<p>${esc(item.reason)}</p>` : ""}
           ${item.sourceText ? `<p><b>As written:</b> ${esc(item.sourceText)}</p>` : ""}
-          <label>Your correction<input data-review-field="${esc(item.field)}" data-review-index-value="${index}" value="${esc(item.value)}"></label>
+          <label>${reviewText("Your correction", "మీ సవరణ")}<input data-review-field="${esc(item.field)}" data-review-index-value="${index}" value="${esc(item.value)}"></label>
           ${item.alternatives.length ? `<div class="medicine-alternatives"><span>Possible readings:</span>${item.alternatives.map((option) => `<button type="button" class="review-alternative" data-review-index="${index}" data-value="${esc(option)}">${esc(option)}</button>`).join("")}</div>` : ""}</article>`).join("");
         const transcriptOnlyReview = !fieldMarkup && !medicineMarkup;
-        content.innerHTML = `${preview ? `<figure class="ocr-review-preview"><figcaption>Original upload</figcaption><img src="${esc(preview)}" alt="Uploaded medical document"></figure>` : ""}${fieldMarkup}${medicineMarkup}${transcriptOnlyReview ? `<article class="ocr-uncertain-item"><h3>Text that needs a second look</h3><p>Some text could not be read confidently. Correct the marked [unclear] parts below, or leave them unresolved.</p><label>Corrected transcription<textarea data-review-transcription rows="5">${esc(record.verbatimTranscription)}</textarea></label></article>` : ""}<section class="ocr-add-medicine"><h3>Add another medicine</h3><p>Enter only details shown on the prescription or confirmed by your clinician.</p><button type="button" class="btn-sm btn-sec" data-add-review-medicine>＋ Add medicine</button><div data-new-medicines></div></section>`;
+        content.innerHTML = `${preview ? `<figure class="ocr-review-preview"><figcaption>${reviewText("Original upload", "అసలు చిత్రం")}</figcaption><img src="${esc(preview)}" alt="Uploaded medical document"></figure>` : ""}${fieldMarkup}${medicineMarkup}${transcriptOnlyReview ? `<article class="ocr-uncertain-item"><h3>Text that needs a second look</h3><p>Some text could not be read confidently. Correct the marked [unclear] parts below, or leave them unresolved.</p><label>Corrected transcription<textarea data-review-transcription rows="5">${esc(record.verbatimTranscription)}</textarea></label></article>` : ""}<section class="ocr-add-medicine"><h3>${reviewText("Add another medicine", "మరో మందును జోడించండి")}</h3><p>Enter only details shown on the prescription or confirmed by your clinician.</p><button type="button" class="btn-sm btn-sec" data-add-review-medicine>${reviewText("＋ Add medicine", "＋ మందు జోడించండి")}</button><div data-new-medicines></div></section>`;
         overlay.hidden = false;
         const dialog = overlay.querySelector(".ocr-review-dialog");
+        dialog?.querySelector(".health-source-tag").replaceChildren(reviewText("Only unclear details need your attention", "అస్పష్టమైన వివరాలను పరిశీలించండి"));
+        dialog?.querySelector(".ocr-review-dialog-head p").replaceChildren(reviewText("Compare each flagged item with the original upload. Clear details are already saved.", "గుర్తించిన ప్రతి వివరాన్ని అసలు చిత్రంతో పోల్చండి. స్పష్టమైన వివరాలు ఇప్పటికే సేవ్ అయ్యాయి."));
+        $("#ocr-review-title").textContent = reviewText("Please check these parts", "ఈ వివరాలను పరిశీలించండి");
+        $("#ocr-review-close").textContent = reviewText("Review later", "తర్వాత పరిశీలించండి");
+        $("#ocr-review-save").textContent = reviewText("Save corrections", "సవరణలను సేవ్ చేయండి");
         dialog?.focus();
         $("#ocr-review-save").disabled = false;
         const closeReview = () => { overlay.hidden = true; document.querySelector(".chat-rec-review-action")?.focus(); };
@@ -8220,7 +8433,7 @@
           members:S.familyMembers.map(m => ({id:m.id,label:`${m.name || m.relation} (${m.relation})`})),
           appointments:[...S.appointments].filter(a => !a.date || a.date >= new Date().toLocaleDateString("en-CA")).sort((a,b) => `${a.date} ${a.time}`.localeCompare(`${b.date} ${b.time}`)).map(a => ({id:a.id,label:[a.facility || "Appointment",a.date,a.time].join(" · ")})),
           medicines:records.flatMap(r => r.medicinesConfirmed ? (r.medicines || []).flatMap((m,i) => m.userVerified && !m.needsReview && m.name && m.name.toLowerCase() !== "illegible" ? [{recordId:r.id,medicineIndex:i,label:[m.name,m.strength || m.dosage,r.date].filter(Boolean).join(" · ")}] : []) : []),
-          careSuggestions:records.filter(r => !isDemo(r)).flatMap(r => (r.translations?.[S.lang]?.selfCareTips || r.selfCareTips || []).map(message => ({recordId:r.id,message,label:message})))
+          careSuggestions:records.filter(r => !isDemo(r)).flatMap(r => (currentRecordTranslation(r, S.lang)?.selfCareTips || r.selfCareTips || []).map(message => ({recordId:r.id,message,label:message})))
         };
       }
       const voiceActions = window.MrDocVoiceActions?.create({getContext:voiceActionContext});
@@ -8365,7 +8578,7 @@
           const record=S.records.find(r=>r.id===v.id); if(!record)return "That report is no longer available.";
           S.curRecord=record.id; switchPage("records");
           if(task.action === "printReport")return manual("#print-record","Check the selected report, then tap Print / PDF to export it.");
-          return task.action === "readReport" ? String(record.translations?.[S.lang]?.summary || record.summary || "This report has no readable summary.") : "Your selected report is open. You can ask me about it.";
+          return task.action === "readReport" ? String(currentRecordTranslation(record, S.lang)?.summary || record.summary || "This report has no readable summary.") : "Your selected report is open. You can ask me about it.";
         }
         if (task.action === "visitGuide") { switchPage("appointments"); document.querySelector(`[data-visit-guide="${CSS.escape(v.id)}"]`)?.click(); return "Your visit guide is open. You can say next page, previous page, or more questions."; }
         if (["nextQuestions","previousQuestions","moreQuestions"].includes(task.action)) {
@@ -9035,6 +9248,7 @@
         const apply = () => {
           root.dataset.theme = theme;
           try { localStorage.setItem("mrdoc-theme", theme); } catch (_) {}
+          document.getElementById("mrdoc-theme-color")?.setAttribute("content", theme === "dark" ? "#111a20" : "#ffffff");
           themeButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.theme === theme)));
           syncSettingsUI();
         };
@@ -9385,7 +9599,7 @@
         const days = repeat === "weekly" ? [...$("#medicine-reminder-days").querySelectorAll("input:checked")].map((input) => Number(input.value)) : [];
         const today = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
         const validTarget = type === "care"
-          ? Boolean(record && !isDemo(record) && !isUnavailable(record) && [...(record.selfCareTips || []), ...(record.translations?.[S.lang]?.selfCareTips || [])].includes($("#medicine-reminder-medicine-name").textContent))
+          ? Boolean(record && !isDemo(record) && !isUnavailable(record) && [...(record.selfCareTips || []), ...(currentRecordTranslation(record, S.lang)?.selfCareTips || [])].includes($("#medicine-reminder-medicine-name").textContent))
           : Boolean(record?.medicinesConfirmed && medicine?.userVerified && !medicine.needsReview);
         if (!validTarget || !time || !startDate || startDate < today || (endDate && endDate < startDate) || (repeat === "weekly" && !days.length)) {
           notify("Check the time, date range, and selected reminder days.", true);
@@ -9414,26 +9628,125 @@
       const langLabel = $("#cur-lang-label");
       const LANG_MAP = { en: "ENG", hi: "HIN", te: "TEL", ta: "TAM" };
 
-      async function ensureRecordTranslations(language) {
-        if (language === "en") return;
-        const missing = personalRecords().filter((record) => !record.translations?.[language]);
-        for (const record of missing) {
+      let activeTranslationAbort = new AbortController();
+      const inflightRecordTranslations = new Map();
+
+      function setLanguageTranslationBusy(busy, language = S.lang) {
+        if (langBtn) {
+          langBtn.classList.toggle("is-translating", Boolean(busy));
+          langBtn.setAttribute("aria-busy", String(Boolean(busy)));
+        }
+        document.querySelectorAll("[data-mobile-lang]").forEach((b) => {
+          b.classList.toggle("is-translating", Boolean(busy) && b.dataset.mobileLang === language);
+        });
+      }
+
+      function renderPrescriptionTranslationStatus() {
+        const banner = $("#prescription-demo-translating");
+        if (!banner) return;
+        const record = prescriptionDemo?.isSample === false
+          ? S.records.find((item) => item.id === prescriptionDemo.recordId)
+          : null;
+        const language = activeVoiceLang();
+        banner.hidden = !record || isRecordFullyTranslated(record, language);
+        if (banner.hidden) return;
+
+        const pending = inflightRecordTranslations.get(translationRequestKey(record, language));
+        const loading = Boolean(pending && !pending.signal?.aborted && pending.sourceKey === JSON.stringify(recordTranslationSource(record)));
+        const labels = {
+          en: ["Showing original", "Retry translation"],
+          hi: ["मूल पर्चा दिखाया जा रहा है", "अनुवाद फिर से करें"],
+          te: ["అసలు చీటీ చూపబడుతోంది", "అనువాదాన్ని మళ్లీ ప్రయత్నించండి"],
+          ta: ["அசல் சீட்டு காட்டப்படுகிறது", "மொழிபெயர்ப்பை மீண்டும் முயலவும்"],
+        };
+        const [original, retryLabel] = labels[language] || labels.en;
+        banner.querySelector(".demo-translating-spinner").hidden = !loading;
+        $("#prescription-demo-translating-text").textContent = loading
+          ? (PRESCRIPTION_UI_I18N[language] || PRESCRIPTION_UI_I18N.en).translatingBanner
+          : original;
+        const retry = $("#prescription-demo-translation-retry");
+        retry.hidden = loading;
+        retry.textContent = retryLabel;
+        retry.onclick = () => void translateOpenPrescription();
+      }
+
+      function translationRequestKey(record, language) {
+        return JSON.stringify([record.id, language]);
+      }
+
+      async function translateOpenPrescription() {
+        if (prescriptionDemo?.isSample !== false) return;
+        const record = S.records.find((item) => item.id === prescriptionDemo.recordId);
+        const language = activeVoiceLang();
+        const updated = await translateSingleRecord(record, language, activeTranslationAbort?.signal);
+        if (updated && activePage === "prescription-demo" &&
+            prescriptionDemo?.recordId === record.id && activeVoiceLang() === language) {
+          populatePrescriptionCardDom(buildRealPrescriptionData(record));
+        }
+      }
+
+      async function translateSingleRecord(record, language, signal) {
+        if (!record || isRecordFullyTranslated(record, language) || signal?.aborted) return false;
+        const sourceKey = JSON.stringify(recordTranslationSource(record));
+        const key = translationRequestKey(record, language);
+        const existing = inflightRecordTranslations.get(key);
+        if (existing?.record === record && existing.sourceKey === sourceKey && !existing.signal?.aborted) return existing.task;
+        const request = { record, sourceKey, signal, task: null };
+        request.task = (async () => {
           try {
             const data = await requestJson(CONFIG.translateEndpoint, {
               language,
-              record: {
-                summary: record.summary || "",
-                abnormalExplanation: record.abnormalExplanation || "",
-                selfCareTips: record.selfCareTips || [],
-                doctorQuestions: record.doctorQuestions || [],
-              },
-            });
+              record: JSON.parse(sourceKey),
+            }, signal, 45000);
+            if (signal?.aborted || inflightRecordTranslations.get(key) !== request ||
+                !S.records.includes(record) || sourceKey !== JSON.stringify(recordTranslationSource(record))) return false;
+            const translation = normalizeRecordTranslation({ ...data.translation, sourceKey });
+            if (!translation.summary.trim() ||
+                translation.medicineSchedules.length < Math.min(record.medicines?.length || 0, 20)) return false;
             record.translations ||= {};
-            record.translations[language] = data.translation;
+            record.translations[language] = translation;
             save();
+            return true;
           } catch (_) {
-            // Preserve the original record when the translation service is unavailable.
+            return false;
+          } finally {
+            if (inflightRecordTranslations.get(key) === request) inflightRecordTranslations.delete(key);
+            renderPrescriptionTranslationStatus();
           }
+        })();
+        inflightRecordTranslations.set(key, request);
+        renderPrescriptionTranslationStatus();
+        return request.task;
+      }
+
+      async function ensureRecordTranslations(language, signal) {
+        if (language === "en") return;
+        const missing = personalRecords().filter((record) => !isRecordFullyTranslated(record, language));
+        if (!missing.length) return;
+        const activeId = (activePage === "prescription-demo" && prescriptionDemo?.recordId) || S.curRecord || "";
+        missing.sort((a, b) => (a.id === activeId ? -1 : b.id === activeId ? 1 : 0));
+        setLanguageTranslationBusy(true, language);
+        try {
+          for (let i = 0; i < missing.length; i += 2) {
+            if (signal?.aborted) return;
+            const batch = missing.slice(i, i + 2);
+            const results = await Promise.all(
+              batch.map(async (record) => {
+                const updated = await translateSingleRecord(record, language, signal);
+                if (updated && !signal?.aborted && activeVoiceLang() === language && activePage === "prescription-demo" && prescriptionDemo?.recordId === record.id) {
+                  populatePrescriptionCardDom(buildRealPrescriptionData(record));
+                }
+                return updated;
+              }),
+            );
+            if (signal?.aborted) return;
+            if (results.some(Boolean) && activePage !== "chat" && activePage !== "prescription-demo") {
+              if (!$("#page-records-content .ocr-correction-disclosure[open]") &&
+                  !$("#ocr-review-overlay:not([hidden])")) renderActivePage();
+            }
+          }
+        } finally {
+          if (!signal?.aborted) setLanguageTranslationBusy(false, language);
         }
       }
 
@@ -9452,6 +9765,10 @@
       }
       async function setInterfaceAndVoiceLanguage(nextLang, { translateRecords = true } = {}) {
         if (!["en", "hi", "te", "ta"].includes(nextLang)) return;
+        activeTranslationAbort.abort();
+        activeTranslationAbort = new AbortController();
+        setLanguageTranslationBusy(false, nextLang);
+        if (activePage === "prescription-demo") stopPrescriptionNarration();
         stopSpeech();
         S.lang = nextLang;
         S.voiceLang = nextLang;
@@ -9460,11 +9777,11 @@
         updateLangUI();
         updateSpeechUI();
         renderChat();
+        if ($("#prescription-demo-message")) renderPrescriptionDemoMessage();
         renderDrawerChats();
         if (activePage !== "chat") renderActivePage();
-        if (translateRecords) {
-          await ensureRecordTranslations(nextLang);
-          if (activePage !== "chat") renderActivePage();
+        if (translateRecords && nextLang !== "en") {
+          await ensureRecordTranslations(nextLang, activeTranslationAbort.signal);
         }
       }
       updateLangUI();
@@ -9516,25 +9833,35 @@
 
       // Browser Back / Forward navigation inside the workspace (keeps Brave Back button on last visited view)
       (() => {
-        const initialPage = getHashPage() || activePage || "chat";
-        try {
-          window.history?.replaceState?.(
-            {
-              mrdocPage: initialPage,
-              curRecord: S.curRecord || null,
-              familySelectedMemberId: S.familySelectedMemberId || "",
-            },
-            "",
-            initialPage === "chat" && !location.hash ? location.pathname + location.search : `#page=${encodeURIComponent(initialPage)}`,
-          );
-        } catch (_) {}
-        if (initialPage !== activePage) {
-          switchPage(initialPage, { fromPopstate: true });
+        const initialState = window.history?.state;
+        if (location.hash === "#page=prescription-demo" && initialState?.prescriptionRecordId) {
+          void accountReady.then(() => {
+            if (location.hash === "#page=prescription-demo" && !restorePrescriptionRoute(initialState)) {
+              switchPage("records");
+            }
+          });
+        } else {
+          const initialPage = getHashPage() || activePage || "chat";
+          try {
+            window.history?.replaceState?.(
+              {
+                mrdocPage: initialPage,
+                curRecord: S.curRecord || null,
+                familySelectedMemberId: S.familySelectedMemberId || "",
+              },
+              "",
+              initialPage === "chat" && !location.hash ? location.pathname + location.search : `#page=${encodeURIComponent(initialPage)}`,
+            );
+          } catch (_) {}
+          if (initialPage !== activePage) {
+            switchPage(initialPage, { fromPopstate: true });
+          }
         }
         window.addEventListener("popstate", (event) => {
           const state = event.state;
+          if (state?.prescriptionRecordId && restorePrescriptionRoute(state)) return;
           let targetPage = state?.mrdocPage || getHashPage() || "chat";
-          if (targetPage === "prescription-demo" && !prescriptionDemo) {
+          if (targetPage === "prescription-demo" && (!prescriptionDemo || state?.prescriptionRecordId)) {
             targetPage = "records";
           }
           if (state && "curRecord" in state) S.curRecord = state.curRecord;

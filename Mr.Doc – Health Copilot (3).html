@@ -9,6 +9,9 @@
       name="viewport"
       content="width=device-width, initial-scale=1, viewport-fit=cover"
     />
+    <meta name="theme-color" content="#ffffff" id="mrdoc-theme-color" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
     <link
       rel="preload"
       as="image"
@@ -22,14 +25,16 @@
     <script>
       (() => {
         try {
-          document.documentElement.dataset.theme =
-            localStorage.getItem("mrdoc-theme") === "dark" ? "dark" : "light";
+          const isDark = localStorage.getItem("mrdoc-theme") === "dark";
+          document.documentElement.dataset.theme = isDark ? "dark" : "light";
+          const meta = document.getElementById("mrdoc-theme-color");
+          if (meta) meta.setAttribute("content", isDark ? "#111a20" : "#ffffff");
         } catch (_) {
           document.documentElement.dataset.theme = "light";
         }
       })();
     </script>
-    <link rel="stylesheet" href="styles.css?v=20261202c" />
+    <link rel="stylesheet" href="styles.css?v=translation-review" />
     <link rel="stylesheet" href="motion-tokens.css?v=20261128h" />
     <link rel="stylesheet" href="guide-overlay.css?v=20261130d" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -428,26 +433,43 @@
       </div>
       <div class="page-view" id="view-prescription-demo">
         <section class="full-page-container prescription-demo-record" aria-labelledby="prescription-demo-title">
-          <div class="demo-header-row">
-            <div>
-              <p class="prescription-demo-tag">Medical Records · Practice sample</p>
-              <h1 id="prescription-demo-title" tabindex="-1"></h1>
-              <p class="demo-subtitle">Sample layout showing how Mr.Doc organizes a prescription. Follow instructions from your own doctor.</p>
+          <div class="demo-header-card">
+            <div class="demo-header-row">
+              <div>
+                <p class="prescription-demo-tag">Medical Records · Practice sample</p>
+                <h1 id="prescription-demo-title" tabindex="-1"></h1>
+                <p class="demo-subtitle">Sample layout showing how Mr.Doc organizes a prescription. Follow instructions from your own doctor.</p>
+              </div>
+              <div class="demo-header-actions">
+                <button class="btn-sm btn-sec" id="finish-prescription-demo" type="button">Continue to chat</button>
+              </div>
             </div>
-            <div class="demo-header-actions">
-              <button class="btn-sm btn-sec demo-voice-btn" id="listen-prescription-demo" type="button">Listen</button>
-              <button class="btn-sm btn-pri" id="finish-prescription-demo" type="button">Continue to chat</button>
-            </div>
+            <dl id="prescription-demo-source" aria-label="Sample prescription details"></dl>
           </div>
-          <dl id="prescription-demo-source" aria-label="Sample prescription details"></dl>
+          <div id="prescription-demo-translating" class="demo-translating-banner" hidden>
+            <span class="demo-translating-spinner" aria-hidden="true" hidden></span>
+            <span id="prescription-demo-translating-text" role="status"></span>
+            <button type="button" class="btn-sm btn-sec" id="prescription-demo-translation-retry" hidden>Retry translation</button>
+          </div>
           <div id="prescription-demo-choice" class="demo-choice-bar">
-            <span>Would you like a quick summary, the full explanation, or to ask a question?</span>
+            <span class="demo-choice-label">Would you like a quick summary, the full explanation, or to ask a question?</span>
             <div class="demo-choice-actions">
               <button class="btn-sm btn-sec" id="demo-choice-summary" type="button">Quick summary</button>
               <button class="btn-sm btn-pri" id="demo-choice-full" type="button">Full walkthrough</button>
+              <button class="btn-sm btn-sec demo-voice-btn" id="listen-prescription-demo" type="button">Listen</button>
             </div>
           </div>
           <div id="prescription-demo-details" class="demo-beats-list"></div>
+          <section id="prescription-demo-doubt-card" class="demo-doubt-card" aria-labelledby="prescription-demo-doubt-title">
+            <div class="demo-doubt-copy">
+              <h2 id="prescription-demo-doubt-title">Have a doubt about this prescription?</h2>
+              <p id="prescription-demo-doubt-sub">Tap below to speak your question aloud to Mr.Doc.</p>
+            </div>
+            <button class="btn-sm btn-pri demo-doubt-mic-btn" id="ask-prescription-doubt" data-mobile-guide-id="mda-voice-btn" type="button">
+              <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/></svg>
+              <span id="ask-prescription-doubt-label">Speak your doubt</span>
+            </button>
+          </section>
         </section>
       </div>
     </main>
@@ -781,7 +803,7 @@
     <script src="health-knowledge-pack.js?v=20261202c"></script>
     <script src="local-intent-resolver.js?v=20261202c"></script>
     <script src="/entry/prescription-demo.js?v=20261130d"></script>
-    <script src="app.js?v=guest-direct"></script>
+    <script src="app.js?v=prescription-review-te"></script>
     <script>
       // Keep the illustrated stage as the default. Add ?preview3d=1 when
       // explicitly reviewing the GLB character through a local server.

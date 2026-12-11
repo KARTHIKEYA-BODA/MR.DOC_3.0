@@ -3144,6 +3144,25 @@ class Handler(SimpleHTTPRequestHandler):
                         "summary": str(sample_raw.get("summary") or "")[:900],
                         "sections": sections_clean,
                     }
+                controls_raw = context_raw.get("uiControls")
+                if isinstance(controls_raw, list):
+                    controls_clean = []
+                    for item in controls_raw[:80]:
+                        if not isinstance(item, dict):
+                            continue
+                        cid = str(item.get("id") or "")[:80].strip()
+                        label = str(item.get("label") or "")[:120].strip()
+                        if not cid or not label:
+                            continue
+                        controls_clean.append({
+                            "id": cid,
+                            "label": label,
+                            "container": str(item.get("container") or "")[:30].strip(),
+                            "page": str(item.get("page") or "")[:40].strip(),
+                            "destructive": bool(item.get("destructive")),
+                        })
+                    if controls_clean:
+                        context["uiControls"] = controls_clean
                 chat_id = str(data.get("conversationId") or "")[:80]
                 chat = next((chat for chat in workspace.get("chats", []) if isinstance(chat, dict) and chat.get("id") == chat_id), {})
                 state = normalize_state(chat.get("assistantState"))

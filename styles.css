@@ -6933,11 +6933,65 @@ body.vo-open .mda {
   color: rgba(255, 255, 255, 0.92);
   text-shadow: 0 2px 10px rgba(15, 23, 42, 0.45);
 }
-@media (max-width: 760px) {
+@media (max-width: 767px) {
+  #voice-recording-overlay:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-start;
+    padding: max(48px, calc(env(safe-area-inset-top) + 36px)) 16px max(18px, calc(env(safe-area-inset-bottom) + 12px));
+    overflow-y: auto;
+  }
   #voice-recording-overlay > #sb {
-    position: static;
-    transform: scale(0.75);
-    margin-bottom: -24px;
+    position: relative;
+    inset: auto;
+    transform: none;
+    width: 100%;
+    max-width: none;
+    height: clamp(270px, 44dvh, 380px);
+    min-height: 240px;
+    margin: 0 auto;
+    padding: 0;
+    border: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: flex-end;
+    flex: none;
+  }
+  #voice-recording-overlay > #sb .stage {
+    width: min(300px, 76vw);
+    height: clamp(230px, 38dvh, 340px);
+    max-height: 100%;
+  }
+  #voice-recording-overlay > #sb .figure {
+    height: 100%;
+    max-height: 100%;
+    width: auto;
+    max-width: 100%;
+  }
+  #voice-recording-overlay > #sb .cap {
+    display: block;
+    margin-top: 4px;
+    font-size: 16px;
+    font-weight: 700;
+  }
+  #voice-recording-overlay .vo-stage {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    width: min(680px, 92vw);
+    margin: 12px auto 0;
+    flex: none;
+  }
+  #voice-recording-overlay .vo-command-help {
+    position: relative;
+    left: auto;
+    bottom: auto;
+    transform: none;
+    margin-top: auto;
+    flex: none;
   }
 }
 .vo-prefilled {
@@ -11741,14 +11795,14 @@ html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
     display: none !important;
   }
 
-  /* Fixed Mobile Header with safe-area & status bar clearance across all phones */
+  /* Fixed Mobile Header with safe-area & legible status bar strip across light & dark modes */
   .top-bar {
     position: sticky;
     top: 0;
     z-index: 960;
     height: auto;
-    min-height: calc(58px + var(--mobile-safe-top));
-    padding-top: var(--mobile-safe-top);
+    min-height: calc(54px + env(safe-area-inset-top));
+    padding-top: calc(env(safe-area-inset-top) + 8px);
     padding-bottom: 8px;
     padding-left: max(14px, env(safe-area-inset-left));
     padding-right: max(14px, env(safe-area-inset-right));
@@ -11756,6 +11810,20 @@ html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
     border-bottom: 1px solid var(--line);
     box-shadow: none;
     backdrop-filter: none;
+  }
+  .top-bar::before {
+    content: "";
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: env(safe-area-inset-top);
+    background: #17384b;
+    z-index: 965;
+    pointer-events: none;
+  }
+  html[data-theme="dark"] .top-bar::before {
+    background: #111a20;
   }
   .top-left {
     display: flex;

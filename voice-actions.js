@@ -68,7 +68,7 @@ function create(options={}){
   return t;
  }
  function handle(input){
-  let text=clean(normalizeRegionalCommand(input)); for(let i=0;i<2;i++)text=text.replace(/^(?:(?:hey|hi)[, ]+)?(?:i (?:want|would like)(?: you)? to |can you |could you |please )/i,'');const s=text.toLowerCase(),ctx=context();if(!s)return null;
+  let text=clean(normalizeRegionalCommand(input)); for(let i=0;i<2;i++)text=text.replace(/^(?:(?:hey|hi)[, ]+)?(?:tell me |i (?:want|would like)(?: you)? to |can you |could you |please )/i,'');const s=text.toLowerCase(),ctx=context();if(!s)return null;
  if(/^(?:please )?(?:cancel|never mind|nevermind|stop listening|close voice chat|close it|go back)$/.test(s)){reset();return result('close',{}, {close:true,reply:'Voice control is closed. Any unsaved form stays on screen for you to review.'});}
  // Navigation requests always use the existing visual guide, including indirect questions.
  const wantsGuide=/^(?:where\b|how\b|show\b|open\b|go to\b|take me\b|navigate\b|find\b)/.test(s);
@@ -83,7 +83,8 @@ function create(options={}){
  const editOne=text.match(/^(?:change|edit|update|set|fill) (?:my )?(full name|name|age|gender|sex|blood group|blood type|allergies|conditions|routine medicines|routine medications|health notes|personal notes)(?: field)?$/i);
  if(editOne){const field=profileAliases[editOne[1].toLowerCase()];flow={kind:'profile',values:{},field};return ask('What should I put for your '+profileFields[field]+'?');}
  let guideId='';
- if(wantsGuide){
+ if(/\b(?:clear|erase|delete|remove|wipe|reset)\b.*\b(?:all|saved|recorded|stored|browser)\b.*\b(?:data|records|history)\b/.test(s)&&!/\b(?:this|single|one|latest|last)\b/.test(s))guideId='clearAllData';
+ else if(wantsGuide){
    if(/\b(?:upload|add|import)\b/.test(s)&&/\b(?:reports?|records?|prescriptions?|documents?)\b/.test(s)&&!s.includes('family'))guideId='uploadRecord';
    else if(/\b(?:photo|camera)\b/.test(s)&&/\breport/.test(s))guideId='takeRecordPhoto';
    else if(/\b(?:qr|q r|qr code)\b/.test(s))guideId='openHealthQr';

@@ -1544,11 +1544,68 @@
         else { S.curRecord = record.id; switchPage("records", { assistant: true }); }
       }
 
+      function collectUiControlCatalog() {
+        const seen = new Set();
+        const catalog = [];
+        const roots = [
+          { el: $("#settings-overlay"), container: "settings", page: "" },
+          { el: $("#reminders-overlay"), container: "reminders", page: "" },
+          { el: $("#health-qr-overlay"), container: "qr", page: "" },
+          { el: $("#drawer"), container: "", page: "" },
+          { el: $(".top-bar"), container: "", page: "" },
+          ...document.querySelectorAll(".page-view"),
+        ];
+        for (const item of roots) {
+          const rootEl = item instanceof Element ? item : item.el;
+          if (!rootEl) continue;
+          const container = item instanceof Element ? "" : item.container;
+          const page = item instanceof Element ? String(rootEl.id || "").replace(/^view-/, "") : item.page;
+          rootEl.querySelectorAll("[data-guide-id], button[id], a.btn-sm[id], select[id]").forEach((node) => {
+            if (catalog.length >= 75) return;
+            const cid = String(node.dataset?.guideId || node.id || "").trim();
+            if (!cid || seen.has(cid)) return;
+            if (node.closest("[hidden]") && !["settings", "reminders", "qr"].includes(container) && !node.closest(".page-view")) return;
+            const rowTitle = node.closest(".settings-row")?.querySelector(".settings-label")?.textContent?.trim() || "";
+            const rawText = node.getAttribute("aria-label") || node.textContent || node.getAttribute("title") || "";
+            const cleanText = rawText.replace(/\s+/g, " ").trim();
+            const label = [cleanText, rowTitle && rowTitle !== cleanText ? rowTitle : ""].filter(Boolean).join(" · ").slice(0, 120);
+            if (!label) return;
+            seen.add(cid);
+            const destructive = Boolean(
+              node.classList?.contains("btn-danger") ||
+              /\b(?:delete|clear all|erase|wipe|sign out|log out|remove)\b/i.test(`${cid} ${label}`),
+            );
+            catalog.push({ id: cid, label, container, page, destructive });
+          });
+        }
+        return catalog;
+      }
+
       function executeQuickAction(qa) {
         if (!qa || typeof qa !== "object") return;
         if (qa.kind === "send" && qa.value) send(qa.value);
-        else if (qa.kind === "guide" && qa.target) guideEngine?.startGuide(qa.target);
+        else if (qa.kind === "guide" && qa.target) {
+          if (window.MrDocGuides?.GUIDES?.[qa.target]) {
+            guideEngine?.startGuide(qa.target);
+          } else {
+            const match = collectUiControlCatalog().find((c) => c.id === qa.target);
+            if (match) guideEngine?.startGuide({ dynamic: true, targetId: match.id, container: match.container, page: match.page, destructive: match.destructive, label: match.label });
+          }
+        }
         else if ((qa.kind === "navigate" || qa.kind === "page") && qa.target) {
+          if (qa.target === "settings") {
+            if ($("#settings-overlay")?.hidden) $("#drawer-settings-btn")?.click();
+            return;
+          }
+          if (qa.target === "reminders") {
+            renderReminderCenter();
+            $("#reminders-overlay").hidden = false;
+            return;
+          }
+          if (qa.target === "qr") {
+            openHealthQr();
+            return;
+          }
           switchPage(qa.target, { assistant: true });
           if (qa.target === "me" && qa.focusField) {
             requestAnimationFrame(() => {
@@ -8729,17 +8786,36 @@
         const v = action.values || {}, navigate = page => switchPage(page, { assistant: true });
         if (action.type === "guide") {
           const guideId = v.guideId;
-          if (guideId === "editProfileField" && !prepareProfileFieldGuide(v.field)) {
-            throw new Error("Choose a supported profile field to highlight.");
-          }
-          if (!window.MrDocGuides?.GUIDES?.[guideId]) throw new Error("That guided walkthrough is not available.");
+          const targetId = v.targetId || guideId;
           const gOpts = {
             ...(Array.isArray(v.stepPrompts) && v.stepPrompts.length ? { stepPrompts: v.stepPrompts } : {}),
             ...(typeof v.micHandoff === "string" && v.micHandoff.trim() ? { micHandoff: v.micHandoff.trim() } : {}),
           };
-          pendingGuideQueue.push({ id: guideId, options: gOpts });
+          let queuedId = null;
+          if (guideId && window.MrDocGuides?.GUIDES?.[guideId]) {
+            if (guideId === "editProfileField" && !prepareProfileFieldGuide(v.field)) {
+              throw new Error("Choose a supported profile field to highlight.");
+            }
+            queuedId = guideId;
+          } else if (targetId) {
+            const matchedCtrl = collectUiControlCatalog().find((c) => c.id === targetId);
+            if (!matchedCtrl && !document.querySelector(`[data-guide-id="${CSS.escape(targetId)}"]`) && !document.getElementById(targetId)) {
+              throw new Error("That guided walkthrough is not available.");
+            }
+            queuedId = {
+              dynamic: true,
+              targetId,
+              container: v.container || matchedCtrl?.container || "",
+              page: v.page || matchedCtrl?.page || "",
+              destructive: typeof v.destructive === "boolean" ? v.destructive : Boolean(matchedCtrl?.destructive),
+              label: matchedCtrl?.label || "",
+            };
+          } else {
+            throw new Error("That guided walkthrough is not available.");
+          }
+          pendingGuideQueue.push({ id: queuedId, options: gOpts });
           if (!pendingGuideStartId) {
-            pendingGuideStartId = guideId;
+            pendingGuideStartId = queuedId;
             pendingGuideOptions = gOpts;
           }
           return { status: "awaiting_user", message: "Follow the on-screen highlights to find the control you requested." };
@@ -8818,7 +8894,7 @@
           prewarmVoice: Boolean(voice), voiceLang: activeVoiceLang(), ...currentVoicePrefs(),
           ...(activeSendAttachments.length ? { attachments: activeSendAttachments.map(({ name, mimeType, data }) => ({ name, mimeType, data })) } : {}),
           ...(!cloudAuth ? { workspace: { ...S, chats: cur() ? [cur()] : [] } } : {}),
-          context: { page: activePage, selectedRecordId: (activePage === "prescription-demo" && prescriptionDemo?.recordId) || S.curRecord || "", selectedMemberId: activePage === "family-records" ? S.familySelectedMemberId : "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, timezoneOffset: new Date().getTimezoneOffset(), voiceLang: activeVoiceLang(),
+          context: { page: activePage, selectedRecordId: (activePage === "prescription-demo" && prescriptionDemo?.recordId) || S.curRecord || "", selectedMemberId: activePage === "family-records" ? S.familySelectedMemberId : "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, timezoneOffset: new Date().getTimezoneOffset(), voiceLang: activeVoiceLang(), uiControls: collectUiControlCatalog(),
             ...(activePage === "prescription-demo" && prescriptionDemo ? { activeSamplePrescription: { title: prescriptionDemo.title, summary: prescriptionDemo.summary, sections: prescriptionDemo.sections } } : {}) } }),
         isCurrent: id => cur()?.id === id,
         request: (payload, signal) => requestJson(CONFIG.assistantEndpoint, payload, signal, 90000),
@@ -9235,7 +9311,8 @@
         const apply = () => {
           root.dataset.theme = theme;
           try { localStorage.setItem("mrdoc-theme", theme); } catch (_) {}
-          document.getElementById("mrdoc-theme-color")?.setAttribute("content", theme === "dark" ? "#111a20" : "#ffffff");
+          document.getElementById("mrdoc-theme-color")?.setAttribute("content", theme === "dark" ? "#111a20" : "#17384b");
+          document.getElementById("mrdoc-color-scheme")?.setAttribute("content", theme === "dark" ? "dark" : "light");
           themeButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.theme === theme)));
           syncSettingsUI();
         };

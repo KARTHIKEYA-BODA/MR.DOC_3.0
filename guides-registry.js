@@ -415,6 +415,19 @@
         final: true,
       },
     ],
+    clearAllData: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first to open your preferences.",
+      },
+      {
+        targetId: "settings-clear-data",
+        say: "Here is Clear all data at the bottom of Settings. Tap it only when you want to permanently erase your saved records.",
+        autoClick: false,
+        keepUntilAction: true,
+        final: true,
+      },
+    ],
     signOut: [
       {
         targetId: "nav-signout",

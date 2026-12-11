@@ -32,7 +32,7 @@ GUIDE_IDS = (
     "openReminders", "openHealthQr", "openGuidance", "openTutorial",
     "openSettings", "openVoiceSettings", "changeVoiceStyle", "changeVoiceEnergy",
     "changeVoiceSpeed", "testVoice", "changeThemeInSettings", "changeLanguageInSettings",
-    "toggleReaderMode", "enableNotifications", "openMyHealthFromSettings",
+    "toggleReaderMode", "enableNotifications", "openMyHealthFromSettings", "clearAllData",
     "changeLanguage", "toggleDarkMode", "toggleLightMode", "newChat",
     "signOut", "openChatHistory", "expandSidebar", "openAttachMenu", "useChatMic", "backToChat",
 )
@@ -44,6 +44,8 @@ ACTION_TYPES = (
 )
 VALUE_FIELDS = {
     "guideId": "Guide ID from GUIDE_IDS when highlighting where to find or reach a UI control.",
+    "targetId": "Live control id from context.uiControls when highlighting an app control not listed in GUIDE_IDS.",
+    "container": "Optional container from context.uiControls (e.g. settings, reminders, qr) when using targetId.",
     "field": "Profile field name (e.g. name, age, gender, blood, allergies, conditions, meds, notes) when guideId is editProfileField.",
     "id": "Existing item ID when updating or deleting; never invent an ID.",
     "recordId": "Exact record ID from the catalog.",
@@ -79,7 +81,7 @@ _properties.update({
     "medicineIndex": {"type": "integer"},
     "days": {"type": "array", "items": {"type": "integer"}},
     "stepPrompts": {"type": "array", "description": "Optional natural spoken lines tailored to the user's exact phrasing for each step of the chosen guideId.", "items": {"type": "string"}},
-    "enabled": {"type": "boolean"}, "healed": {"type": "boolean"},
+    "enabled": {"type": "boolean"}, "healed": {"type": "boolean"}, "destructive": {"type": "boolean"},
     "changes": {"type": "object", "properties": {key: {"type": "string"} for key in PROFILE_FIELDS}},
 })
 UI_CARD_TYPES = ("medicines", "appointment", "record_snapshot", "quick_actions")
@@ -153,8 +155,9 @@ on-screen walkthrough, use type='guide' with the exact matching values.guideId i
 Available guideId values:
 - Navigation & chat: downloadRecords, uploadRecord, takeRecordPhoto, openRecords, openAppointments, doctorVisitQuestions, openTimeline, openHealthDetails, openFamilyRecords, manageFamily, openReminders, openHealthQr, openGuidance, openTutorial, newChat, backToChat, openChatHistory, expandSidebar, openAttachMenu, useChatMic, signOut.
 - Profile & backup: downloadHealthBackup, importHealthBackup, editProfile, editProfileField (also set values.field from PROFILE_FIELDS), setupAbha.
-- Settings & customization: openSettings, openVoiceSettings, changeVoiceStyle, changeVoiceEnergy, changeVoiceSpeed, testVoice, changeThemeInSettings, changeLanguageInSettings, toggleReaderMode, enableNotifications, openMyHealthFromSettings, changeLanguage, toggleDarkMode, toggleLightMode.
-NEVER map 'log out' or 'sign out' to openSettings — always use signOut! And if no control matches, answer directly in reply without picking an unrelated guide.
+- Settings & customization: openSettings, openVoiceSettings, changeVoiceStyle, changeVoiceEnergy, changeVoiceSpeed, testVoice, changeThemeInSettings, changeLanguageInSettings, toggleReaderMode, enableNotifications, openMyHealthFromSettings, clearAllData, changeLanguage, toggleDarkMode, toggleLightMode.
+- Dynamic UI discovery: If the user asks where to find or how to use a control not named in GUIDE_IDS, check `context.uiControls`. If a matching control exists there, emit type='guide' with values.targetId (and matching container/page/destructive from that uiControls entry).
+NEVER map 'log out' or 'sign out' to openSettings — always use signOut! And if NO control in GUIDE_IDS, ACTION_TYPES, or context.uiControls matches what the user wants (or the feature does not exist in MR.DOC yet), answer honestly in reply that MR.DOC does not support it yet, offer the closest real feature if helpful, and NEVER invent an unrelated guide, fake chip, or claim "I'm opening it now".
 Whenever triggering a guide, write a warm, tailored reply acknowledging the user's exact request (e.g. 'As you wish, I'll show you where you can upload your medical records through this path.') AND populate values.stepPrompts with natural, conversational spoken lines for each step (never stiff generic text) plus values.micHandoff when opening a section/settings so the user is invited to speak next. Use show_record/explain_record (not guide) when asking to view or explain a specific stored medical report. Preserve task details already supplied; use the
 existing draftId for follow-ups and corrections. Do not restart the conversation when the user
 answers a missing detail. A user may switch tasks and come back. Cancellation must not delete saved
@@ -367,7 +370,7 @@ def clean_values(value):
             if not isinstance(value[key], int) or isinstance(value[key], bool):
                 raise ValueError(f"Invalid {key} in assistant action.")
             result[key] = value[key]
-    for key in ("enabled", "healed"):
+    for key in ("enabled", "healed", "destructive"):
         if key in value:
             if not isinstance(value[key], bool):
                 raise ValueError(f"Invalid {key} in assistant action.")
@@ -764,10 +767,23 @@ def process_plan(plan, workspace, context, previous_state, message, explain):
                     findings.append(explain(prompt))
             if kind == "guide":
                 guide_id = values.get("guideId", "")
-                if guide_id not in GUIDE_IDS:
+                ui_controls_map = {
+                    str(item.get("id")): item
+                    for item in (context or {}).get("uiControls", [])
+                    if isinstance(item, dict) and item.get("id")
+                }
+                target_id = values.get("targetId") or guide_id
+                if guide_id in GUIDE_IDS:
+                    if guide_id == "editProfileField" and values.get("field") not in PROFILE_FIELDS:
+                        raise ValueError("Choose a supported profile field to highlight.")
+                elif target_id and target_id in ui_controls_map:
+                    ctrl = ui_controls_map[target_id]
+                    values["targetId"] = target_id
+                    values["container"] = _string(ctrl.get("container"), 30)
+                    values["page"] = _string(ctrl.get("page"), 40)
+                    values["destructive"] = bool(ctrl.get("destructive"))
+                else:
                     raise ValueError("That guided walkthrough is not available.")
-                if guide_id == "editProfileField" and values.get("field") not in PROFILE_FIELDS:
-                    raise ValueError("Choose a supported profile field to highlight.")
             if kind == "navigate" and values.get("page") not in PAGES:
                 raise ValueError("That page is not available.")
             if kind == "settings":
@@ -804,17 +820,24 @@ def process_plan(plan, workspace, context, previous_state, message, explain):
     choices = [{"label": _string(choice.get("label"), 100), "value": _string(choice.get("value"), 500)}
                for choice in plan.get("choices", [])[:5] if isinstance(choice, dict) and choice.get("label") and choice.get("value")]
     question = _string(plan.get("question"), 1000)
-    ui_cards = sanitize_ui_cards(plan.get("uiCards"), state, actions)
+    ui_cards = sanitize_ui_cards(plan.get("uiCards"), state, actions, context)
     return {"version": 1, "reply": "\n\n".join(findings) or _string(plan.get("reply"), 12000), "explanation": "\n\n".join(findings),
             "replyLanguage": state["replyLanguage"], "question": question, "choices": choices,
             "uiCards": ui_cards, "actions": actions, "state": state, "errors": errors}
 
 
-def sanitize_ui_cards(raw_cards, state, actions):
+def sanitize_ui_cards(raw_cards, state, actions, context=None):
     """Validate and bound declarative A2UI cards; never pass arbitrary HTML or unsupported actions."""
     cards = []
     allowed_tones = {"normal", "high", "low", "warn", "info"}
     allowed_kinds = {"send", "guide", "navigate", "open_record", "open_reminders"}
+    ui_control_ids = {
+        str(item.get("id"))
+        for item in (context or {}).get("uiControls", [])
+        if isinstance(item, dict) and item.get("id")
+    }
+    allowed_guide_targets = set(GUIDE_IDS) | ui_control_ids
+    allowed_nav_targets = set(PAGES) | {"settings", "reminders", "qr"}
     if isinstance(raw_cards, list):
         for raw in raw_cards[:4]:
             if not isinstance(raw, dict):
@@ -879,13 +902,18 @@ def sanitize_ui_cards(raw_cards, state, actions):
                         continue
                     label = _string(qa.get("label"), 60)
                     kind = qa.get("kind")
+                    target = _string(qa.get("target"), 80)
                     if not label or kind not in allowed_kinds:
+                        continue
+                    if kind == "guide" and target not in allowed_guide_targets:
+                        continue
+                    if kind == "navigate" and target not in allowed_nav_targets:
                         continue
                     qactions.append({
                         "label": label,
                         "kind": kind,
                         "value": _string(qa.get("value"), 300),
-                        "target": _string(qa.get("target"), 80),
+                        "target": target,
                     })
                 if qactions:
                     card["actions"] = qactions

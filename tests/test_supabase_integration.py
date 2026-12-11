@@ -435,19 +435,31 @@ class SupabaseHttpIntegrationTests(unittest.TestCase):
                 os.environ["CORS_ALLOWED_ORIGINS"] = orig_cors
 
     def test_oauth_app_redirect_allowlist(self):
-        ok_status, _, ok_hdrs, _ = self._req(
+        ok_status, _, ok_hdrs, ok_cookies = self._req(
             "GET",
             "/api/auth/oauth?provider=google&app_redirect=com.myapp.app%3A%2F%2Fauth%2Fcallback",
         )
         self.assertEqual(ok_status, 302)
-        self.assertIn("app_redirect%3Dcom.myapp.app", ok_hdrs.get("Location", ""))
+        self.assertIn("redirect_to=http%3A%2F%2F127.0.0.1%3A8000%2Fauth%2Fcallback", ok_hdrs.get("Location", ""))
+        self.assertNotIn("app_redirect", ok_hdrs.get("Location", ""))
+        app_cookie = next((c.split(";", 1)[0] for c in ok_cookies if c.startswith("mrdoc_app_redirect=")), "")
+        self.assertIn("com.myapp.app", urllib.parse.unquote(app_cookie))
 
-        bad_status, _, bad_hdrs, _ = self._req(
+        cb_status, cb_raw, _, _ = self._req(
+            "GET",
+            "/auth/callback?code=good-google-code",
+            headers={"Cookie": app_cookie},
+        )
+        self.assertEqual(cb_status, 200)
+        self.assertIn("com.myapp.app://auth/callback", cb_raw.decode("utf-8"))
+
+        bad_status, _, bad_hdrs, bad_cookies = self._req(
             "GET",
             "/api/auth/oauth?provider=google&app_redirect=https%3A%2F%2Fevil.example%2Fsteal",
         )
         self.assertEqual(bad_status, 302)
         self.assertNotIn("evil.example", bad_hdrs.get("Location", ""))
+        self.assertFalse(any("evil.example" in c for c in bad_cookies))
 
 
 class SqliteToSupabaseMigrationTests(unittest.TestCase):

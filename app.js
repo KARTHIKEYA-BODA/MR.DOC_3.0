@@ -9,6 +9,11 @@
 */
 
       const apiUrl = (path) => (window.MrDocAccount?.apiUrl ? window.MrDocAccount.apiUrl(path) : path);
+      if (window.Capacitor?.isNativePlatform?.() || window.MRDOC_NATIVE_APP) {
+        document.documentElement.classList.add("mrdoc-native-app");
+        document.querySelector(".back-to-start")?.setAttribute("hidden", "");
+        document.querySelector('a[href="/entry/index.html"]')?.closest(".settings-row")?.setAttribute("hidden", "");
+      }
       const CONFIG = {
         assistantEndpoint: apiUrl("/api/assistant"),
         assistantStreamEndpoint: window.location.protocol === "file:" ? "http://localhost:8000/api/assistant/stream" : apiUrl("/api/assistant/stream"),
@@ -10674,8 +10679,11 @@
             if (session.alive) listen();
           } catch (error) {
             closeVoiceOverlay();
+            const isNative = Boolean(window.Capacitor?.isNativePlatform?.() || window.MRDOC_NATIVE_APP);
             const messages = {
-              NotAllowedError: "Microphone access is blocked. Allow microphone access for localhost in your browser settings, then try again.",
+              NotAllowedError: isNative
+                ? "Microphone access is blocked. Allow Microphone permission for Mr.Doc in Android App Settings, then try again."
+                : "Microphone access is blocked. Allow microphone access for localhost in your browser settings, then try again.",
               NotFoundError: "No microphone was found. Connect a microphone or type your message.",
               NotReadableError: "The microphone is busy in another app. Close that app and try again.",
               SecurityError: "Microphone access requires a secure page. Open Mr.Doc using localhost.",

@@ -2285,17 +2285,29 @@ def _oauth_callback_html(app_redirect: str = "") -> bytes:
     body { font-family: Inter, system-ui, sans-serif; display: grid; place-items: center; min-height: 100vh; margin: 0; background: #f8fafc; color: #0f172a; }
     .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; padding: 28px 32px; max-width: 420px; text-align: center; box-shadow: 0 10px 30px rgba(15, 23, 42, 0.08); }
     p { color: #475569; font-size: 14px; line-height: 1.5; }
+    .open-btn { display: inline-block; margin-top: 16px; padding: 12px 22px; border-radius: 10px; background: #176eac; color: #fff; text-decoration: none; font-weight: 600; font-size: 14px; }
   </style>
 </head>
 <body>
   <div class="card">
     <h1 style="font-size: 20px; margin: 0 0 8px;">Completing sign-in...</h1>
     <p id="status">Verifying your Supabase session securely.</p>
+    <a id="open-app" class="open-btn" hidden>Open Mr.Doc</a>
   </div>
   <script>
     (async function () {
       var statusEl = document.getElementById("status");
+      var openBtn = document.getElementById("open-app");
       var appRedirect = __APP_REDIRECT_JSON__;
+      function handoffToApp(targetUrl, label) {
+        if (openBtn) {
+          openBtn.href = targetUrl;
+          openBtn.textContent = label || "Open Mr.Doc";
+          openBtn.hidden = false;
+        }
+        statusEl.textContent = "Sign-in verified. Returning to Mr.Doc...";
+        window.location.replace(targetUrl);
+      }
       var query = new URLSearchParams(window.location.search);
       var hash = new URLSearchParams((window.location.hash || "").replace(/^#/, ""));
       var err = query.get("error_description") || hash.get("error_description") || query.get("error") || hash.get("error");
@@ -2363,7 +2375,7 @@ def _oauth_callback_html(app_redirect: str = "") -> bytes:
           appParams.set("access_token", result.accessToken);
           if (result.refreshToken) appParams.set("refresh_token", result.refreshToken);
           if (result.csrfToken) appParams.set("csrf_token", result.csrfToken);
-          window.location.replace(appRedirect + "#" + appParams.toString());
+          handoffToApp(appRedirect + "#" + appParams.toString(), "Open Mr.Doc");
           return;
         }
         window.location.replace("/entry/index.html?oauth=success");
@@ -2483,7 +2495,8 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if route == "/auth/callback":
             qs = parse_qs(urlsplit(self.path).query)
-            app_redirect = _validate_app_redirect((qs.get("app_redirect") or [""])[0])
+            cookie_redirect = self.parse_cookies().get("mrdoc_app_redirect", "")
+            app_redirect = _validate_app_redirect((qs.get("app_redirect") or [""])[0] or cookie_redirect)
             body = _oauth_callback_html(app_redirect=app_redirect)
             self.send_response(200)
             self.send_header("Content-Type", "text/html; charset=utf-8")
@@ -2512,8 +2525,6 @@ class Handler(SimpleHTTPRequestHandler):
             sb = self.get_supabase()
             verifier, challenge = generate_pkce_pair()
             redirect_to = f"{self.request_public_origin(sb)}/auth/callback"
-            if app_redirect:
-                redirect_to += f"?app_redirect={quote(app_redirect, safe='')}"
             try:
                 auth_url = sb.get_oauth_authorize_url(provider, redirect_to=redirect_to, code_challenge=challenge)
             except SupabaseError as err:
@@ -2521,6 +2532,10 @@ class Handler(SimpleHTTPRequestHandler):
             secure = "; Secure" if self.use_secure_cookies() else ""
             self.send_response(302)
             self.send_header("Set-Cookie", f"mrdoc_pkce_verifier={verifier}; Path=/; Max-Age=600; HttpOnly; SameSite=Lax{secure}")
+            if app_redirect:
+                self.send_header("Set-Cookie", f"mrdoc_app_redirect={quote(app_redirect, safe='')}; Path=/; Max-Age=600; HttpOnly; SameSite=Lax{secure}")
+            else:
+                self.send_header("Set-Cookie", f"mrdoc_app_redirect=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{secure}")
             self.send_header("Location", auth_url)
             self.end_headers()
             return
@@ -3001,6 +3016,7 @@ class Handler(SimpleHTTPRequestHandler):
                 cookies = self.build_session_cookies(access_token, refresh_token)
                 secure = "; Secure" if self.use_secure_cookies() else ""
                 cookies.append(f"mrdoc_pkce_verifier=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{secure}")
+                cookies.append(f"mrdoc_app_redirect=; Path=/; Max-Age=0; HttpOnly; SameSite=Lax{secure}")
                 csrf = csrf_token_for_access_token(access_token, sb.config.secret_key)
                 payload = {"success": True, "authenticated": True, "user": user, "csrfToken": csrf}
                 if self.is_bearer_client_request(data):

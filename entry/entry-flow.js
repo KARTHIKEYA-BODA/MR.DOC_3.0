@@ -9,7 +9,19 @@
   let signup = false, startTutorial = false, activeSession = null;
   const apiUrl = path => (window.MrDocAccount?.apiUrl ? window.MrDocAccount.apiUrl(path) : path);
   const isRemoteApi = () => Boolean(window.MrDocAccount?.isRemoteApi?.());
-  const isNativeApp = () => Boolean(window.Capacitor?.isNativePlatform?.());
+  const isNativeApp = () => Boolean(window.Capacitor?.isNativePlatform?.() || window.MRDOC_NATIVE_APP);
+  const waitForIntroDone = () => new Promise(resolve => {
+    if (!document.querySelector(".mrdoc-intro")) return resolve();
+    let settled = false;
+    const finish = () => {
+      if (settled) return;
+      settled = true;
+      window.removeEventListener("mrdoc:intro-done", finish);
+      resolve();
+    };
+    window.addEventListener("mrdoc:intro-done", finish, { once: true });
+    setTimeout(finish, 4200);
+  });
   const apiFetch = (path, options = {}) => {
     if (window.MrDocAccount?.fetch) return window.MrDocAccount.fetch(path, options);
     return fetch(apiUrl(path), { credentials: "same-origin", ...options });
@@ -69,6 +81,10 @@
   }
 
   function showLanding(fromPopstate = false) {
+    if (isNativeApp()) {
+      showAuth(false, true);
+      return;
+    }
     auth.hidden = true; landing.hidden = false;
     document.body.classList.remove("auth-active", "onboarding-active");
     document.body.classList.add("intro-active");
@@ -194,10 +210,20 @@
     video.play().catch(() => { video.muted = true; video.play().catch(finish); });
   }
 
+  function openWorkspaceDirect() {
+    const params = new URLSearchParams();
+    if (startTutorial) params.set("tour", "1");
+    window.location.href = "/Mr.Doc%20%E2%80%93%20Health%20Copilot%20(3).html" + (params.size ? "?" + params : "");
+  }
+
   function launchOnboardingOrApp(workspace, user, csrfToken, forceOnboarding = false) {
     auth.hidden = true;
     document.body.classList.remove("auth-active");
     if (!forceOnboarding && shouldSkipOnboarding(workspace)) {
+      if (isNativeApp()) {
+        openWorkspaceDirect();
+        return;
+      }
       showVideo();
       return;
     }
@@ -532,6 +558,13 @@
     window.location.assign("/Mr.Doc%20%E2%80%93%20Health%20Copilot%20(3).html");
   });
 
+  if (isNativeApp()) {
+    document.documentElement.classList.add("mrdoc-native-app");
+    if (landing) landing.hidden = true;
+    $("auth-back")?.setAttribute("hidden", "");
+    showAuth(false, true);
+  }
+
   (async function initEntryAuth() {
     const params = new URLSearchParams(window.location.search);
     const authError = params.get("auth_error");
@@ -569,6 +602,12 @@
         };
         window.MrDocAccount.acceptSession(activeSession);
         if (oauthDone) {
+          await hydrateAuthenticatedUser(sess.user, sess.csrfToken, false, {
+            accessToken: sess.accessToken || "",
+          });
+        } else if (isNativeApp() && !openAuth && localStorage.getItem("mrdoc_has_signed_out") !== "1") {
+          setStatus("Signing you in...", true);
+          await waitForIntroDone();
           await hydrateAuthenticatedUser(sess.user, sess.csrfToken, false, {
             accessToken: sess.accessToken || "",
           });

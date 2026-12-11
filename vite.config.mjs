@@ -59,17 +59,23 @@ function copyDirFiltered(srcDir, destDir, skipNames = new Set()) {
   }
 }
 
-function injectApiConfig(htmlPath, scriptSrc) {
+function injectApiConfig(htmlPath, scriptSrc, isNative) {
   if (!fs.existsSync(htmlPath)) return;
   let html = fs.readFileSync(htmlPath, "utf8");
-  if (html.includes(scriptSrc)) return;
-  const tag = `<script src="${scriptSrc}"></script>\n    `;
-  if (html.includes('<script src="/account-session.js')) {
-    html = html.replace('<script src="/account-session.js', `${tag}<script src="/account-session.js`);
-  } else if (html.includes('<script src="account-session.js')) {
-    html = html.replace('<script src="account-session.js', `${tag}<script src="account-session.js`);
-  } else {
-    html = html.replace("</body>", `    ${tag}</body>`);
+  const nativeStyle = isNative
+    ? '<style id="mrdoc-native-guard">#copilot-intro,#auth-back,.back-to-start{display:none!important;}</style>\n    '
+    : "";
+  const tag = `<script src="${scriptSrc}"></script>\n    ${nativeStyle}`;
+  if (!html.includes(scriptSrc)) {
+    if (html.includes("</head>")) {
+      html = html.replace("</head>", `  ${tag}</head>`);
+    } else if (html.includes('<script src="/account-session.js')) {
+      html = html.replace('<script src="/account-session.js', `${tag}<script src="/account-session.js`);
+    } else if (html.includes('<script src="account-session.js')) {
+      html = html.replace('<script src="account-session.js', `${tag}<script src="account-session.js`);
+    } else {
+      html = html.replace("</body>", `    ${tag}</body>`);
+    }
   }
   fs.writeFileSync(htmlPath, html, "utf8");
 }
@@ -89,13 +95,14 @@ function copyMrDocFrontendPlugin() {
         );
       }
       const apiBase = String(process.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
+      const isNative = Boolean(apiBase || process.env.VITE_NATIVE_APP === "1");
       fs.writeFileSync(
         path.resolve(outDir, "api-config.js"),
-        `window.MRDOC_API_BASE = ${JSON.stringify(apiBase)};\n`,
+        `window.MRDOC_API_BASE = ${JSON.stringify(apiBase)};\nwindow.MRDOC_NATIVE_APP = ${JSON.stringify(isNative)};\n`,
         "utf8"
       );
-      injectApiConfig(path.resolve(outDir, "entry/index.html"), "/api-config.js");
-      injectApiConfig(path.resolve(outDir, "Mr.Doc – Health Copilot (3).html"), "api-config.js");
+      injectApiConfig(path.resolve(outDir, "entry/index.html"), "/api-config.js", isNative);
+      injectApiConfig(path.resolve(outDir, "Mr.Doc – Health Copilot (3).html"), "api-config.js", isNative);
     },
   };
 }

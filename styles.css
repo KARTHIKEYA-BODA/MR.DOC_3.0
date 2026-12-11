@@ -4923,7 +4923,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible {
   -webkit-backdrop-filter: blur(14px);
 }
 .brand-title { color: #17384b; font-size: 17px; font-weight: 750; letter-spacing: -.045em; }
-.app-brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 10px; background: linear-gradient(145deg,#2385bd,#1769aa); color: #fff; font-size: 23px; font-weight: 500; line-height: 1; box-shadow: 0 4px 12px rgba(23,105,170,.2); }
+.app-brand-mark { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 0; background: transparent; color: #fff; font-size: 23px; font-weight: 500; line-height: 1; box-shadow: none; }
 .app-brand-mark img { display: block; width: 100%; height: 100%; object-fit: contain; }
 body.touring .app-brand-mark { display: grid; background: transparent; box-shadow: none; }
 .burger-btn, .round-chat-btn, .btn-back-chat, .lang-dropdown-btn {
@@ -6331,7 +6331,7 @@ html[data-theme="dark"] .record-choice[aria-pressed="true"] { background:#203742
 html[data-theme="dark"] .chips-top button { background:#1a2932; color:#cfdee5; border-color:#3a4e59; }
 html[data-theme="dark"] .theme-mode-controls { background:#17242b; border-color:#354852; }
 html[data-theme="dark"] .theme-mode-btn[aria-pressed="true"] { background:#304651; color:#fff; }
-html[data-theme="dark"] .app-brand-mark { box-shadow:0 4px 12px rgba(0,0,0,.28); }
+html[data-theme="dark"] .app-brand-mark { box-shadow:none; }
 ::view-transition-old(root), ::view-transition-new(root) { animation:none; mix-blend-mode:normal; }
 @media (prefers-reduced-motion: reduce) { body.sidebar-persistent .theme-mode-btn::after { transition-duration:.01ms; } }
 
@@ -11637,6 +11637,9 @@ html[data-theme="dark"] .mh-coming-soon { background: #263740; color: #c5d6dd; }
     width: auto;
     height: auto;
     flex: none;
+  }
+  .top-brand-anchor .app-brand-mark {
+    display: none !important;
   }
   .top-brand-anchor .top-brand-copy {
     display: inline-flex;

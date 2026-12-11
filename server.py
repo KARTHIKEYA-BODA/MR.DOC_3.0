@@ -3444,6 +3444,8 @@ class MrDocHTTPServer(ThreadingHTTPServer):
     # Windows SO_REUSEADDR can let two copies bind the same port, routing requests
     # to a stale process. Keep the development server's listener exclusive there.
     allow_reuse_address = os.name != "nt"
+    request_queue_size = 64
+    daemon_threads = True
 
     def server_bind(self):
         if os.name == "nt" and hasattr(socket, "SO_EXCLUSIVEADDRUSE"):

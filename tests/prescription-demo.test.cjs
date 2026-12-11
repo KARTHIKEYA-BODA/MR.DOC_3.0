@@ -93,5 +93,11 @@ test("prescription card view avoids switchPage recursion and localizes chat summ
   assert.match(app, /ui\.viewFullRecord \|\| "View full record"/);
   assert.match(app, /isRecordFullyTranslated/);
   assert.match(app, /translateSingleRecord/);
+  assert.match(app, /demo-med-row/);
+  assert.match(app, /demo-review-badge/);
+  assert.match(app, /demo-card-head/);
+  assert.match(app, /ask-prescription-doubt/);
   assert.match(html, /id="prescription-demo-translating"/);
+  assert.match(html, /class="demo-header-card"/);
+  assert.match(html, /id="ask-prescription-doubt"[^>]*data-mobile-guide-id="mda-voice-btn"/);
 });

@@ -5722,6 +5722,12 @@
           practiceLabel: "Practice sample",
           choosePrompt: "Choose Summary or Full walkthrough",
           clickHear: "Click to hear:",
+          tapToHear: "Tap to hear",
+          needsReviewBadge: "Needs review",
+          clinicDoneBadge: "Already done at clinic · Do not repeat",
+          doubtTitle: "Have a doubt about this prescription?",
+          doubtSub: "Tap below to speak your question aloud to Mr.Doc.",
+          doubtBtn: "Speak your doubt",
           viewFullRecord: "View full record",
           translatingBanner: "Translating your prescription…",
           overviewTitle: "Overview",
@@ -5756,6 +5762,12 @@
           practiceLabel: "सैंपल पर्चा",
           choosePrompt: "सारांश या पूरी जानकारी चुनें",
           clickHear: "सुनने के लिए क्लिक करें:",
+          tapToHear: "सुनने के लिए टैप करें",
+          needsReviewBadge: "जाँच ज़रूरी",
+          clinicDoneBadge: "क्लिनिक में हो चुका · घर पर न दोहराएँ",
+          doubtTitle: "इस पर्चे के बारे में कोई सवाल है?",
+          doubtSub: "बोलकर पूछने के लिए नीचे माइक बटन दबाएँ।",
+          doubtBtn: "बोलकर सवाल पूछें",
           viewFullRecord: "पूरा रिकॉर्ड देखें",
           translatingBanner: "आपके पर्चे का अनुवाद हो रहा है…",
           overviewTitle: "पर्चे का सारांश",
@@ -5837,6 +5849,12 @@
           practiceLabel: "నమూనా చీటీ",
           choosePrompt: "సారాంశం లేదా పూర్తి వివరణ ఎంచుకోండి",
           clickHear: "వినడానికి క్లిక్ చేయండి:",
+          tapToHear: "వినడానికి నొక్కండి",
+          needsReviewBadge: "సరిచూడాలి",
+          clinicDoneBadge: "క్లినిక్‌లో ఇచ్చారు · ఇంట్లో మళ్ళీ వేయకండి",
+          doubtTitle: "ఈ మందుల చీటీపై ఏదైనా సందేహం ఉందా?",
+          doubtSub: "మీ ప్రశ్నను మాట్లాడి అడగడానికి క్రింది మైక్ నొక్కండి.",
+          doubtBtn: "మాట్లాడి సందేహం అడగండి",
           viewFullRecord: "పూర్తి రికార్డు చూడండి",
           translatingBanner: "మీ మందుల చీటీ అనువాదం అవుతోంది…",
           overviewTitle: "సారాంశం",
@@ -5918,6 +5936,12 @@
           practiceLabel: "மாதிரி சீட்டு",
           choosePrompt: "சுருக்கம் அல்லது முழு விளக்கத்தைத் தேர்ந்தெடுக்கவும்",
           clickHear: "கேட்க கிளிக் செய்யவும்:",
+          tapToHear: "கேட்க தட்டவும்",
+          needsReviewBadge: "சரிபார்க்கவும்",
+          clinicDoneBadge: "கிளினிக்கில் வழங்கப்பட்டது · வீட்டில் மீண்டும் போடாதீர்கள்",
+          doubtTitle: "இந்த மருந்துச் சீட்டைப் பற்றி சந்தேகம் உள்ளதா?",
+          doubtSub: "பேசிக் கேட்க கீழே உள்ள மைக் பொத்தானை அழுத்தவும்.",
+          doubtBtn: "பேசிக் கேளுங்கள்",
           viewFullRecord: "முழு பதிவைப் பார்க்கவும்",
           translatingBanner: "உங்கள் மருந்துச் சீட்டு மொழிபெயர்க்கப்படுகிறது…",
           overviewTitle: "சுருக்கம்",
@@ -6238,7 +6262,7 @@
             ? translatedSched
             : clinicalToHindiSpeech(rawSched);
           const hiHead = clinicalToHindiSpeech(head);
-          return { label: head, text: sched, teSpeech: `${teHead} — ${teSched}.`, hiSpeech: `${hiHead} — ${hiSched}.`, taSpeech: `${head} — ${sched}.` };
+          return { label: head, text: sched, needsReview: Boolean(m.needsReview), teSpeech: `${teHead} — ${teSched}.`, hiSpeech: `${hiHead} — ${hiSched}.`, taSpeech: `${head} — ${sched}.` };
         });
 
         const summaryText = t.summary || record.summary || "Your prescription has been organized cleanly.";
@@ -6348,12 +6372,18 @@
         const summaryBtn = $("#demo-choice-summary");
         const fullBtn = $("#demo-choice-full");
         const finishBtn = $("#finish-prescription-demo");
+        const doubtTitleEl = $("#prescription-demo-doubt-title");
+        const doubtSubEl = $("#prescription-demo-doubt-sub");
+        const doubtBtnLabelEl = $("#ask-prescription-doubt-label");
         if (tagEl) tagEl.textContent = freshData.isSample === false ? ui.tagUploaded : ui.tagSample;
         if (subEl) subEl.textContent = freshData.isSample === false ? ui.subUploaded : ui.subSample;
         if (choiceLabelEl) choiceLabelEl.textContent = ui.choicePrompt;
         if (summaryBtn) summaryBtn.textContent = ui.quickSummary;
         if (fullBtn) fullBtn.textContent = ui.fullWalkthrough;
         if (finishBtn) finishBtn.textContent = ui.continueChat;
+        if (doubtTitleEl) doubtTitleEl.textContent = ui.doubtTitle || "Have a doubt about this prescription?";
+        if (doubtSubEl) doubtSubEl.textContent = ui.doubtSub || "Tap below to speak your question aloud to Mr.Doc.";
+        if (doubtBtnLabelEl) doubtBtnLabelEl.textContent = ui.doubtBtn || "Speak your doubt";
         renderPrescriptionTranslationStatus();
         const title = $("#prescription-demo-title");
         title.textContent = displayData.title;
@@ -6387,8 +6417,22 @@
               void narratePrescriptionDemo(idx);
             }
           };
+          const cardHead = document.createElement("div");
+          cardHead.className = "demo-card-head";
           const heading = document.createElement("h2");
           heading.textContent = beat.title;
+          cardHead.append(heading);
+          if (beat.id === "clinic") {
+            const clinicBadge = document.createElement("span");
+            clinicBadge.className = "demo-clinic-badge";
+            clinicBadge.textContent = ui.clinicDoneBadge || "Already done at clinic · Do not repeat";
+            cardHead.append(clinicBadge);
+          }
+          const hearPill = document.createElement("span");
+          hearPill.className = "demo-card-hear-pill";
+          hearPill.setAttribute("aria-hidden", "true");
+          hearPill.textContent = ui.tapToHear || "Tap to hear";
+          cardHead.append(hearPill);
           const appendWordTokens = (targetEl, text) => {
             for (const token of String(text).split(/(\s+)/)) {
               if (!token) continue;
@@ -6403,16 +6447,36 @@
             }
           };
           const list = document.createElement("ul");
-          list.className = "demo-beat-lines";
+          list.className = beat.id === "medicines" ? "demo-beat-lines demo-med-list" : "demo-beat-lines";
           if (beat.items?.length) {
             for (const entry of beat.items) {
               const li = document.createElement("li");
-              li.className = "demo-beat-line demo-key-line";
-              const keyEl = document.createElement("strong");
-              keyEl.className = "demo-line-label";
-              appendWordTokens(keyEl, entry.label);
-              li.append(keyEl, document.createTextNode(" · "));
-              appendWordTokens(li, entry.text);
+              if (beat.id === "medicines") {
+                li.className = "demo-beat-line demo-med-row";
+                const titleRow = document.createElement("div");
+                titleRow.className = "demo-med-title-row";
+                const keyEl = document.createElement("strong");
+                keyEl.className = "demo-line-label demo-med-name";
+                appendWordTokens(keyEl, entry.label);
+                titleRow.append(keyEl);
+                if (entry.needsReview) {
+                  const reviewBadge = document.createElement("span");
+                  reviewBadge.className = "demo-review-badge";
+                  reviewBadge.textContent = ui.needsReviewBadge || "Needs review";
+                  titleRow.append(reviewBadge);
+                }
+                const schedEl = document.createElement("div");
+                schedEl.className = "demo-med-schedule";
+                appendWordTokens(schedEl, entry.text);
+                li.append(titleRow, schedEl);
+              } else {
+                li.className = "demo-beat-line demo-key-line";
+                const keyEl = document.createElement("strong");
+                keyEl.className = "demo-line-label";
+                appendWordTokens(keyEl, entry.label);
+                li.append(keyEl, document.createTextNode(" · "));
+                appendWordTokens(li, entry.text);
+              }
               list.append(li);
             }
           } else {
@@ -6423,7 +6487,7 @@
               list.append(li);
             }
           }
-          card.append(heading, list);
+          card.append(cardHead, list);
           return card;
         }));
         setPrescriptionSpeakerUi(false);
@@ -6495,13 +6559,24 @@
         if (prescriptionNarration || window.MrDocIsSpeaking?.()) interruptAndListen();
         else void narratePrescriptionDemo(0);
       };
+      $("#ask-prescription-doubt")?.addEventListener("click", () => {
+        stopPrescriptionNarration();
+        stopSpeech();
+        if (typeof window.MrDocStartVoiceChat === "function") {
+          window.MrDocStartVoiceChat({ interrupted: false });
+        }
+      });
       $("#demo-choice-summary")?.addEventListener("click", async () => {
         if (!prescriptionDemo) return;
         stopPrescriptionNarration();
         stopSpeech();
-        setPrescriptionSpeakerUi(true, activeVoiceLang() === "hi" ? "छोटा सारांश" : "Quick summary");
+        const ui = pUiLang();
+        const summarySpeech = S.lang !== "en" && prescriptionDemo.isSample !== false && ui.sampleSummary
+          ? ui.sampleSummary
+          : prescriptionDemo.summary;
+        setPrescriptionSpeakerUi(true, ui.quickSummary || "Quick summary");
         try {
-          await speakText(prescriptionDemo.summary);
+          await speakText(summarySpeech);
         } finally {
           if (activePage === "prescription-demo") {
             setPrescriptionSpeakerUi(false);
@@ -9160,6 +9235,7 @@
         const apply = () => {
           root.dataset.theme = theme;
           try { localStorage.setItem("mrdoc-theme", theme); } catch (_) {}
+          document.getElementById("mrdoc-theme-color")?.setAttribute("content", theme === "dark" ? "#111a20" : "#ffffff");
           themeButtons.forEach((button) => button.setAttribute("aria-pressed", String(button.dataset.theme === theme)));
           syncSettingsUI();
         };

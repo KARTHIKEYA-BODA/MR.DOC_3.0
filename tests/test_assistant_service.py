@@ -661,6 +661,40 @@ class AssistantHttpIntegrationTests(unittest.TestCase):
         self.assertIn("event: done", sse_text)
         self.assertIn("Rest and stay hydrated.", sse_text)
 
+    def test_dynamic_ui_control_guide_validation_and_dead_chip_filtering(self):
+        workspace = {"lang": "en", "profile": {}, "records": [], "familyMembers": [], "appointments": [], "reminders": []}
+        context = {
+            "uiControls": [
+                {"id": "settings-replay-intro", "label": "Replay intro · Welcome intro", "container": "settings", "page": "", "destructive": False},
+                {"id": "settings-clear-data", "label": "Clear all data · Clear saved data", "container": "settings", "page": "", "destructive": True},
+            ]
+        }
+        plan = {
+            "reply": "I can show you Replay intro in Settings.",
+            "replyLanguage": "en-IN",
+            "actions": [
+                {"type": "guide", "values": {"targetId": "settings-replay-intro"}},
+                {"type": "guide", "values": {"targetId": "nonexistent-fake-button"}},
+            ],
+            "uiCards": [{
+                "type": "quick_actions",
+                "actions": [
+                    {"label": "Replay intro", "kind": "guide", "target": "settings-replay-intro"},
+                    {"label": "Fake target", "kind": "guide", "target": "nonexistent-fake-button"},
+                    {"label": "Open Settings", "kind": "navigate", "target": "settings"},
+                    {"label": "Dead page", "kind": "navigate", "target": "ambulance_dispatch"},
+                ],
+            }],
+        }
+        result = assistant_service.process_plan(plan, workspace, context, {}, "where do I replay the intro?", lambda p: p)
+        self.assertEqual(len(result["actions"]), 1)
+        self.assertEqual(result["actions"][0]["values"]["targetId"], "settings-replay-intro")
+        self.assertEqual(result["actions"][0]["values"]["container"], "settings")
+        self.assertEqual(result["actions"][0]["values"]["destructive"], False)
+        self.assertEqual(len(result["errors"]), 1)
+        qa_targets = [qa["target"] for qa in result["uiCards"][0]["actions"]]
+        self.assertEqual(qa_targets, ["settings-replay-intro", "settings"])
+
 
 if __name__ == "__main__":
     unittest.main()

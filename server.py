@@ -751,6 +751,19 @@ def translate_record(record, language):
             "strength": str(item.get("strength", "") or item.get("dosage", ""))[:120],
             "schedule": sched[:400],
         })
+    source_findings = []
+    for item in (record.get("keyFindings") if isinstance(record.get("keyFindings"), list) else [])[:12]:
+        if not isinstance(item, dict):
+            continue
+        term = str(item.get("term", "")).strip()[:160]
+        meaning = str(item.get("meaning", "")).strip()[:600]
+        if term or meaning:
+            source_findings.append({"term": term, "meaning": meaning})
+    source_care_given = [
+        str(item).strip()[:400]
+        for item in (record.get("careGiven") if isinstance(record.get("careGiven"), list) else [])[:12]
+        if isinstance(item, (str, int, float)) and str(item).strip()
+    ]
     source = {
         "title": str(record.get("title", ""))[:300],
         "diagnoses": [str(item)[:300] for item in record.get("diagnoses", [])[:12] if isinstance(item, (str, int, float))],
@@ -759,6 +772,8 @@ def translate_record(record, language):
         "abnormalExplanation": str(record.get("abnormalExplanation", ""))[:5000],
         "selfCareTips": [str(item)[:1000] for item in record.get("selfCareTips", [])[:12] if isinstance(item, (str, int, float))],
         "doctorQuestions": [str(item)[:1000] for item in record.get("doctorQuestions", [])[:12] if isinstance(item, (str, int, float))],
+        **({"keyFindings": source_findings} if source_findings else {}),
+        **({"careGiven": source_care_given} if source_care_given else {}),
         **({"medicines": source_medicines} if source_medicines else {}),
     }
     hindi_style_note = (
@@ -770,8 +785,8 @@ def translate_record(record, language):
         f"Translate the following patient-facing medical record fields into {language_name}. "
         "Preserve medicine brand names, numbers, units, dates, and meaning exactly. Do not add a diagnosis, advice, facts, or missing details."
         + hindi_style_note +
-        " Return only one valid JSON object with these keys: title, diagnoses, followUp, summary, abnormalExplanation, selfCareTips, doctorQuestions, medicineSchedules. "
-        "diagnoses, selfCareTips, doctorQuestions, and medicineSchedules must be arrays of strings. Keep medicineSchedules aligned 1-to-1 with the input medicines. Translate only each schedule. The app displays the medicine name and strength separately, so do not add either as a heading or prefix. Preserve all numbers and units in the schedule itself.\nINPUT:\n"
+        " Return only one valid JSON object with these keys: title, diagnoses, followUp, summary, abnormalExplanation, selfCareTips, doctorQuestions, keyFindings, careGiven, medicineSchedules. "
+        "diagnoses, selfCareTips, doctorQuestions, careGiven, and medicineSchedules must be arrays of strings; keyFindings must be an array of {term, meaning} objects matching the input items in plain everyday language. Keep medicineSchedules aligned 1-to-1 with the input medicines. Translate only each schedule. The app displays the medicine name and strength separately, so do not add either as a heading or prefix. Preserve all numbers and units in the schedule itself.\nINPUT:\n"
         + json.dumps(source, ensure_ascii=False)
     )
     if GEMINI_KEY:
@@ -788,6 +803,15 @@ def translate_record(record, language):
         raise RuntimeError("The translation service returned an unreadable result. Please try again.") from error
     if not isinstance(translated, dict):
         raise RuntimeError("The translation service returned an unreadable result. Please try again.")
+    translated_findings = []
+    if isinstance(translated.get("keyFindings"), list):
+        for item in translated["keyFindings"][:12]:
+            if not isinstance(item, dict):
+                continue
+            term = str(item.get("term", "")).strip()[:160]
+            meaning = str(item.get("meaning", "")).strip()[:600]
+            if term or meaning:
+                translated_findings.append({"term": term, "meaning": meaning})
     return {
         "title": str(translated.get("title", ""))[:300],
         "diagnoses": [str(item)[:300] for item in translated.get("diagnoses", [])[:12]] if isinstance(translated.get("diagnoses"), list) else [],
@@ -796,6 +820,8 @@ def translate_record(record, language):
         "abnormalExplanation": str(translated.get("abnormalExplanation", ""))[:8000],
         "selfCareTips": [str(item)[:1500] for item in translated.get("selfCareTips", [])[:12]] if isinstance(translated.get("selfCareTips"), list) else [],
         "doctorQuestions": [str(item)[:1500] for item in translated.get("doctorQuestions", [])[:12]] if isinstance(translated.get("doctorQuestions"), list) else [],
+        "keyFindings": translated_findings,
+        "careGiven": [str(item).strip()[:400] for item in translated.get("careGiven", [])[:12] if isinstance(item, (str, int, float)) and str(item).strip()] if isinstance(translated.get("careGiven"), list) else [],
         "medicineSchedules": [str(item)[:600] for item in translated.get("medicineSchedules", [])[:20]] if isinstance(translated.get("medicineSchedules"), list) else [],
     }
 
@@ -1640,9 +1666,19 @@ def normalize_record(value):
     record["documentedSeverity"] = value.get("documentedSeverity") if value.get("documentedSeverity") in ("low", "medium", "serious") else ""
     if not record["recordType"] or not record["summary"]:
         raise ValueError("Analysis did not contain a usable record.")
-    for key in ("diagnoses", "selfCareTips", "doctorQuestions"):
+    for key in ("diagnoses", "selfCareTips", "doctorQuestions", "careGiven"):
         items = value.get(key, [])
-        record[key] = [x.strip() for x in items if isinstance(x, str) and x.strip()] if isinstance(items, list) else []
+        record[key] = [x.strip()[:400] for x in items if isinstance(x, str) and x.strip()][:12] if isinstance(items, list) else []
+    raw_findings = value.get("keyFindings", [])
+    record["keyFindings"] = []
+    if isinstance(raw_findings, list):
+        for item in raw_findings[:12]:
+            if not isinstance(item, dict):
+                continue
+            term = str(item.get("term", "")).strip()[:160]
+            meaning = str(item.get("meaning", "")).strip()[:600]
+            if term or meaning:
+                record["keyFindings"].append({"term": term, "meaning": meaning})
     def ocr_text(item):
         text = str(item).strip() if isinstance(item, (str, int, float)) else ""
         if text.casefold() in {"unknown", "unclear", "illegible", "unreadable", "n/a", "not visible"}:
@@ -1796,6 +1832,7 @@ def analyze_uploaded_image(image_b64: str, mime_type: str, target_lang: str = "e
                     "ta": "உங்கள் அறிக்கையின் உரை தயாராக உள்ளது. பரிசோதனை மதிப்புகள் மற்றும் அலகுகளைப் பார்க்க முழு முடிவைத் திறக்கவும்.",
                 }.get(target_lang, "Your report text is ready. Open the full result to review the recorded test values and units.")
                 record["abnormalExplanation"] = ""
+                record["keyFindings"] = []
                 record["selfCareTips"] = []
                 record["doctorQuestions"] = []
             record["fhirBundle"] = build_fhir_bundle(record)
@@ -1872,11 +1909,13 @@ Identify the document's source language(s) from visible text only and return lan
 
 { f"Optional user profile context, NOT verified for this upload: name {profile_name!r}, age {age!r}, sex {gender!r}. Use only when the patient name in the document clearly matches. Never use this to invent or alter reference ranges, result flags, test values, or document demographics. Keep printed ranges. If a range is absent, leave it blank and status UNKNOWN unless a flag is explicitly printed." if age or gender else "" }
 
-For selfCareTips, provide 1–3 short, useful suggestions in {lang_name} for every readable health report. Ground them in the report type and its explicit findings. Include practical questions for the clinician about follow-up and, when relevant, whether food or nutrition changes apply. When the report does not support a specific diet suggestion, say so and recommend asking the clinician; never invent a food restriction or claim that a food treats or cures a condition. For prescriptions, only repeat food/timing instructions that are explicitly written and suggest checking unclear instructions with a pharmacist. Do not infer a diagnosis from a test value. Do not recommend starting/stopping/changing medicine, a dose or time; a fluid target; supplements; or a time-specific action such as “sleep now”. If the report is too unclear to support specific advice, provide a safe suggestion to review it with the clinician and ask what follow-up is needed. Make clear when advice depends on the clinician’s context.
+For selfCareTips, provide 1–3 short, useful, document-appropriate suggestions in {lang_name}. Match them strictly to the document type and its explicit facts: for outpatient prescriptions, repeat only explicit food/timing/care instructions written on the page and suggest confirming unclear items with a pharmacist; for inpatient/ICU admission notes or medical certificates, focus on clear communication and updates from the treating care team (do NOT suggest generic outpatient dietary changes for an ICU patient); for lab or scan reports, suggest discussing the specific findings with the clinician without inventing diet restrictions or curing claims. Provide 1–3 clear, practical questions in doctorQuestions tailored to what is written (for example, asking about unclear dose/duration, clarifying abnormal values, or asking an ICU team about current organ support and recovery milestones). Never recommend starting/stopping/changing a medicine, dose, or time; fluid targets; or supplements.
+
+Write summary as a complete, warm, patient-friendly explanation in everyday {lang_name} that ANY family member can understand at a glance—covering who the document is for, facility/doctor/date if visible, why the person is being treated or what tests/scans show, ongoing hospital/clinic treatment, medicines/findings count, and follow-up. Never leave unexplained medical acronyms without plain meaning. In keyFindings, list each important condition, abbreviation, abnormal test, or scan finding written in the document along with a 1–2 sentence plain-language explanation of what that medical word/phrase means in everyday {lang_name} (without inventing extra diagnoses). In careGiven, list treatments, ICU care, injections, wound dressing, or procedures explicitly described in the document as already given or currently ongoing (separate from take-home medicines).
 
 Return ONLY strict JSON with this schema:
 {{
-  "recordType": "Prescription" or "Lab Report" or "Discharge Summary" or "Diagnostic Report",
+  "recordType": "Prescription" or "Lab Report" or "Discharge Summary" or "Medical Certificate / Admission Note" or "Diagnostic / Scan Report" or "Consultation Note",
   "sourceLanguages": ["en", "hi"],
   "title": "Short descriptive title",
   "facility": "Visible facility or empty string",
@@ -1885,7 +1924,7 @@ Return ONLY strict JSON with this schema:
   "patientAge": "Age explicitly printed in this document or empty string",
   "patientGender": "Sex explicitly printed in this document or empty string",
   "patientWeight": "Weight printed in this document (e.g. 58 kg) or empty string",
-  "vitalsOrMetrics": "Key printed clinical readings or markers (e.g. eGFR: 28, BP: 130/80) or empty string",
+  "vitalsOrMetrics": "Key printed clinical readings or markers (e.g. eGFR: 28, BP: 130/80, IP No: 367588) or empty string",
   "followUp": "Follow-up or review instruction printed in the document (e.g. Review after 2 weeks) or empty string",
   "followUpSpeech": "Natural spoken translation of followUp in {lang_name} that any patient can easily understand aloud",
   "date": "YYYY-MM-DD or empty string",
@@ -1894,6 +1933,8 @@ Return ONLY strict JSON with this schema:
   "reviewRequired": false,
   "reviewItems": [],
   "diagnoses": ["diagnosis or condition explicitly written in the document; otherwise empty"],
+  "keyFindings": [{{"term":"exact condition, acronym, scan phrase, or abnormal test written in the document","meaning":"1-2 simple sentences in everyday {lang_name} explaining what this medical term means without adding unstated diagnoses"}}],
+  "careGiven": ["treatments, ICU admission, injections, wound care, or procedures explicitly noted as already given or ongoing"],
   "bodySite": "body area explicitly named in the document, otherwise empty",
   "injuryDescription": "injury explicitly described in the document, otherwise empty",
   "cause": "cause or mechanism only if explicitly stated in the document, otherwise empty",
@@ -1901,8 +1942,8 @@ Return ONLY strict JSON with this schema:
   "documentedSeverity": "low|medium|serious only if explicitly written, otherwise empty",
   "medicines": [{{"rawText":"complete exact line","sourceText":"same exact line","name":"exact name or illegible","strength":"visible strength or empty","form":"visible form or empty","dosage":"visible dosage or empty","frequency":"visible notation or empty","timing":"visible timing or empty","duration":"visible duration or empty","instructions":"other visible instruction or empty","spokenSchedule":"Plain everyday spoken explanation in {lang_name} explaining when/how to take this medicine (after/before food, morning/night, duration, warnings) with NO cryptic English words or abbreviations if {lang_name} is not English","confidence":0.0,"reminderTimes":[],"alternatives":[]}}],
   "labTests": [{{"test":"visible parameter","value":"visible value","unit":"visible unit or empty","referenceRange":"range printed in the document or empty; never invent or recalibrate","status":"NORMAL|HIGH|LOW|CRITICAL|UNKNOWN; UNKNOWN if no printed flag and no printed range","interpretation":"explicitly printed interpretation or empty","sourceText":"exact original line"}}],
-  "summary": "A warm, patient-friendly spoken summary of the document written completely in everyday {lang_name} (avoid English filler/schedule words when {lang_name} is not English); no inferred diagnoses or advice",
-  "abnormalExplanation": "Only what the document explicitly states, otherwise empty",
+  "summary": "A complete, warm, patient-friendly explanation of everything key in the document written completely in everyday {lang_name} (avoid English filler/schedule words when {lang_name} is not English); no invented diagnoses or advice",
+  "abnormalExplanation": "Plain-language explanation of any abnormal results, serious conditions, or warning notes explicitly written in the document, otherwise empty",
   "selfCareTips": [],
   "doctorQuestions": []
 }}
@@ -1953,12 +1994,10 @@ Extract diagnoses and injury details only when explicitly written; never infer t
                     parsed = normalize_record(json.loads(clean_json))
                     record_type = parsed["recordType"].strip().casefold()
                     if "prescription" in record_type or record_type == "rx":
-                        documented_details = [parsed.get("injuryDescription", ""), "; ".join(parsed.get("diagnoses", [])), parsed.get("bodySite", ""), parsed.get("cause", "")]
-                        documented_details = [item for item in documented_details if item]
-                        parsed["summary"] = ("The document states: " + ". ".join(documented_details) + ".") if documented_details else "Prescription transcribed. The document does not clearly state a condition or injury."
-                        parsed["abnormalExplanation"] = ""
-                        parsed["selfCareTips"] = []
-                        parsed["doctorQuestions"] = []
+                        if not parsed.get("summary"):
+                            documented_details = [parsed.get("injuryDescription", ""), "; ".join(parsed.get("diagnoses", [])), parsed.get("bodySite", ""), parsed.get("cause", "")]
+                            documented_details = [item for item in documented_details if item]
+                            parsed["summary"] = ("The document states: " + ". ".join(documented_details) + ".") if documented_details else "Prescription transcribed. Review the extracted medicines and schedule carefully."
                         parsed["medicinesConfirmed"] = False
                         if compare_image_b64:
                             # Read the enhanced image even when the first reading looks confident.
@@ -3302,6 +3341,25 @@ class Handler(SimpleHTTPRequestHandler):
                         "summary": str(sample_raw.get("summary") or "")[:900],
                         "sections": sections_clean,
                     }
+                controls_raw = context_raw.get("uiControls")
+                if isinstance(controls_raw, list):
+                    controls_clean = []
+                    for item in controls_raw[:80]:
+                        if not isinstance(item, dict):
+                            continue
+                        cid = str(item.get("id") or "")[:80].strip()
+                        label = str(item.get("label") or "")[:120].strip()
+                        if not cid or not label:
+                            continue
+                        controls_clean.append({
+                            "id": cid,
+                            "label": label,
+                            "container": str(item.get("container") or "")[:30].strip(),
+                            "page": str(item.get("page") or "")[:40].strip(),
+                            "destructive": bool(item.get("destructive")),
+                        })
+                    if controls_clean:
+                        context["uiControls"] = controls_clean
                 chat_id = str(data.get("conversationId") or "")[:80]
                 chat = next((chat for chat in workspace.get("chats", []) if isinstance(chat, dict) and chat.get("id") == chat_id), {})
                 state = normalize_state(chat.get("assistantState"))

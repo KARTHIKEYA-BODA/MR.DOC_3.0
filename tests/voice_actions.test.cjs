@@ -36,4 +36,6 @@ test('Telugu and Tanglish voice commands trigger locally without AI calls',()=>{
   assert.equal(t.handle('తెలుగులో మాట్లాడు').values.language,'te');
   assert.equal(t.handle('ఆపు').close,true);
   assert.equal(t.handle('apayintment chupinchandi').values.guideId,'openAppointments');
+  assert.equal(make().handle('how do i erase all recorded data').values.guideId,'clearAllData');
+  assert.equal(make().handle('delete all saved data').values.guideId,'clearAllData');
 });

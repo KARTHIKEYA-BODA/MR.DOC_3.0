@@ -243,8 +243,115 @@ test('reader metadata survives normalization and transcript HTML remains escaped
   input.secondaryOcrStatus = 'used';
   input.ocrReaders = ['Gemini Vision', 'Unlimited-OCR', 'unrecognized reader'];
   input.secondaryOcrText = '<script>not markup</script> నమూనా';
+  input.keyFindings = [{ term: '<b>MODS</b>', meaning: 'Multiple organ strain' }];
+  input.careGiven = ['<i>ICU care</i>'];
   const loaded = normalizeRecord(input);
   assert.equal(loaded.secondaryOcrStatus, 'used');
   assert.equal(loaded.ocrReaders.length, 2);
   assert.ok(htmlData(loaded).secondaryOcrText.startsWith('&lt;script&gt;'));
+  assert.equal(htmlData(loaded).keyFindings[0].term, '&lt;b&gt;MODS&lt;/b&gt;');
+  assert.equal(htmlData(loaded).careGiven[0], '&lt;i&gt;ICU care&lt;/i&gt;');
+});
+
+test('chat record card preserves long summaries, explains jargon, hides ICU Remind-me buttons, and opens guided view for any report', () => {
+  const makeNode = (tag = 'div') => ({
+    tagName: tag.toUpperCase(),
+    className: '',
+    textContent: '',
+    children: [],
+    dataset: {},
+    setAttribute() {},
+    append(...nodes) {
+      for (const node of nodes) {
+        if (typeof node === 'string') this.children.push({ textContent: node, children: [] });
+        else if (node) this.children.push(node);
+      }
+    },
+    get textJoined() {
+      const collect = (n) => [n.textContent || '', ...(n.children || []).map(collect)].join(' ');
+      return collect(this);
+    },
+    querySelectorAll(sel) {
+      const out = [];
+      const walk = (n) => {
+        if (!n || typeof n !== 'object') return;
+        if (sel === 'button' && n.tagName === 'BUTTON') out.push(n);
+        if (sel.startsWith('.') && String(n.className || '').split(/\s+/).includes(sel.slice(1))) out.push(n);
+        for (const c of n.children || []) walk(c);
+      };
+      walk(this);
+      return out;
+    },
+  });
+  let openedView = null;
+  const scope = vm.createContext({
+    S: { lang: 'en', voiceLang: 'en', records: [], curRecord: '' },
+    document: {
+      createElement: (tag) => makeNode(tag),
+      createTextNode: (t) => ({ textContent: String(t), children: [] }),
+    },
+    isDemo: () => false,
+    isUnavailable: () => false,
+    activeVoiceLang: () => 'en',
+    accountDisplayName: () => 'Patient',
+    formatDisplayDate: (d) => d,
+    dedupeConditions: (arr) => arr || [],
+    cleanMedicineSchedule: (s) => s || '',
+    clinicalToTeluguSpeech: (s) => s,
+    clinicalToHindiSpeech: (s) => s,
+    pUiLang: () => scope.PRESCRIPTION_UI_I18N.en,
+    openUploadedPrescriptionView: (rec) => { openedView = rec; },
+    speakText: () => Promise.resolve(),
+    switchPage: () => {},
+    save: () => true,
+  });
+  vm.runInContext([
+    section('const esc =', 'let statusTimer;'),
+    section('const RECORD_CARD_I18N =', 'function isMsgsNearBottom('),
+    section('const PRESCRIPTION_UI_I18N =', 'function pUiLang('),
+    section('function buildRealPrescriptionData(', 'function populatePrescriptionCardDom('),
+    'globalThis.api = { recordCard, buildRealPrescriptionData };',
+  ].join('\n'), scope);
+
+  const longSummary =
+    'This medical certificate states that the patient is currently admitted in the ICU under hospital care with severe sepsis, MODS, and suspected liver abscess, and is receiving close multi-organ monitoring with regular family updates on organ support and recovery progress.';
+  assert.ok(longSummary.length > 260);
+  const icuRecord = {
+    id: 'REC-OCR-ICU01',
+    recordType: 'Medical Certificate / Admission Note',
+    title: 'Medical Certificate / Admission Note',
+    facility: 'Apollo Institutes of Gastroenterology',
+    doctorName: 'Dr. Naveen Polavarapu',
+    patientName: 'Ch. Samuel',
+    patientAge: '62 years',
+    patientGender: 'male',
+    vitalsOrMetrics: 'IP No: 367588 · ICU admission',
+    date: '2021-08-24',
+    summary: longSummary,
+    diagnoses: ['severe sepsis', 'MODS', 'likely liver abscess'],
+    documentedSeverity: 'serious',
+    careGiven: ['Currently admitted in the ICU under Dr. Naveen Polavarapu'],
+    selfCareTips: [
+      'Please consult your treating clinician regarding dietary needs during and after your hospital stay.',
+      'Ask the ICU team for daily updates on organ support and infection response.',
+    ],
+    doctorQuestions: ['What organ support is currently being provided?'],
+  };
+
+  const cardEl = scope.api.recordCard(icuRecord);
+  const joinedText = cardEl.textJoined;
+  assert.ok(joinedText.includes('recovery progress.'));
+  assert.ok(!joinedText.includes('severe sep…'));
+  assert.ok(joinedText.includes('Multi-Organ Dysfunction Syndrome'));
+  const buttons = cardEl.querySelectorAll('button');
+  assert.equal(buttons.some((b) => b.textContent === 'Remind me'), false);
+  const openFullBtn = buttons.find((b) => b.textContent === 'Open full explanation');
+  assert.ok(openFullBtn);
+  openFullBtn.onclick();
+  assert.equal(openedView.id, 'REC-OCR-ICU01');
+
+  const viewData = scope.api.buildRealPrescriptionData(icuRecord);
+  assert.equal(viewData.isPrescriptionReport, false);
+  assert.ok(viewData.beats.some((b) => b.id === 'findings'));
+  assert.ok(viewData.beats.some((b) => b.id === 'clinic'));
 });

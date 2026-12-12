@@ -82,11 +82,15 @@
     };
 
     const findTarget = (targetId) => {
-      const sel = `[data-guide-id="${CSS.escape(targetId)}"]`;
+      if (!targetId) return null;
+      const escaped = CSS.escape(targetId);
+      const sel = `[data-guide-id="${escaped}"]`;
       const primary = /** @type {HTMLElement | null} */ (document.querySelector(sel));
       if (isTargetVisible(primary)) return primary;
-      const mobileFallback = /** @type {HTMLElement | null} */ (document.querySelector(`[data-mobile-guide-id="${CSS.escape(targetId)}"]`));
+      const mobileFallback = /** @type {HTMLElement | null} */ (document.querySelector(`[data-mobile-guide-id="${escaped}"]`));
       if (isTargetVisible(mobileFallback)) return mobileFallback;
+      const byId = document.getElementById(targetId);
+      if (isTargetVisible(byId)) return byId;
       return null;
     };
 
@@ -397,19 +401,73 @@
     }
 
     /**
-     * Start a registered guide by ID.
-     * @param {string} guideId
+     * Build dynamic steps for any discovered DOM control `{ targetId, container, page, destructive, label }`.
+     * @param {{ targetId: string, container?: string, page?: string, destructive?: boolean, label?: string }} spec
+     */
+    function buildDynamicSteps(spec) {
+      if (!spec || typeof spec !== "object" || !spec.targetId) return null;
+      const steps = [];
+      const container = String(spec.container || "");
+      const page = String(spec.page || "");
+      const targetAlreadyVisible = Boolean(findTarget(spec.targetId));
+      if (!targetAlreadyVisible) {
+        if (container === "settings" && document.getElementById("settings-overlay")?.hidden !== false) {
+          steps.push({ targetId: "nav-settings", say: "Tap Settings first to open it." });
+        } else if (container === "reminders" && document.getElementById("reminders-overlay")?.hidden !== false) {
+          steps.push({ targetId: "nav-reminders", say: "Tap Reminders first." });
+        } else if (container === "qr" && document.getElementById("health-qr-overlay")?.hidden !== false) {
+          steps.push({ targetId: "nav-qr", say: "Tap My QR first." });
+        } else if (page && page !== "chat") {
+          const pageNavMap = {
+            records: "nav-records",
+            timeline: "nav-timeline",
+            details: "nav-details",
+            "family-records": "nav-family-records",
+            appointments: "nav-appointments",
+            me: "nav-me",
+            family: "nav-family",
+            guide: "nav-guidance",
+          };
+          const navTarget = pageNavMap[page];
+          if (navTarget) steps.push({ targetId: navTarget, say: "Let's open that section first." });
+        }
+      }
+      const isDestructive = Boolean(spec.destructive);
+      const label = String(spec.label || "this control").trim();
+      steps.push({
+        targetId: spec.targetId,
+        say: isDestructive
+          ? `Here is ${label}. Tap it whenever you are ready to confirm.`
+          : `Here is ${label}. Tap here to continue.`,
+        autoClick: !isDestructive,
+        keepUntilAction: isDestructive,
+        final: true,
+      });
+      return steps;
+    }
+
+    /**
+     * Start a registered guide by ID or dynamic control spec.
+     * @param {string | { dynamic?: boolean, targetId: string, container?: string, page?: string, destructive?: boolean, label?: string }} guideId
      * @returns {boolean}
      */
     function startGuide(guideId, options = {}) {
-      const rawSteps = registry.GUIDES[guideId];
+      const rawSteps = typeof guideId === "object" && guideId
+        ? buildDynamicSteps(guideId)
+        : registry.GUIDES[guideId];
       if (!rawSteps || !rawSteps.length) return false;
 
       cancel();
 
       const launch = () => {
-        // Close any open modal overlay (e.g. QR or Reminders) so cross-section navigation works cleanly
-        ["health-qr-overlay", "qr-overlay", "reminders-overlay"].forEach((id) => {
+        // Close any open modal overlay unless the guide specifically targets inside that modal
+        const keepModal = typeof guideId === "object" && guideId ? String(guideId.container || "") : "";
+        [
+          ["health-qr-overlay", "qr"],
+          ["qr-overlay", "qr"],
+          ["reminders-overlay", "reminders"],
+        ].forEach(([id, key]) => {
+          if (keepModal === key) return;
           const modal = document.getElementById(id);
           if (modal && !modal.hidden) {
             modal.querySelector("[id$='-close'], .close-btn, button[aria-label*='Close']")?.click();
@@ -417,7 +475,7 @@
           }
         });
         const run = {
-          guideId,
+          guideId: typeof guideId === "object" && guideId ? `dynamic:${guideId.targetId}` : guideId,
           speechPrefix: options.speechPrefix,
           onDone: typeof options.onDone === "function" ? options.onDone : null,
           steps: buildSteps(rawSteps, options),

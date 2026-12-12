@@ -74,6 +74,34 @@ class RecordTranslationTests(unittest.TestCase):
         self.assertEqual(result["medicineSchedules"], expected["medicineSchedules"])
         self.assertIn("Dolo 650", call.call_args.args[0])
 
+    def test_report_translation_preserves_key_findings_and_care_given(self):
+        expected = {
+            "title": "ఆసుపత్రి చేరిక నోటు",
+            "diagnoses": ["సెప్సిస్"],
+            "followUp": "డిశ్చార్జ్ తర్వాత చూపించండి",
+            "summary": "రోగి ప్రస్తుతం ఐసీయూలో చికిత్స పొందుతున్నారు.",
+            "abnormalExplanation": "",
+            "selfCareTips": ["డాక్టర్‌ను అడిగి ప్రస్తుత చికిత్స వివరాలు తెలుసుకోండి"],
+            "doctorQuestions": ["ఏ అవయవాలకు మద్దతు ఇస్తున్నారు?"],
+            "keyFindings": [{"term": "MODS", "meaning": "ఒకటి కంటే ఎక్కువ అవయవాలకు ఐసీయూ సహాయం అవసరం."}],
+            "careGiven": ["ఐసీయూలో చికిత్స కొనసాగుతోంది"],
+            "medicineSchedules": [],
+        }
+        sample_record = {
+            "title": "Medical Certificate / Admission Note",
+            "diagnoses": ["severe sepsis"],
+            "summary": "Admitted in ICU for treatment.",
+            "keyFindings": [{"term": "MODS", "meaning": "Multiple organs need ICU support."}],
+            "careGiven": ["Ongoing treatment in ICU"],
+        }
+        with patch.object(server, "GEMINI_KEY", "configured"), patch.object(server, "ANTHROPIC_KEY", ""), patch.object(
+            server, "call_gemini", return_value=json.dumps(expected, ensure_ascii=False)
+        ):
+            result = server.translate_record(sample_record, "te")
+
+        self.assertEqual(result["keyFindings"], expected["keyFindings"])
+        self.assertEqual(result["careGiven"], expected["careGiven"])
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -155,6 +155,17 @@
         final: true,
       },
     ],
+    openWatch: [
+      {
+        targetId: "nav-watch",
+        route: "watch",
+        say: "Tap Watch to view your daily watch health overview and trends.",
+        afterOpenSay: "This is your Watch Health Hub. Metrics stay blank with a dash until your smartwatch syncs via Health Connect.",
+        micHandoff: true,
+        micHandoffSay: "Tell me which health metric you want to view, like heart rate, sleep, or steps.",
+        final: true,
+      },
+    ],
     openFamilyRecords: [
       {
         targetId: "nav-family-records",
@@ -412,6 +423,19 @@
       {
         targetId: "settings-open-health",
         say: "Tap Open My Health here to manage your profile, ABHA card, or backups.",
+        final: true,
+      },
+    ],
+    clearAllData: [
+      {
+        targetId: "nav-settings",
+        say: "Tap Settings first to open your preferences.",
+      },
+      {
+        targetId: "settings-clear-data",
+        say: "Here is Clear all data at the bottom of Settings. Tap it only when you want to permanently erase your saved records.",
+        autoClick: false,
+        keepUntilAction: true,
         final: true,
       },
     ],

@@ -155,6 +155,17 @@
         final: true,
       },
     ],
+    openWatch: [
+      {
+        targetId: "nav-watch",
+        route: "watch",
+        say: "Tap Watch to view your daily watch health overview and trends.",
+        afterOpenSay: "This is your Watch Health Hub. Metrics show a dash until your NoiseFit watch syncs via Health Connect.",
+        micHandoff: true,
+        micHandoffSay: "Tell me which health metric you want to view, like heart rate, sleep, or steps.",
+        final: true,
+      },
+    ],
     openFamilyRecords: [
       {
         targetId: "nav-family-records",

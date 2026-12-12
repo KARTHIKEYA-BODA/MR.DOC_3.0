@@ -127,7 +127,7 @@
           noBody: "No body area has been identified in your uploaded records yet.", wholeBody: "Whole-body condition",
           locationUnknown: "No body area recorded.", recordSource: "From uploaded record", openRecord: "Open record",
           front: "Front", side: "Side", back: "Back", resetView: "Reset 3D view", rotateHint: "Drag left or right to rotate · scroll or pinch to zoom.", myHealthTitle: "My Profile",
-          home: "Home", recordsShort: "Records", timelineShort: "Timeline", detailsShort: "Details",
+          home: "Home", recordsShort: "Records", timelineShort: "Timeline", detailsShort: "Details", watchNav: "Watch",
           yourHealth: "YOUR HEALTH", familyRecords: "Family health records", more: "More", moreSections: "More sections",
           quickTools: "QUICK TOOLS", guidanceShort: "Guidance", visits: "Visits", myQr: "My QR",
           appointments: "Appointments", myProfile: "My profile", myFamily: "My family", settings: "Settings",
@@ -156,7 +156,7 @@
           noBody: "आपकी रिपोर्ट में अभी शरीर का कोई हिस्सा दर्ज नहीं मिला।", wholeBody: "पूरे शरीर से जुड़ी स्थिति",
           locationUnknown: "शरीर की कोई खास जगह दर्ज नहीं है।", recordSource: "अपलोड की गई रिपोर्ट से", openRecord: "रिपोर्ट खोलें",
           front: "सामने", side: "बगल", back: "पीछे", resetView: "3D व्यू रीसेट करें", rotateHint: "घुमाने के लिए बाएँ-दाएँ खींचें · ज़ूम करने के लिए स्क्रॉल या पिंच करें।", myHealthTitle: "मेरी प्रोफ़ाइल",
-          home: "होम", recordsShort: "रिकॉर्ड", timelineShort: "टाइमलाइन", detailsShort: "जानकारी",
+          home: "होम", recordsShort: "रिकॉर्ड", timelineShort: "टाइमलाइन", detailsShort: "जानकारी", watchNav: "वॉच",
           yourHealth: "आपकी सेहत", familyRecords: "परिवार के रिकॉर्ड", more: "और", moreSections: "और विकल्प",
           quickTools: "जल्दी खोलें", guidanceShort: "गाइड", visits: "विज़िट", myQr: "मेरा QR",
           appointments: "अपॉइंटमेंट", myProfile: "मेरी प्रोफ़ाइल", myFamily: "मेरा परिवार", settings: "सेटिंग्स",
@@ -185,7 +185,7 @@
           noBody: "మీ రికార్డుల్లో ఇంకా శరీర ప్రాంతం గుర్తించబడలేదు.", wholeBody: "మొత్తం శరీరానికి సంబంధించిన పరిస్థితి",
           locationUnknown: "ఒకే గాయం ప్రాంతం నమోదు కాలేదు.", recordSource: "అప్‌లోడ్ చేసిన రికార్డు నుండి", openRecord: "రికార్డు తెరవండి",
           front: "ముందు", side: "పక్క", back: "వెనుక", resetView: "3D వీక్షణను రీసెట్ చేయండి", rotateHint: "తిప్పడానికి ఎడమ లేదా కుడి వైపు లాగండి · జూమ్ కోసం స్క్రోల్ లేదా పించ్ చేయండి.", myHealthTitle: "నా ఆరోగ్యం",
-          home: "హోమ్", recordsShort: "రికార్డులు", timelineShort: "కాలక్రమం", detailsShort: "వివరాలు",
+          home: "హోమ్", recordsShort: "రికార్డులు", timelineShort: "కాలక్రమం", detailsShort: "వివరాలు", watchNav: "వాచ్",
           yourHealth: "మీ ఆరోగ్యం", familyRecords: "కుటుంబ ఆరోగ్య రికార్డులు", more: "మరిన్ని", moreSections: "మరిన్ని విభాగాలు",
           quickTools: "త్వరిత సాధనాలు", guidanceShort: "మార్గదర్శకం", visits: "సందర్శనలు", myQr: "నా QR",
           appointments: "అపాయింట్‌మెంట్లు", myProfile: "నా ప్రొఫైల్", myFamily: "నా కుటుంబం", settings: "సెట్టింగులు",
@@ -214,7 +214,7 @@
           noBody: "உங்கள் பதிவுகளில் இன்னும் எந்த உடல் பகுதியும் கண்டறியப்படவில்லை.", wholeBody: "முழு உடலைச் சார்ந்த நிலை",
           locationUnknown: "ஒரு குறிப்பிட்ட காய இடம் பதிவு செய்யப்படவில்லை.", recordSource: "பதிவேற்றிய பதிவிலிருந்து", openRecord: "பதிவைத் திற",
           front: "முன்", side: "பக்கம்", back: "பின்", resetView: "3D காட்சியை மீட்டமை", rotateHint: "சுழற்ற இடது அல்லது வலப்புறம் இழுக்கவும் · பெரிதாக்க ஸ்க்ரோல் அல்லது பிஞ்ச் செய்யவும்.", myHealthTitle: "என் உடல்நலம்",
-          home: "முகப்பு", recordsShort: "பதிவுகள்", timelineShort: "காலவரிசை", detailsShort: "விவரங்கள்",
+          home: "முகப்பு", recordsShort: "பதிவுகள்", timelineShort: "காலவரிசை", detailsShort: "விவரங்கள்", watchNav: "வாட்ச்",
           yourHealth: "உங்கள் உடல்நலம்", familyRecords: "குடும்ப மருத்துவ பதிவுகள்", more: "மேலும்", moreSections: "மேலும் பகுதிகள்",
           quickTools: "விரைவு கருவிகள்", guidanceShort: "வழிகாட்டி", visits: "சந்திப்புகள்", myQr: "என் QR",
           appointments: "சந்திப்புகள்", myProfile: "என் சுயவிவரம்", myFamily: "என் குடும்பம்", settings: "அமைப்புகள்",
@@ -330,7 +330,7 @@
           const text = tr(node.dataset.i18n);
           if (text) node.textContent = text;
         });
-        const dockKeys = { chat: "home", records: "recordsShort", timeline: "timelineShort", details: "detailsShort" };
+        const dockKeys = { chat: "home", records: "recordsShort", timeline: "timelineShort", details: "detailsShort", watch: "watchNav" };
         document.querySelectorAll("#mobile-bottom-dock .mobile-dock-item").forEach((btn) => {
           const key = dockKeys[btn.dataset.dockPage];
           const labelEl = btn.querySelector(".mobile-dock-label");
@@ -2953,7 +2953,7 @@
         overlay.hidden = false;
         $("#health-qr-close")?.focus();
       }
-      const PAGE_TRANSITION_ORDER = ["chat", "records", "timeline", "details", "family-records", "appointments", "guide", "me", "family", "prescription-demo"];
+      const PAGE_TRANSITION_ORDER = ["chat", "records", "timeline", "details", "watch", "family-records", "appointments", "guide", "me", "family", "prescription-demo"];
       function syncReminderBadge() {
         const bell = $("#reminders-button");
         if (bell) bell.classList.toggle("has-reminders", Boolean((S.reminders || []).length));
@@ -3200,6 +3200,7 @@
         else if (activePage === "family-records") renderFamilyRecordsPage();
         else if (activePage === "guide") renderGuidePage();
         else if (activePage === "details") renderHealthDetailsPage();
+        else if (activePage === "watch") renderWatchPage();
         else if (activePage === "prescription-demo" && prescriptionDemo && !options.skipPrescriptionDom) populatePrescriptionCardDom(prescriptionDemo);
         applyInterfaceLanguage();
         if (typeof syncSettingsUI === "function") syncSettingsUI();
@@ -4000,6 +4001,461 @@
             if (targetId) confirmUploadFile(e.dataTransfer.files[0], targetId, () => $("#family-report-file")?.click());
           });
         }
+      }
+
+      const WATCH_UI_I18N = {
+        en: {
+          pageTitle: "Your health today",
+          watchBadge: "NoiseFit · Health Connect",
+          syncWaiting: "Awaiting watch sync",
+          wellbeing: "Wellbeing",
+          noDataShort: "Not synced",
+          heartRate: "Heart rate",
+          sleep: "Sleep",
+          steps: "Steps",
+          spo2: "Blood oxygen",
+          heartTitle: "Heart Health",
+          sleepTitle: "Sleep Health",
+          stepsTitle: "Steps & Activity",
+          spo2Title: "Blood Oxygen",
+          current: "Current",
+          day: "Day",
+          week: "Week",
+          month: "Month",
+          withinRangePending: "Not synced yet",
+          dailyRange: "Daily range",
+          resting: "Resting",
+          average: "Average",
+          dailyGoal: "Daily goal",
+          reminderRowTitle: "Daily medication",
+          reminderRowEmpty: "No reminder scheduled today",
+          checkupRowTitle: "Next check-up",
+          checkupRowEmpty: "No upcoming visit scheduled",
+          insightMessage: "Connect your NoiseFit watch via Health Connect to see live trends and daily insights here.",
+          setupTitle: "NoiseFit & Health Connect ready",
+          setupCopy: "This UI is ready for your upcoming Health Connect sync. All watch metrics show '-' until live data arrives.",
+          setupChannels: ["Heart rate & resting BPM", "Sleep stages & duration", "Daily steps & activity", "Blood oxygen (SpO₂)"],
+          closeSetup: "Done",
+          backOverview: "Back to overview",
+          dayTicks: ["12AM", "6AM", "12PM", "6PM", "12AM"],
+          weekTicks: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+          monthTicks: ["W1", "W2", "W3", "W4"],
+        },
+        hi: {
+          pageTitle: "आज की सेहत",
+          watchBadge: "NoiseFit · Health Connect",
+          syncWaiting: "वॉच सिंक की प्रतीक्षा",
+          wellbeing: "वेलबीइंग",
+          noDataShort: "सिंक नहीं",
+          heartRate: "दिल की धड़कन",
+          sleep: "नींद",
+          steps: "कदम",
+          spo2: "ऑक्सीजन स्तर",
+          heartTitle: "हार्ट हेल्थ",
+          sleepTitle: "नींद की जानकारी",
+          stepsTitle: "कदम और गतिविधि",
+          spo2Title: "ब्लड ऑक्सीजन",
+          current: "मौजूदा",
+          day: "दिन",
+          week: "सप्ताह",
+          month: "महीना",
+          withinRangePending: "अभी सिंक नहीं हुआ",
+          dailyRange: "दैनिक रेंज",
+          resting: "रेस्टिंग",
+          average: "औसत",
+          dailyGoal: "दैनिक लक्ष्य",
+          reminderRowTitle: "रोज़ की दवा",
+          reminderRowEmpty: "आज कोई रिमाइंडर तय नहीं है",
+          checkupRowTitle: "अगली जाँच",
+          checkupRowEmpty: "कोई आगामी विज़िट तय नहीं है",
+          insightMessage: "लाइव ट्रेंड और रोज़ की जानकारी देखने के लिए अपनी NoiseFit वॉच को Health Connect से जोड़ें।",
+          setupTitle: "NoiseFit और Health Connect तैयार है",
+          setupCopy: "यह स्क्रीन आपके आने वाले Health Connect सिंक के लिए तैयार है। लाइव डेटा आने तक सभी मान '-' दिखेंगे।",
+          setupChannels: ["दिल की धड़कन व रेस्टिंग बीपीएम", "नींद का समय और चरण", "रोज़ाना कदम और गतिविधि", "ब्लड ऑक्सीजन (SpO₂)"],
+          closeSetup: "ठीक है",
+          backOverview: "ओवरव्यू पर वापस",
+          dayTicks: ["12AM", "6AM", "12PM", "6PM", "12AM"],
+          weekTicks: ["सोम", "मंगल", "बुध", "गुरु", "शुक्र", "शनि", "रवि"],
+          monthTicks: ["स1", "स2", "स3", "स4"],
+        },
+        te: {
+          pageTitle: "ఈ రోజు మీ ఆరోగ్యం",
+          watchBadge: "NoiseFit · Health Connect",
+          syncWaiting: "వాచ్ సింక్ కోసం వేచి ఉంది",
+          wellbeing: "వెల్‌బీయింగ్",
+          noDataShort: "సింక్ కాలేదు",
+          heartRate: "హృదయ స్పందన",
+          sleep: "నిద్ర",
+          steps: "అడుగులు",
+          spo2: "ఆక్సిజన్ స్థాయి",
+          heartTitle: "హార్ట్ హెల్త్",
+          sleepTitle: "నిద్ర వివరాలు",
+          stepsTitle: "అడుగులు & చురుకుదనం",
+          spo2Title: "బ్లడ్ ఆక్సిజన్",
+          current: "ప్రస్తుతం",
+          day: "రోజు",
+          week: "వారం",
+          month: "నెల",
+          withinRangePending: "ఇంకా సింక్ కాలేదు",
+          dailyRange: "రోజువారీ పరిధి",
+          resting: "విశ్రాంతి",
+          average: "సగటు",
+          dailyGoal: "రోజువారీ లక్ష్యం",
+          reminderRowTitle: "రోజువారీ మందులు",
+          reminderRowEmpty: "ఈ రోజు రిమైండర్ ఏదీ లేదు",
+          checkupRowTitle: "తదుపరి తనిఖీ",
+          checkupRowEmpty: "రాబోయే అపాయింట్‌మెంట్ లేదు",
+          insightMessage: "రోజువారీ వివరాలను చూడటానికి మీ NoiseFit వాచ్‌ను Health Connect ద్వారా అనుసంధానించండి.",
+          setupTitle: "NoiseFit & Health Connect సిద్ధంగా ఉంది",
+          setupCopy: "తదుపరి Health Connect ఇంటిగ్రేషన్ కోసం ఈ డిజైన్ సిద్ధంగా ఉంది. లైవ్ డేటా వచ్చేవరకు '-' చూపుతుంది.",
+          setupChannels: ["హృదయ స్పందన & రెస్టింగ్", "నిద్ర సమయం", "రోజువారీ అడుగులు", "బ్లడ్ ఆక్సిజన్ (SpO₂)"],
+          closeSetup: "సరే",
+          backOverview: "తిరిగి వెళ్ళండి",
+          dayTicks: ["12AM", "6AM", "12PM", "6PM", "12AM"],
+          weekTicks: ["సోమ", "మంగళ", "బుధ", "గురు", "శుక్ర", "శని", "రవి"],
+          monthTicks: ["వా1", "వా2", "వా3", "వా4"],
+        },
+        ta: {
+          pageTitle: "இன்றைய உங்கள் நலம்",
+          watchBadge: "NoiseFit · Health Connect",
+          syncWaiting: "வாட்ச் இணைப்பிற்காக காத்திருக்கிறது",
+          wellbeing: "நல்வாழ்வு",
+          noDataShort: "இணைக்கப்படவில்லை",
+          heartRate: "இதயத் துடிப்பு",
+          sleep: "தூக்கம்",
+          steps: "அடிகள்",
+          spo2: "ஆக்ஸிஜன் அளவு",
+          heartTitle: "இதய நலம்",
+          sleepTitle: "தூக்க விவரம்",
+          stepsTitle: "அடிகள் & செயல்பாடு",
+          spo2Title: "இரத்த ஆக்ஸிஜன்",
+          current: "தற்போது",
+          day: "நாள்",
+          week: "வாரம்",
+          month: "மாதம்",
+          withinRangePending: "இன்னும் இணைக்கப்படவில்லை",
+          dailyRange: "தினசரி வரம்பு",
+          resting: "ஓய்வு நிலை",
+          average: "சராசரி",
+          dailyGoal: "தினசரி இலக்கு",
+          reminderRowTitle: "தினசரி மருந்து",
+          reminderRowEmpty: "இன்று நினைவூட்டல் எதுவும் இல்லை",
+          checkupRowTitle: "அடுத்த பரிசோதனை",
+          checkupRowEmpty: "வரவிருக்கும் சந்திப்பு இல்லை",
+          insightMessage: "நேரடி விவரங்களைப் பார்க்க உங்கள் NoiseFit வாட்சை Health Connect உடன் இணைக்கவும்.",
+          setupTitle: "NoiseFit & Health Connect தயாராக உள்ளது",
+          setupCopy: "வரவிருக்கும் Health Connect இணைப்பிற்கு இந்த வடிவமைப்பு தயாராக உள்ளது. தரவு வரும் வரை '-' காட்டப்படும்.",
+          setupChannels: ["இதயத் துடிப்பு & ஓய்வு", "தூக்க நேரம்", "தினசரி அடிகள்", "இரத்த ஆக்ஸிஜன் (SpO₂)"],
+          closeSetup: "சரி",
+          backOverview: "முகப்பிற்குத் திரும்பு",
+          dayTicks: ["12AM", "6AM", "12PM", "6PM", "12AM"],
+          weekTicks: ["திங்", "செவ்", "புத", "வியா", "வெள்", "சனி", "ஞாயி"],
+          monthTicks: ["வா1", "வா2", "வா3", "வா4"],
+        },
+      };
+
+      const watchUiState = {
+        activeMetric: "heart",
+        range: "day",
+        mobileDetailOpen: false,
+        infoOpen: false,
+      };
+
+      function renderWatchMarkup(options = {}) {
+        const lang = WATCH_UI_I18N[options.lang] ? options.lang : "en";
+        const w = WATCH_UI_I18N[lang];
+        const activeMetric = ["heart", "sleep", "steps", "spo2"].includes(options.activeMetric) ? options.activeMetric : "heart";
+        const range = ["day", "week", "month"].includes(options.range) ? options.range : "day";
+        const mobileDetailOpen = Boolean(options.mobileDetailOpen);
+        const infoOpen = Boolean(options.infoOpen);
+        const avatarPhoto = stringValue(options.userPhotoUrl);
+        const avatarInitial = esc((stringValue(options.userInitial) || "M").slice(0, 1).toUpperCase());
+        const reminderRow = options.reminderItem && typeof options.reminderItem === "object"
+          ? options.reminderItem
+          : null;
+        const nextAppointment = options.nextAppointment && typeof options.nextAppointment === "object"
+          ? options.nextAppointment
+          : null;
+
+        const metricMetaMap = {
+          heart: {
+            title: w.heartTitle,
+            secondLabel: w.resting,
+            icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M12 20.4 4.8 13.7A4.9 4.9 0 0 1 11.7 6.8l.3.3.3-.3a4.9 4.9 0 0 1 6.9 6.9Z"/></svg>',
+          },
+          sleep: {
+            title: w.sleepTitle,
+            secondLabel: w.average,
+            icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="currentColor" aria-hidden="true"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z"/></svg>',
+          },
+          steps: {
+            title: w.stepsTitle,
+            secondLabel: w.dailyGoal,
+            icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M13 4v4l2.5 2.5L14 14l-3-2-3 4"/><circle cx="13" cy="4" r="1.5" fill="currentColor"/><path d="M6 20h12"/></svg>',
+          },
+          spo2: {
+            title: w.spo2Title,
+            secondLabel: w.average,
+            icon: '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5c3.5 4.4 5.5 7.3 5.5 10a5.5 5.5 0 1 1-11 0c0-2.7 2-5.6 5.5-10Z"/></svg>',
+          },
+        };
+        const currentMetricMeta = metricMetaMap[activeMetric] || metricMetaMap.heart;
+        const axisTicks = range === "week" ? w.weekTicks : (range === "month" ? w.monthTicks : w.dayTicks);
+
+        const metricTiles = [
+          { id: "heart", label: w.heartRate, icon: metricMetaMap.heart.icon },
+          { id: "sleep", label: w.sleep, icon: metricMetaMap.sleep.icon },
+          { id: "steps", label: w.steps, icon: metricMetaMap.steps.icon },
+        ];
+
+        return `
+        <div class="watch-hub-shell" data-mobile-detail="${mobileDetailOpen ? "true" : "false"}">
+          <section class="watch-pane watch-overview-pane" aria-label="${esc(w.pageTitle)}">
+            <header class="watch-pane-topbar">
+              <div class="watch-profile-cluster">
+                <div class="watch-avatar" aria-hidden="true">
+                  ${avatarPhoto ? `<img src="${esc(avatarPhoto)}" alt="">` : `<span>${avatarInitial}</span>`}
+                </div>
+                <span class="watch-device-pill">${esc(w.watchBadge)}</span>
+              </div>
+              <div class="watch-topbar-actions">
+                <button type="button" class="watch-icon-circle watch-sync-info-btn" data-watch-action="toggle-info" aria-expanded="${infoOpen ? "true" : "false"}" title="${esc(w.setupTitle)}" aria-label="${esc(w.setupTitle)}">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                </button>
+                <button type="button" class="watch-icon-circle" data-watch-action="toggle-info" aria-expanded="${infoOpen ? "true" : "false"}" title="${esc(w.watchBadge)}" aria-label="${esc(w.watchBadge)}">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>
+                </button>
+              </div>
+            </header>
+
+            <h1 class="watch-main-title">${esc(w.pageTitle)}</h1>
+
+            <article class="watch-wellbeing-card">
+              <div class="watch-card-head">
+                <span class="watch-card-eyebrow"><i class="watch-status-dot" aria-hidden="true"></i>${esc(w.wellbeing)}</span>
+                <button type="button" class="watch-mini-circle" data-watch-action="toggle-info" aria-label="${esc(w.setupTitle)}">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/></svg>
+                </button>
+              </div>
+
+              <div class="watch-wellbeing-hero-row">
+                <div class="watch-score-block">
+                  <div class="watch-big-dash" aria-label="${esc(w.syncWaiting)}">-</div>
+                  <div class="watch-score-sub">${esc(w.syncWaiting)}</div>
+                </div>
+                <div class="watch-mini-trend-card" aria-hidden="true">
+                  <svg viewBox="0 0 112 44" class="watch-sparkline-svg" fill="none">
+                    <line x1="8" y1="26" x2="104" y2="26" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" opacity="0.4"/>
+                    <circle cx="104" cy="26" r="2.8" fill="currentColor" opacity="0.55"/>
+                  </svg>
+                  <div class="watch-spark-foot">
+                    <strong>-</strong>
+                    <span>${esc(w.noDataShort)}</span>
+                  </div>
+                </div>
+              </div>
+
+              <div class="watch-submetric-grid" role="group" aria-label="${esc(w.watchBadge)}">
+                ${metricTiles.map((tile) => `
+                  <button type="button" class="watch-submetric-tile ${activeMetric === tile.id ? "is-selected" : ""}" data-watch-metric="${tile.id}" aria-pressed="${activeMetric === tile.id ? "true" : "false"}">
+                    <span class="watch-submetric-icon">${tile.icon}</span>
+                    <strong class="watch-submetric-val">-</strong>
+                    <span class="watch-submetric-label">${esc(tile.label)}</span>
+                  </button>
+                `).join("")}
+              </div>
+            </article>
+
+            <div class="watch-quick-stack">
+              <button type="button" class="watch-quick-row watch-quick-row--reminder" data-watch-action="open-reminders">
+                <span class="watch-quick-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>
+                </span>
+                <span class="watch-quick-copy">
+                  <strong>${esc(reminderRow ? reminderRow.title : w.reminderRowTitle)}</strong>
+                  <small>${esc(reminderRow ? reminderRow.subtitle : w.reminderRowEmpty)}</small>
+                </span>
+                <span class="watch-quick-pill">${esc(reminderRow ? reminderRow.status : "-")}</span>
+                <span class="watch-quick-arrow" aria-hidden="true">›</span>
+              </button>
+
+              <button type="button" class="watch-quick-row watch-quick-row--visit" data-watch-action="open-appointments">
+                <span class="watch-quick-icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                </span>
+                <span class="watch-quick-copy">
+                  <strong>${esc(nextAppointment ? nextAppointment.title : w.checkupRowTitle)}</strong>
+                  <small>${esc(nextAppointment ? nextAppointment.subtitle : w.checkupRowEmpty)}</small>
+                </span>
+                <span class="watch-quick-pill">${esc(nextAppointment ? nextAppointment.status : "-")}</span>
+                <span class="watch-quick-arrow" aria-hidden="true">›</span>
+              </button>
+
+              <button type="button" class="watch-quick-row watch-quick-row--spo2 ${activeMetric === "spo2" ? "is-selected" : ""}" data-watch-metric="spo2">
+                <span class="watch-quick-icon" aria-hidden="true">${metricMetaMap.spo2.icon}</span>
+                <span class="watch-quick-copy">
+                  <strong>${esc(w.spo2)}</strong>
+                  <small>${esc(w.withinRangePending)}</small>
+                </span>
+                <span class="watch-quick-pill">-</span>
+                <span class="watch-quick-arrow" aria-hidden="true">›</span>
+              </button>
+            </div>
+          </section>
+
+          <section class="watch-pane watch-detail-pane" aria-label="${esc(currentMetricMeta.title)}">
+            <header class="watch-detail-topbar">
+              <button type="button" class="watch-icon-circle watch-back-btn" data-watch-action="back-overview" aria-label="${esc(w.backOverview)}">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+              <button type="button" class="watch-icon-circle" data-watch-action="toggle-info" aria-expanded="${infoOpen ? "true" : "false"}" aria-label="${esc(w.setupTitle)}">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="6" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="18" cy="12" r="1.6"/></svg>
+              </button>
+            </header>
+
+            <div class="watch-detail-heading-row">
+              <h2 class="watch-detail-title">${esc(currentMetricMeta.title)}</h2>
+              <div class="watch-range-tabs" role="tablist" aria-label="Time range">
+                ${["day", "week", "month"].map((rKey) => `
+                  <button type="button" role="tab" class="watch-range-tab ${range === rKey ? "on" : ""}" data-watch-range="${rKey}" aria-selected="${range === rKey ? "true" : "false"}">${esc(w[rKey])}</button>
+                `).join("")}
+              </div>
+            </div>
+
+            <article class="watch-detail-hero">
+              <div class="watch-card-head">
+                <span class="watch-card-eyebrow"><i class="watch-status-dot watch-status-dot--blue" aria-hidden="true"></i>${esc(w.current)}</span>
+                <span class="watch-detail-badge-circle" aria-hidden="true">${currentMetricMeta.icon}</span>
+              </div>
+              <div class="watch-detail-reading">-</div>
+              <div class="watch-detail-status">${esc(w.withinRangePending)}</div>
+              <span class="watch-detail-range-pill">${esc(w.syncWaiting)}</span>
+
+              <div class="watch-chart-box" aria-hidden="true">
+                <svg viewBox="0 0 360 110" class="watch-chart-svg" fill="none">
+                  <line x1="8" y1="30" x2="352" y2="30" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" opacity="0.18"/>
+                  <line x1="8" y1="62" x2="352" y2="62" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 5" opacity="0.34"/>
+                  <line x1="8" y1="92" x2="352" y2="92" stroke="currentColor" stroke-width="1" opacity="0.16"/>
+                  <circle cx="180" cy="62" r="4.5" fill="currentColor" opacity="0.5"/>
+                </svg>
+                <div class="watch-chart-ticks">
+                  ${axisTicks.map((tick) => `<span>${esc(tick)}</span>`).join("")}
+                </div>
+              </div>
+            </article>
+
+            <div class="watch-split-grid">
+              <article class="watch-split-card watch-split-card--range">
+                <div class="watch-split-head">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="19" x2="6" y2="11"/><line x1="12" y1="19" x2="12" y2="6"/><line x1="18" y1="19" x2="18" y2="14"/></svg>
+                  <span>${esc(w.dailyRange)}</span>
+                </div>
+                <strong class="watch-split-val">-</strong>
+              </article>
+
+              <article class="watch-split-card watch-split-card--resting">
+                <div class="watch-split-head">
+                  <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z"/></svg>
+                  <span>${esc(currentMetricMeta.secondLabel)}</span>
+                </div>
+                <strong class="watch-split-val">-</strong>
+              </article>
+            </div>
+
+            <button type="button" class="watch-insight-card" data-watch-action="toggle-info">
+              <span class="watch-insight-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8Z"/><line x1="9" y1="12" x2="15" y2="12"/><line x1="9" y1="16" x2="13" y2="16"/></svg>
+              </span>
+              <span class="watch-insight-text">${esc(w.insightMessage)}</span>
+              <span class="watch-quick-arrow" aria-hidden="true">›</span>
+            </button>
+
+            ${infoOpen ? `
+              <section class="watch-setup-sheet" aria-label="${esc(w.setupTitle)}">
+                <div class="watch-setup-head">
+                  <div>
+                    <h3>${esc(w.setupTitle)}</h3>
+                    <p>${esc(w.setupCopy)}</p>
+                  </div>
+                  <button type="button" class="btn-sm btn-sec" data-watch-action="toggle-info">${esc(w.closeSetup)}</button>
+                </div>
+                <ul class="watch-setup-list">
+                  ${w.setupChannels.map((ch) => `<li><span>${esc(ch)}</span><strong>-</strong></li>`).join("")}
+                </ul>
+              </section>
+            ` : ""}
+          </section>
+        </div>
+        `;
+      }
+
+      function renderWatchPage() {
+        const el = $("#page-watch-content");
+        if (!el) return;
+        const lang = typeof activeVoiceLang === "function" ? activeVoiceLang() : (S.lang || "en");
+        const activeReminders = Array.isArray(S.reminders) ? S.reminders : [];
+        const firstReminder = activeReminders[0];
+        let reminderItem = null;
+        if (firstReminder) {
+          const rec = (S.records || []).find((r) => r.id === firstReminder.recordId);
+          const med = rec?.medicines?.[firstReminder.medicineIndex];
+          reminderItem = {
+            title: med?.name || firstReminder.message || "Saved reminder",
+            subtitle: [firstReminder.time ? formatDisplayTime(firstReminder.time) : "", firstReminder.type === "medicine" ? "Daily" : ""].filter(Boolean).join(" · ") || "Reminder active",
+            status: "Active",
+          };
+        }
+        const upcomingAppt = (Array.isArray(S.appointments) ? S.appointments : [])
+          .filter((a) => a && a.date)
+          .slice()
+          .sort((a, b) => String(a.date).localeCompare(String(b.date)))[0];
+        const nextAppointment = upcomingAppt ? {
+          title: upcomingAppt.clinician || upcomingAppt.facility || "Upcoming appointment",
+          subtitle: [formatDisplayDate(upcomingAppt.date), upcomingAppt.time ? formatDisplayTime(upcomingAppt.time) : ""].filter(Boolean).join(" · "),
+          status: upcomingAppt.facility || "Saved",
+        } : null;
+
+        el.innerHTML = renderWatchMarkup({
+          lang,
+          activeMetric: watchUiState.activeMetric,
+          range: watchUiState.range,
+          mobileDetailOpen: watchUiState.mobileDetailOpen,
+          infoOpen: watchUiState.infoOpen,
+          reminderItem,
+          nextAppointment,
+          userPhotoUrl: S.profile?.photo || "",
+          userInitial: accountDisplayName?.() || S.profile?.name || "M",
+        });
+
+        el.querySelectorAll("[data-watch-metric]").forEach((btn) => {
+          btn.onclick = () => {
+            watchUiState.activeMetric = btn.dataset.watchMetric || "heart";
+            watchUiState.mobileDetailOpen = true;
+            renderWatchPage();
+          };
+        });
+        el.querySelectorAll("[data-watch-range]").forEach((btn) => {
+          btn.onclick = () => {
+            watchUiState.range = btn.dataset.watchRange || "day";
+            renderWatchPage();
+          };
+        });
+        el.querySelectorAll("[data-watch-action]").forEach((btn) => {
+          btn.onclick = () => {
+            const act = btn.dataset.watchAction;
+            if (act === "back-overview") {
+              watchUiState.mobileDetailOpen = false;
+              renderWatchPage();
+            } else if (act === "toggle-info") {
+              watchUiState.infoOpen = !watchUiState.infoOpen;
+              renderWatchPage();
+            } else if (act === "open-reminders") {
+              $("#reminders-button")?.click();
+            } else if (act === "open-appointments") {
+              switchPage("appointments");
+            }
+          };
+        });
       }
 
       function renderHealthDetailsPage() {
@@ -10159,6 +10615,7 @@
       }
       $("#subtle-guide-btn").onclick = () => switchPage("guide");
       $("#top-appointments-btn").onclick = () => switchPage("appointments");
+      if ($("#top-watch-btn")) $("#top-watch-btn").onclick = () => switchPage("watch");
       $("#top-qr-btn").onclick = openHealthQr;
       const profileMenuWrap = $(".profile-menu-wrap");
       const profileMenu = $("#profile-mini-menu");

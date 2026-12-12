@@ -27,7 +27,7 @@ DRAFT_TYPES = ("appointment", "profile", "family_member", "reminder", "abha", "p
 GUIDE_IDS = (
     "downloadRecords", "uploadRecord", "takeRecordPhoto", "openRecords",
     "openAppointments", "doctorVisitQuestions", "openTimeline",
-    "openHealthDetails", "openFamilyRecords", "manageFamily", "downloadHealthBackup",
+    "openHealthDetails", "openWatch", "openFamilyRecords", "manageFamily", "downloadHealthBackup",
     "importHealthBackup", "editProfile", "editProfileField", "setupAbha",
     "openReminders", "openHealthQr", "openGuidance", "openTutorial",
     "openSettings", "openVoiceSettings", "changeVoiceStyle", "changeVoiceEnergy",

@@ -14511,4 +14511,639 @@ html[data-theme="dark"] #view-chat.drag-over .chat::after {
   }
 }
 
+/* ==========================================================================
+   Watch Health Hub (Overview + Metric Detail Bento + 5-Tab Mobile Dock Fit)
+   ========================================================================== */
+.top-bar .top-watch-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.top-bar .top-watch-btn.on {
+  background: #e8f2fb;
+  border-color: #176eac;
+  color: #176eac;
+}
+html[data-theme="dark"] .top-bar .top-watch-btn.on {
+  background: #1c3a4f;
+  border-color: #63c4ba;
+  color: #e8f0f4;
+}
+
+.watch-hub-container {
+  max-width: 1020px;
+}
+.watch-hub-shell {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 22px;
+  align-items: start;
+}
+.watch-pane {
+  display: grid;
+  gap: 16px;
+  min-width: 0;
+}
+.watch-pane-topbar,
+.watch-detail-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.watch-profile-cluster {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+}
+.watch-avatar {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: #e7f2f7;
+  color: #176eac;
+  font-weight: 800;
+  font-size: 15px;
+  border: 1px solid var(--line);
+  flex: none;
+}
+.watch-avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.watch-device-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--mut);
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.watch-topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.watch-icon-circle {
+  width: 40px;
+  height: 40px;
+  min-width: 40px;
+  min-height: 40px;
+  border-radius: 50%;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+  transition: transform 140ms ease, background-color 160ms ease, border-color 160ms ease;
+}
+.watch-icon-circle:hover {
+  border-color: var(--acc);
+}
+.watch-sync-info-btn {
+  background: var(--signature, #176eac);
+  border-color: var(--signature, #176eac);
+  color: #ffffff;
+}
+.watch-sync-info-btn:hover {
+  background: #145c91;
+  border-color: #145c91;
+}
+.watch-back-btn {
+  visibility: hidden;
+  pointer-events: none;
+}
+.watch-main-title,
+.watch-detail-title {
+  margin: 0;
+  font-size: clamp(26px, 3vw, 32px);
+  font-weight: 800;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+}
+.watch-detail-heading-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.watch-range-tabs {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px;
+  border-radius: 999px;
+  background: #e9eff1;
+  border: 1px solid var(--line);
+}
+.watch-range-tab {
+  min-height: 32px;
+  padding: 5px 13px;
+  border: 0;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--mut);
+  font: inherit;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background-color 160ms ease, color 160ms ease, box-shadow 160ms ease;
+}
+.watch-range-tab.on {
+  background: var(--panel);
+  color: var(--ink);
+  box-shadow: 0 2px 8px rgba(20, 48, 66, 0.08);
+}
+
+.watch-wellbeing-card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border-radius: 24px;
+  border: 1px solid #d2e4de;
+  background: #eaf4f1;
+  box-shadow: 0 8px 26px rgba(20, 50, 70, 0.05);
+}
+.watch-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.watch-card-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.watch-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: #2aa7a0;
+  display: inline-block;
+}
+.watch-status-dot--blue {
+  background: #176eac;
+}
+.watch-mini-circle {
+  width: 34px;
+  height: 34px;
+  min-height: 34px;
+  border-radius: 50%;
+  border: 1px solid rgba(23, 50, 58, 0.08);
+  background: rgba(255, 255, 255, 0.85);
+  color: var(--ink);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  padding: 0;
+}
+.watch-wellbeing-hero-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+}
+.watch-big-dash,
+.watch-detail-reading {
+  font-size: clamp(38px, 5vw, 48px);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.watch-score-sub,
+.watch-detail-status {
+  margin-top: 6px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--mut);
+}
+.watch-mini-trend-card {
+  display: grid;
+  gap: 4px;
+  padding: 10px 12px;
+  border-radius: 16px;
+  background: rgba(255, 255, 255, 0.88);
+  border: 1px solid rgba(217, 232, 230, 0.9);
+  min-width: 126px;
+  color: #2aa7a0;
+}
+.watch-sparkline-svg {
+  width: 104px;
+  height: 36px;
+}
+.watch-spark-foot {
+  display: flex;
+  align-items: baseline;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.watch-spark-foot strong {
+  color: var(--ink);
+  font-size: 13px;
+}
+.watch-spark-foot span {
+  color: var(--mut);
+  font-size: 11.5px;
+}
+.watch-submetric-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.watch-submetric-tile {
+  display: grid;
+  gap: 6px;
+  justify-items: start;
+  text-align: left;
+  padding: 13px 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(217, 232, 230, 0.95);
+  background: #ffffff;
+  color: var(--ink);
+  cursor: pointer;
+  min-height: 92px;
+  transition: border-color 160ms ease, transform 120ms ease, box-shadow 160ms ease;
+}
+.watch-submetric-tile:hover {
+  border-color: var(--acc);
+}
+.watch-submetric-tile.is-selected {
+  border-color: #176eac;
+  box-shadow: 0 0 0 2px rgba(23, 110, 172, 0.16);
+}
+.watch-submetric-icon {
+  color: #176eac;
+  display: inline-flex;
+  align-items: center;
+}
+.watch-submetric-val {
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.watch-submetric-label {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mut);
+}
+
+.watch-quick-stack {
+  display: grid;
+  gap: 10px;
+}
+.watch-quick-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 13px 14px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+  min-height: 62px;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+.watch-quick-row:hover,
+.watch-quick-row.is-selected {
+  border-color: #176eac;
+}
+.watch-quick-row--reminder {
+  background: #eef5fb;
+  border-color: #d6e5f3;
+}
+.watch-quick-row--spo2 {
+  background: #f0f7f6;
+  border-color: #d7e8e5;
+}
+.watch-quick-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  color: #176eac;
+  flex: none;
+  border: 1px solid rgba(23, 50, 58, 0.08);
+}
+.watch-quick-copy {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+.watch-quick-copy strong {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--ink);
+}
+.watch-quick-copy small {
+  font-size: 12.5px;
+  color: var(--mut);
+  line-height: 1.35;
+}
+.watch-quick-pill {
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.9);
+  border: 1px solid var(--line);
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  flex: none;
+}
+.watch-quick-arrow {
+  font-size: 20px;
+  line-height: 1;
+  color: var(--mut);
+  flex: none;
+}
+
+.watch-detail-hero {
+  display: grid;
+  gap: 10px;
+  padding: 20px;
+  border-radius: 24px;
+  border: 1px solid #d4e3f2;
+  background: #eaf2fa;
+  box-shadow: 0 8px 26px rgba(20, 50, 70, 0.05);
+}
+.watch-detail-badge-circle {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  background: #ffffff;
+  color: #176eac;
+  display: grid;
+  place-items: center;
+  border: 1px solid rgba(23, 110, 172, 0.14);
+}
+.watch-detail-range-pill {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  padding: 5px 11px;
+  border-radius: 999px;
+  background: #e1f1ec;
+  color: #156747;
+  font-size: 12px;
+  font-weight: 700;
+}
+.watch-chart-box {
+  margin-top: 6px;
+  display: grid;
+  gap: 6px;
+  color: #176eac;
+}
+.watch-chart-svg {
+  width: 100%;
+  height: 112px;
+}
+.watch-chart-ticks {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  color: var(--mut);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.watch-split-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.watch-split-card {
+  display: grid;
+  gap: 8px;
+  padding: 16px;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+}
+.watch-split-card--range {
+  background: #f1f6f4;
+  border-color: #dce8e3;
+}
+.watch-split-card--resting {
+  background: #ebf5f6;
+  border-color: #d5e7ea;
+}
+.watch-split-head {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: var(--mut);
+  font-size: 12.5px;
+  font-weight: 700;
+}
+.watch-split-val {
+  font-size: 28px;
+  font-weight: 800;
+  line-height: 1.1;
+  color: var(--ink);
+}
+.watch-insight-card {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  padding: 14px 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  color: var(--ink);
+  text-align: left;
+  cursor: pointer;
+}
+.watch-insight-icon {
+  width: 38px;
+  height: 38px;
+  border-radius: 12px;
+  display: grid;
+  place-items: center;
+  background: #eaf4f1;
+  color: #16714d;
+  flex: none;
+}
+.watch-insight-text {
+  flex: 1;
+  font-size: 13.5px;
+  line-height: 1.45;
+  font-weight: 600;
+  color: var(--ink);
+}
+.watch-setup-sheet {
+  display: grid;
+  gap: 12px;
+  padding: 16px;
+  border-radius: 18px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+}
+.watch-setup-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.watch-setup-head h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: var(--ink);
+}
+.watch-setup-head p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--mut);
+}
+.watch-setup-list {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.watch-setup-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--bg);
+  font-size: 13px;
+  color: var(--ink);
+}
+
+html[data-theme="dark"] .watch-range-tabs {
+  background: #142026;
+}
+html[data-theme="dark"] .watch-wellbeing-card {
+  background: #182b2e;
+  border-color: #2b4549;
+}
+html[data-theme="dark"] .watch-mini-circle,
+html[data-theme="dark"] .watch-mini-trend-card,
+html[data-theme="dark"] .watch-submetric-tile {
+  background: #132026;
+  border-color: #2f464f;
+}
+html[data-theme="dark"] .watch-submetric-tile.is-selected {
+  border-color: #63c4ba;
+  box-shadow: 0 0 0 2px rgba(99, 196, 186, 0.2);
+}
+html[data-theme="dark"] .watch-quick-row--reminder {
+  background: #1a2c3a;
+  border-color: #2d465a;
+}
+html[data-theme="dark"] .watch-quick-row--spo2 {
+  background: #182a2d;
+  border-color: #2b4548;
+}
+html[data-theme="dark"] .watch-quick-icon,
+html[data-theme="dark"] .watch-quick-pill,
+html[data-theme="dark"] .watch-detail-badge-circle {
+  background: #142229;
+  border-color: #324a55;
+  color: #7cc5f5;
+}
+html[data-theme="dark"] .watch-detail-hero {
+  background: #192a37;
+  border-color: #2d4558;
+}
+html[data-theme="dark"] .watch-detail-range-pill {
+  background: #1d3c33;
+  color: #a9e6c7;
+}
+html[data-theme="dark"] .watch-split-card--range {
+  background: #19282c;
+  border-color: #2e4349;
+}
+html[data-theme="dark"] .watch-split-card--resting {
+  background: #18292f;
+  border-color: #2d444d;
+}
+html[data-theme="dark"] .watch-insight-icon {
+  background: #1b3831;
+  color: #8ee0ba;
+}
+
+@media (max-width: 899px) {
+  .watch-hub-shell {
+    grid-template-columns: 1fr;
+  }
+  .watch-back-btn {
+    visibility: visible;
+    pointer-events: auto;
+  }
+  .watch-hub-shell[data-mobile-detail="false"] .watch-detail-pane {
+    display: none;
+  }
+  .watch-hub-shell[data-mobile-detail="true"] .watch-overview-pane {
+    display: none;
+  }
+}
+
+@media (max-width: 767px) {
+  .mobile-bottom-dock {
+    justify-content: space-between;
+    gap: 2px;
+    padding: 5px;
+  }
+  .mobile-dock-item.on {
+    padding: 4px 12px 4px 4px;
+    gap: 6px;
+  }
+  .mobile-dock-item.on .mobile-dock-label {
+    max-width: 74px;
+  }
+}
+@media (max-width: 400px) {
+  .mobile-dock-item {
+    min-width: 40px;
+    height: 42px;
+    min-height: 42px;
+  }
+  .mobile-dock-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .mobile-dock-item.on .mobile-dock-icon {
+    width: 34px;
+    height: 34px;
+  }
+  .watch-submetric-grid {
+    gap: 8px;
+  }
+  .watch-submetric-tile {
+    padding: 11px 10px;
+  }
+}
+
+
 

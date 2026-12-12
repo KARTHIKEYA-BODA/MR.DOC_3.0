@@ -415,6 +415,15 @@
         Number.isFinite(v) ? Math.max(0, Math.min(100, Math.round(v))) : null;
       const strings = (v) =>
         Array.isArray(v) ? v.filter((x) => typeof x === "string") : [];
+      const keyFindingItems = (v) =>
+        (Array.isArray(v) ? v : [])
+          .filter((item) => item && typeof item === "object")
+          .map((item) => ({
+            term: stringValue(item.term).slice(0, 160),
+            meaning: stringValue(item.meaning).slice(0, 600),
+          }))
+          .filter((item) => item.term || item.meaning)
+          .slice(0, 12);
       function normalizeRecordTranslation(value) {
         return {
           sourceKey: stringValue(value?.sourceKey),
@@ -425,6 +434,8 @@
           abnormalExplanation: stringValue(value?.abnormalExplanation),
           selfCareTips: strings(value?.selfCareTips),
           doctorQuestions: strings(value?.doctorQuestions),
+          keyFindings: keyFindingItems(value?.keyFindings),
+          careGiven: strings(value?.careGiven).slice(0, 12),
           medicineSchedules: Array.isArray(value?.medicineSchedules)
             ? Array.from(value.medicineSchedules, stringValue)
             : [],
@@ -440,6 +451,8 @@
           abnormalExplanation: record.abnormalExplanation || "",
           selfCareTips: record.selfCareTips || [],
           doctorQuestions: record.doctorQuestions || [],
+          keyFindings: keyFindingItems(record.keyFindings),
+          careGiven: strings(record.careGiven).slice(0, 12),
           medicines: (record.medicines || []).slice(0, 20).map((medicine) => ({
             name: medicine.name || "",
             strength: medicine.strength || "",
@@ -503,8 +516,9 @@
         if (!["low", "medium", "serious"].includes(record.documentedSeverity)) record.documentedSeverity = "";
         record.recordType ||= "Medical record";
         record.importedFromFile = value.importedFromFile === true;
-        for (const key of ["diagnoses", "selfCareTips", "doctorQuestions"])
-          record[key] = strings(value[key]);
+        for (const key of ["diagnoses", "selfCareTips", "doctorQuestions", "careGiven"])
+          record[key] = strings(value[key]).slice(0, 12);
+        record.keyFindings = keyFindingItems(value.keyFindings);
         for (const [key, fields] of [
           [
             "medicines",
@@ -621,6 +635,8 @@
           record.summary =
             "This upload was analyzed by an older reader and may contain incorrect details. Upload the original again to create a transcription for review.";
           record.diagnoses = [];
+          record.keyFindings = [];
+          record.careGiven = [];
           record.medicines = [];
           record.labTests = [];
           record.selfCareTips = [];
@@ -640,6 +656,8 @@
           record.summary =
             "This older upload was saved when analysis was unavailable. Upload it again to get an analysis.";
           record.diagnoses = [];
+          record.keyFindings = [];
+          record.careGiven = [];
           record.medicines = [];
           record.labTests = [];
           record.selfCareTips = [];
@@ -1394,16 +1412,261 @@
         return o.join("; ") || "none provided";
       }
 
+      const RECORD_CARD_I18N = {
+        en: {
+          demoPrefix: "Demo · ",
+          summaryHeading: "What this document says",
+          findingsHeading: "Key terms & findings explained",
+          careGivenHeading: "Treatment & care already noted",
+          medicinesHeading: "Medicines & schedule",
+          labsHeading: "Test results",
+          followUpHeading: "Follow-up",
+          careFocusHeading: "Next steps & guidance",
+          questionsHeading: "Questions for your doctor",
+          openFullBtn: "Open full explanation",
+          viewRecordsBtn: "View in Records",
+          healthDetailsBtn: "Health progress",
+          listenBtn: "Listen",
+          remindMeBtn: "Remind me",
+          needsReviewBtn: "Review unclear details",
+          needsReviewBadge: "Needs review",
+          needsConfirmBadge: "Needs confirmation",
+          severitySerious: "Serious · stated in record",
+          severityModerate: "Moderate · stated in record",
+          severityMild: "Mild · stated in record",
+          severityNotStated: "Severity not stated in record",
+          reviewConfirmNote: "A few details need confirmation against the original upload.",
+          patientLabel: "Patient",
+          vitalsLabel: "Recorded details",
+          scheduleMissing: "Schedule unclear in image",
+          translatingHint: "Updating this explanation into your selected language…",
+        },
+        hi: {
+          demoPrefix: "डेमो · ",
+          summaryHeading: "इस रिपोर्ट में क्या लिखा है",
+          findingsHeading: "मुख्य बातें और सरल मतलब",
+          careGivenHeading: "पहले से दिया गया या जारी इलाज",
+          medicinesHeading: "दवाएँ और लेने का समय",
+          labsHeading: "जाँच के नतीजे",
+          followUpHeading: "अगली जाँच",
+          careFocusHeading: "आगे के ज़रूरी कदम",
+          questionsHeading: "डॉक्टर से पूछने के सवाल",
+          openFullBtn: "पूरा विवरण देखें",
+          viewRecordsBtn: "रिकॉर्ड में देखें",
+          healthDetailsBtn: "सेहत की प्रगति",
+          listenBtn: "सुनें",
+          remindMeBtn: "याद दिलाएँ",
+          needsReviewBtn: "अस्पष्ट विवरण जाँचें",
+          needsReviewBadge: "जाँच ज़रूरी",
+          needsConfirmBadge: "पुष्टि ज़रूरी",
+          severitySerious: "गंभीर · रिपोर्ट में लिखा है",
+          severityModerate: "मध्यम · रिपोर्ट में लिखा है",
+          severityMild: "हल्का · रिपोर्ट में लिखा है",
+          severityNotStated: "रिपोर्ट में गंभीरता नहीं लिखी है",
+          reviewConfirmNote: "कुछ विवरणों को मूल दस्तावेज़ से मिलाकर जाँचना ज़रूरी है।",
+          patientLabel: "मरीज़",
+          vitalsLabel: "दर्ज विवरण",
+          scheduleMissing: "समय साफ़ नहीं दिख रहा",
+          translatingHint: "आपकी चुनी भाषा में विवरण तैयार हो रहा है…",
+        },
+        te: {
+          demoPrefix: "నమూనా · ",
+          summaryHeading: "ఈ రిపోర్టులో ఏముంది",
+          findingsHeading: "ముఖ్య అంశాలు & సులభమైన అర్థం",
+          careGivenHeading: "ఇప్పటికే చేసిన చికిత్స / సంరక్షణ",
+          medicinesHeading: "మందులు & వేసుకునే సమయం",
+          labsHeading: "పరీక్ష ఫలితాలు",
+          followUpHeading: "తదుపరి సందర్శన",
+          careFocusHeading: "తదుపరి సూచనలు & జాగ్రత్తలు",
+          questionsHeading: "డాక్టర్‌ను అడగవలసిన ప్రశ్నలు",
+          openFullBtn: "పూర్తి వివరణ చూడండి",
+          viewRecordsBtn: "రికార్డులలో చూడండి",
+          healthDetailsBtn: "ఆరోగ్య పురోగతి",
+          listenBtn: "వినండి",
+          remindMeBtn: "జ్ఞాపిక పెట్టండి",
+          needsReviewBtn: "అస్పష్ట వివరాలను సరిచూడండి",
+          needsReviewBadge: "సరిచూడాలి",
+          needsConfirmBadge: "నిర్ధారణ అవసరం",
+          severitySerious: "తీవ్రమైనది · రికార్డులో పేర్కొన్నారు",
+          severityModerate: "మధ్యస్థం · రికార్డులో పేర్కొన్నారు",
+          severityMild: "తేలికపాటి · రికార్డులో పేర్కొన్నారు",
+          severityNotStated: "తీవ్రత రికార్డులో రాయలేదు",
+          reviewConfirmNote: "కొన్ని వివరాలను అసలు పత్రంతో సరిచూడాలి.",
+          patientLabel: "రోగి",
+          vitalsLabel: "నమోదు చేసిన వివరాలు",
+          scheduleMissing: "సమయం స్పష్టంగా లేదు",
+          translatingHint: "మీరు ఎంచుకున్న భాషలో వివరణ సిద్ధమవుతోంది…",
+        },
+        ta: {
+          demoPrefix: "மாதிரி · ",
+          summaryHeading: "இந்த அறிக்கையில் உள்ளவை",
+          findingsHeading: "முக்கிய விவரங்கள் & எளிய விளக்கம்",
+          careGivenHeading: "ஏற்கனவே அளிக்கப்பட்ட சிகிச்சை",
+          medicinesHeading: "மருந்துகள் & நேரம்",
+          labsHeading: "பரிசோதனை முடிவுகள்",
+          followUpHeading: "மறுபரிசோதனை",
+          careFocusHeading: "அடுத்த படிகள் & ஆலோசனைகள்",
+          questionsHeading: "மருத்துவரிடம் கேட்க வேண்டிய கேள்விகள்",
+          openFullBtn: "முழு விளக்கத்தைப் பார்க்கவும்",
+          viewRecordsBtn: "பதிவுகளில் பார்க்கவும்",
+          healthDetailsBtn: "உடல்நல முன்னேற்றம்",
+          listenBtn: "கேள்",
+          remindMeBtn: "நினைவூட்டு",
+          needsReviewBtn: "தெளிவற்ற விவரங்களைச் சரிபார்க்கவும்",
+          needsReviewBadge: "சரிபார்க்கவும்",
+          needsConfirmBadge: "உறுதிப்படுத்தல் தேவை",
+          severitySerious: "தீவிரமானது · பதிவில் உள்ளது",
+          severityModerate: "மிதமானது · பதிவில் உள்ளது",
+          severityMild: "லேசானது · பதிவில் உள்ளது",
+          severityNotStated: "தீவிரத்தன்மை பதிவில் குறிப்பிடப்படவில்லை",
+          reviewConfirmNote: "சில விவரங்களை அசல் ஆவணத்துடன் சரிபார்க்க வேண்டும்.",
+          patientLabel: "நோயாளி",
+          vitalsLabel: "பதிவான விவரங்கள்",
+          scheduleMissing: "நேரம் தெளிவாக இல்லை",
+          translatingHint: "நீங்கள் தேர்ந்தெடுத்த மொழியில் விளக்கம் தயாராகிறது…",
+        },
+      };
+
+      const CLINICAL_GLOSSARY_I18N = [
+        {
+          match: /\bmod[s]?\b|multiple organ dysfunction/i,
+          en: "Multi-Organ Dysfunction Syndrome — means more than one vital organ is under heavy stress and needs close hospital or ICU support.",
+          hi: "मल्टी-ऑर्गन डिसफंक्शन सिंड्रोम — इसका मतलब है कि एक से ज़्यादा ज़रूरी अंगों पर दबाव है और उन्हें आईसीयू में नज़दीकी देखभाल की ज़रूरत है।",
+          te: "మల్టీ-ఆర్గాన్ డిస్ఫంక్షన్ సిండ్రోమ్ — ఒకటి కంటే ఎక్కువ ముఖ్య అవయవాలకు ఐసీయూలో దగ్గరి పర్యవేక్షణ మరియు సహాయం అవసరం అని అర్థం.",
+          ta: "பல உறுப்பு செயலிழப்பு நிலை — ஒன்றுக்கும் மேற்பட்ட முக்கிய உறுப்புகளுக்கு தீவிர சிகிச்சைப் பிரிவில் நெருக்கமான கண்காணிப்பு தேவை என்பதைக் குறிக்கிறது.",
+        },
+        {
+          match: /\bsepsis\b|septic shock/i,
+          en: "A serious body-wide reaction to an infection that requires urgent hospital monitoring and treatment.",
+          hi: "संक्रमण के कारण शरीर में होने वाली एक गंभीर प्रतिक्रिया, जिसके लिए अस्पताल में तुरंत इलाज और निगरानी की ज़रूरत होती है।",
+          te: "ఇన్ఫెక్షన్ వల్ల శరీరం మొత్తం స్పందించే తీవ్రమైన పరిస్థితి; దీనికి ఆసుపత్రిలో తక్షణ చికిత్స మరియు పర్యవేక్షణ అవసరం.",
+          ta: "தொற்றுநோயால் உடலில் ஏற்படும் தீவிர எதிர்வினை; இதற்கு மருத்துவமனையில் உடனடி சிகிச்சையும் கண்காணிப்பும் தேவை.",
+        },
+        {
+          match: /\bliver abscess\b/i,
+          en: "A pocket of infection or pus inside the liver that doctors treat with antibiotics or drainage.",
+          hi: "लिवर के अंदर संक्रमण या मवाद की थैली, जिसका इलाज डॉक्टर दवाओं या निकासी से करते हैं।",
+          te: "కాలేయంలో చీము లేదా ఇన్ఫెక్షన్ గడ్డ చేరడం; దీనికి వైద్యులు యాంటీబయాటిక్స్ లేదా డ్రైనేజ్ ద్వారా చికిత్స చేస్తారు.",
+          ta: "கல்லீரலில் ஏற்படும் தொற்று அல்லது சீழ் கட்டி; இதற்கு மருத்துவர்கள் மருந்துகள் அல்லது வடிகால் மூலம் சிகிச்சை அளிக்கிறார்கள்.",
+        },
+        {
+          match: /\bhba1c\b|glycated hemoglobin/i,
+          en: "Shows your average blood sugar level over roughly the past 2–3 months.",
+          hi: "पिछले लगभग 2–3 महीनों के औसत ब्लड शुगर स्तर को दिखाता है।",
+          te: "గత 2–3 నెలల సగటు రక్తపు చక్కెర స్థాయిని చూపిస్తుంది.",
+          ta: "கடந்த 2–3 மாதங்களின் சராசரி இரத்த சர்க்கரை அளவைக் காட்டுகிறது.",
+        },
+        {
+          match: /\begfr\b|creatinine/i,
+          en: "Indicates how well your kidneys are filtering waste from the blood.",
+          hi: "दिखाता है कि आपकी किडनी खून से गंदगी को कितनी अच्छी तरह छान रही है।",
+          te: "మీ మూత్రపిండాలు రక్తాన్ని ఎంత బాగా శుభ్రం చేస్తున్నాయో తెలుపుతుంది.",
+          ta: "உங்கள் சிறுநீரகங்கள் இரத்தத்தை எவ்வளவு நன்றாக வடிகட்டுகின்றன என்பதைக் காட்டுகிறது.",
+        },
+        {
+          match: /\b(?:tsh|thyroid)\b/i,
+          en: "Measures thyroid hormone balance, which helps regulate energy and metabolism.",
+          hi: "थायरॉयड हार्मोन के संतुलन को मापता है, जो शरीर की ऊर्जा को नियंत्रित करता है।",
+          te: "శరీర శక్తి మరియు జీవక్రియలను నియంత్రించే థైరాయిడ్ హార్మోన్ స్థాయిని చూపిస్తుంది.",
+          ta: "உடலின் ஆற்றலையும் வளர்சிதை மாற்றத்தையும் கட்டுப்படுத்தும் தைராய்டு ஹார்மோன் அளவைக் காட்டுகிறது.",
+        },
+        {
+          match: /\bpleural effusion\b/i,
+          en: "Extra fluid collected in the space around the lungs.",
+          hi: "फेफड़ों के चारों ओर की जगह में अतिरिक्त तरल जमा होना।",
+          te: "ఊపిరితిత్తుల చుట్టూ అదనపు నీరు చేరడం.",
+          ta: "நுரையீரலைச் சுற்றியுள்ள பகுதியில் அதிகப்படியான திரவம் சேருதல்.",
+        },
+      ];
+
+      function explainClinicalTermFallback(term, lang = "en") {
+        const clean = String(term || "").trim();
+        if (!clean) return "";
+        const entry = CLINICAL_GLOSSARY_I18N.find((item) => item.match.test(clean));
+        if (!entry) return "";
+        return entry[lang] || entry.en;
+      }
+
+      function isAcuteInpatientReport(record) {
+        const hay = [
+          record?.recordType,
+          record?.title,
+          record?.summary,
+          record?.vitalsOrMetrics,
+          ...(record?.careGiven || []),
+        ].filter(Boolean).join(" ");
+        return /\b(?:icu|intensive care|inpatient|admitted|admission note|medical certificate|currently admitted|ip\s*(?:no|number))\b/i.test(hay);
+      }
+
+      function buildDisplayKeyFindings(record, translation, lang) {
+        const trFindings = Array.isArray(translation?.keyFindings) && translation.keyFindings.length
+          ? translation.keyFindings
+          : [];
+        const baseFindings = trFindings.length
+          ? trFindings
+          : (Array.isArray(record?.keyFindings) ? record.keyFindings : []);
+        if (baseFindings.length) return baseFindings;
+        const diagList = dedupeConditions(
+          Array.isArray(translation?.diagnoses) && translation.diagnoses.length
+            ? translation.diagnoses
+            : (record?.diagnoses || []),
+        );
+        return diagList.map((term) => ({
+          term,
+          meaning: explainClinicalTermFallback(term, lang),
+        }));
+      }
+
+      function buildRecordSpeechText(record, lang) {
+        if (!record) return "";
+        const tr = currentRecordTranslation(record, lang) || {};
+        const t = htmlData(tr);
+        const ui = RECORD_CARD_I18N[lang] || RECORD_CARD_I18N.en;
+        const titleText = tr.title || record.title || record.recordType || "";
+        const summaryText = tr.summary || record.summary || "";
+        const abnormalText = tr.abnormalExplanation || record.abnormalExplanation || "";
+        const findings = buildDisplayKeyFindings(record, tr, lang)
+          .map((item) => (item.meaning ? `${item.term}: ${item.meaning}` : item.term))
+          .filter(Boolean);
+        const careList = (Array.isArray(tr.careGiven) && tr.careGiven.length ? tr.careGiven : (record.careGiven || [])).filter(Boolean);
+        const followUpText = tr.followUp || record.followUp || "";
+        const parts = [
+          titleText,
+          summaryText,
+          abnormalText,
+          findings.length ? `${ui.findingsHeading}: ${findings.join(". ")}` : "",
+          careList.length ? `${ui.careGivenHeading}: ${careList.join(". ")}` : "",
+          followUpText ? `${ui.followUpHeading}: ${followUpText}` : "",
+        ].filter(Boolean);
+        return parts.join(". ");
+      }
+
       function recordCard(record) {
+        const lang = typeof activeVoiceLang === "function" ? activeVoiceLang() : (S.lang || "en");
+        const ui = RECORD_CARD_I18N[lang] || RECORD_CARD_I18N.en;
+        const tr = currentRecordTranslation(record, lang) || {};
         const box = document.createElement("div");
         box.className = "chat-rec chat-rec-details";
+
+        if (record.recordType) {
+          const typeTag = document.createElement("span");
+          typeTag.className = "chat-rec-type";
+          typeTag.textContent = record.recordType;
+          box.append(typeTag);
+        }
+
         const title = document.createElement("strong");
+        title.className = "chat-rec-title";
         title.textContent =
-          (isDemo(record) ? "Demo · " : "") +
-          (record.title || record.recordType);
+          (isDemo(record) ? ui.demoPrefix : "") +
+          (tr.title || record.title || record.recordType || "Medical report");
         box.append(title);
 
-        const metaText = [record.facility, record.doctorName, formatDisplayDate(record.date)]
+        const patientTag = [
+          record.patientName ? `${ui.patientLabel}: ${record.patientName}` : "",
+          [record.patientAge, record.patientGender].filter(Boolean).join(" / "),
+        ].filter(Boolean).join(" · ");
+        const metaText = [record.facility, record.doctorName, formatDisplayDate(record.date), patientTag]
           .filter(Boolean)
           .join(" • ");
         if (metaText) {
@@ -1413,30 +1676,183 @@
           box.append(meta);
         }
 
-        if (record.summary) {
-          const summary = document.createElement("p");
-          summary.className = "chat-rec-summary";
-          summary.textContent = record.summary.length > 260 ? `${record.summary.slice(0, 257).trim()}…` : record.summary;
-          box.append(summary);
+        if (record.vitalsOrMetrics) {
+          const vitalsEl = document.createElement("div");
+          vitalsEl.className = "chat-rec-vitals";
+          vitalsEl.textContent = `${ui.vitalsLabel}: ${record.vitalsOrMetrics}`;
+          box.append(vitalsEl);
         }
 
-        if (record.selfCareTips?.length) {
+        const fullSummary = (tr.summary || record.summary || "").trim();
+        const abnormalText = (tr.abnormalExplanation || record.abnormalExplanation || "").trim();
+        if (fullSummary || abnormalText) {
+          const sumWrap = document.createElement("section");
+          sumWrap.className = "chat-rec-section chat-rec-summary-wrap";
+          const sumHeading = document.createElement("b");
+          sumHeading.textContent = ui.summaryHeading;
+          sumWrap.append(sumHeading);
+          if (fullSummary) {
+            const summary = document.createElement("p");
+            summary.className = "chat-rec-summary";
+            summary.textContent = fullSummary;
+            sumWrap.append(summary);
+          }
+          if (abnormalText && abnormalText !== fullSummary) {
+            const abn = document.createElement("p");
+            abn.className = "chat-rec-summary";
+            abn.textContent = abnormalText;
+            sumWrap.append(abn);
+          }
+          box.append(sumWrap);
+        }
+
+        const findings = buildDisplayKeyFindings(record, tr, lang);
+        if (findings.length) {
+          const findingsWrap = document.createElement("section");
+          findingsWrap.className = "chat-rec-section chat-rec-findings";
+          const heading = document.createElement("b");
+          heading.textContent = ui.findingsHeading;
+          findingsWrap.append(heading);
+          const list = document.createElement("div");
+          list.className = "chat-rec-findings-list";
+          findings.forEach((item) => {
+            const row = document.createElement("div");
+            row.className = "chat-rec-finding-item";
+            const termEl = document.createElement("strong");
+            termEl.textContent = item.term || "";
+            row.append(termEl);
+            if (item.meaning) {
+              const meaningEl = document.createElement("span");
+              meaningEl.textContent = item.meaning;
+              row.append(meaningEl);
+            }
+            list.append(row);
+          });
+          findingsWrap.append(list);
+          box.append(findingsWrap);
+        } else if (record.injuryDescription) {
+          const injury = document.createElement("p");
+          injury.className = "chat-rec-diagnoses";
+          injury.textContent = record.injuryDescription;
+          box.append(injury);
+        }
+
+        if (record.documentedSeverity && ["low", "medium", "serious"].includes(record.documentedSeverity)) {
+          const severity = document.createElement("span");
+          severity.className = `severity-pill severity-${record.documentedSeverity}`;
+          severity.textContent = record.documentedSeverity === "serious"
+            ? ui.severitySerious
+            : (record.documentedSeverity === "medium" ? ui.severityModerate : ui.severityMild);
+          box.append(severity);
+        } else if (record.injuryDescription || record.diagnoses?.length || findings.length) {
+          const severity = document.createElement("span");
+          severity.className = "severity-pill severity-not-stated";
+          severity.textContent = ui.severityNotStated;
+          box.append(severity);
+        }
+
+        const careGivenList = (Array.isArray(tr.careGiven) && tr.careGiven.length ? tr.careGiven : (record.careGiven || [])).filter(Boolean);
+        if (careGivenList.length) {
+          const careDone = document.createElement("section");
+          careDone.className = "chat-rec-section chat-rec-care-given";
+          const heading = document.createElement("b");
+          heading.textContent = ui.careGivenHeading;
+          careDone.append(heading);
+          const ul = document.createElement("ul");
+          careGivenList.forEach((itemText) => {
+            const li = document.createElement("li");
+            li.textContent = itemText;
+            ul.append(li);
+          });
+          careDone.append(ul);
+          box.append(careDone);
+        }
+
+        if (Array.isArray(record.medicines) && record.medicines.length) {
+          const medsWrap = document.createElement("section");
+          medsWrap.className = "chat-rec-section";
+          const heading = document.createElement("b");
+          heading.textContent = `${ui.medicinesHeading} (${record.medicines.length})`;
+          medsWrap.append(heading);
+          const grid = document.createElement("div");
+          grid.className = "chat-rec-medicines";
+          const medSchedules = Array.isArray(tr.medicineSchedules) ? tr.medicineSchedules : [];
+          record.medicines.forEach((m, idx) => {
+            const card = document.createElement("div");
+            card.className = "chat-rec-medicine";
+            const head = document.createElement("strong");
+            head.textContent = [m.name || "Medicine", m.strength || m.dosage].filter(Boolean).join(" · ");
+            card.append(head);
+            const rawSched = [m.frequency, m.timing, m.duration, m.instructions].filter(Boolean).join(" · ");
+            const translatedSched = typeof cleanMedicineSchedule === "function" ? cleanMedicineSchedule(medSchedules[idx], m) : "";
+            const schedText = (lang !== "en" && translatedSched) ? translatedSched : (m.spokenSchedule || rawSched || ui.scheduleMissing);
+            const schedEl = document.createElement("div");
+            schedEl.textContent = schedText;
+            card.append(schedEl);
+            if (m.needsReview) {
+              const rev = document.createElement("div");
+              rev.className = "chat-rec-review";
+              rev.textContent = ui.needsReviewBadge;
+              card.append(rev);
+            }
+            grid.append(card);
+          });
+          medsWrap.append(grid);
+          box.append(medsWrap);
+        }
+
+        if (Array.isArray(record.labTests) && record.labTests.length) {
+          const labsWrap = document.createElement("section");
+          labsWrap.className = "chat-rec-section";
+          const heading = document.createElement("b");
+          heading.textContent = `${ui.labsHeading} (${record.labTests.length})`;
+          labsWrap.append(heading);
+          const list = document.createElement("div");
+          list.className = "chat-rec-tests";
+          record.labTests.forEach((ts) => {
+            const row = document.createElement("div");
+            row.className = "chat-rec-test-row";
+            const valPart = [ts.value, ts.unit].filter(Boolean).join(" ");
+            const statusPart = ts.needsReview
+              ? ui.needsConfirmBadge
+              : (ts.status && ts.status !== "UNKNOWN" ? ts.status : "");
+            row.textContent = [ts.test, valPart, statusPart].filter(Boolean).join(" — ");
+            list.append(row);
+          });
+          labsWrap.append(list);
+          box.append(labsWrap);
+        }
+
+        const followUpText = (tr.followUp || record.followUp || "").trim();
+        if (followUpText) {
+          const fu = document.createElement("p");
+          fu.className = "chat-rec-followup";
+          fu.innerHTML = `<b>${esc(ui.followUpHeading)}:</b> ${esc(followUpText)}`;
+          box.append(fu);
+        }
+
+        const rawTips = (Array.isArray(tr.selfCareTips) && tr.selfCareTips.length ? tr.selfCareTips : (record.selfCareTips || [])).filter(Boolean);
+        const allowRemindMe = !isDemo(record) && !isUnavailable(record) && !isAcuteInpatientReport(record);
+        const filteredTips = isAcuteInpatientReport(record)
+          ? rawTips.filter((tip) => !/dietary needs during and after your hospital stay|nutrition/i.test(tip))
+          : rawTips;
+        if (filteredTips.length) {
           const care = document.createElement("section");
           care.className = "chat-rec-care";
           const heading = document.createElement("b");
-          heading.textContent = "Care focus from this report";
+          heading.textContent = ui.careFocusHeading;
           care.append(heading);
           const list = document.createElement("ul");
-          record.selfCareTips.slice(0, 3).forEach((tip) => {
+          filteredTips.slice(0, 3).forEach((tip) => {
             const item = document.createElement("li");
             const text = document.createElement("span");
             text.textContent = tip;
             item.append(text);
-            if (!isDemo(record) && !isUnavailable(record)) {
+            if (allowRemindMe) {
               const reminder = document.createElement("button");
               reminder.type = "button";
               reminder.className = "btn-sm btn-sec";
-              reminder.textContent = "Remind me";
+              reminder.textContent = ui.remindMeBtn;
               reminder.onclick = () => openCareReminderSetup(record.id, tip);
               item.append(reminder);
             }
@@ -1446,66 +1862,91 @@
           box.append(care);
         }
 
-        if (record.diagnoses?.length) {
-          const diagnoses = document.createElement("p");
-          diagnoses.className = "chat-rec-diagnoses";
-          diagnoses.textContent = "Document mentions: " + dedupeConditions(record.diagnoses).slice(0, 3).join(" · ");
-          box.append(diagnoses);
-        } else if (record.injuryDescription) {
-          const injury = document.createElement("p");
-          injury.className = "chat-rec-diagnoses";
-          injury.textContent = "Document describes: " + record.injuryDescription;
-          box.append(injury);
+        const questions = [...new Set((Array.isArray(tr.doctorQuestions) && tr.doctorQuestions.length ? tr.doctorQuestions : (record.doctorQuestions || [])).filter(Boolean))];
+        if (questions.length) {
+          const qWrap = document.createElement("section");
+          qWrap.className = "chat-rec-care chat-rec-questions";
+          const heading = document.createElement("b");
+          heading.textContent = ui.questionsHeading;
+          qWrap.append(heading);
+          const list = document.createElement("ul");
+          questions.slice(0, 3).forEach((q) => {
+            const li = document.createElement("li");
+            const span = document.createElement("span");
+            span.textContent = q;
+            li.append(span);
+            list.append(li);
+          });
+          qWrap.append(list);
+          box.append(qWrap);
         }
-        if (record.documentedSeverity && ["low", "medium", "serious"].includes(record.documentedSeverity)) {
-          const severity = document.createElement("span");
-          severity.className = `severity-pill severity-${record.documentedSeverity}`;
-          severity.textContent = `${record.documentedSeverity === "serious" ? "Serious" : record.documentedSeverity === "medium" ? "Moderate" : "Mild"} · stated in record`;
-          box.append(severity);
-        } else if (record.injuryDescription || record.diagnoses?.length) {
-          const severity = document.createElement("span");
-          severity.className = "severity-pill severity-not-stated";
-          severity.textContent = "Severity not stated in record";
-          box.append(severity);
-        }
+
         if (/foot|sole|heel|toe/i.test(record.bodySite || "")) {
           const figure = document.createElement("div");
           figure.className = "chat-injury-map";
           figure.innerHTML = anatomyImage(record);
           box.append(figure);
         }
-        if (record.id?.startsWith("REC-OCR-") && !record.documentReviewed) {
+
+        if (record.reviewRequired) {
           const note = document.createElement("p");
-          note.className = "chat-rec-review";
-          note.textContent = record.reviewRequired ? "A few details need confirmation against the upload." : "Your report is ready. Open it whenever you want the full details.";
+          note.className = "chat-rec-review-note";
+          note.textContent = ui.reviewConfirmNote;
           box.append(note);
         }
+
+        const actions = document.createElement("div");
+        actions.className = "chat-rec-actions";
+
+        const fullBtn = document.createElement("button");
+        fullBtn.type = "button";
+        fullBtn.className = "btn-sm btn-pri";
+        fullBtn.textContent = ui.openFullBtn;
+        fullBtn.onclick = () => openUploadedPrescriptionView(record);
+        actions.append(fullBtn);
+
+        const listenBtn = document.createElement("button");
+        listenBtn.type = "button";
+        listenBtn.className = "btn-sm btn-sec";
+        listenBtn.textContent = ui.listenBtn;
+        listenBtn.onclick = () => {
+          const speech = buildRecordSpeechText(record, lang);
+          if (speech) void speakText(speech);
+        };
+        actions.append(listenBtn);
+
         if (record.reviewRequired) {
           const reviewButton = document.createElement("button");
+          reviewButton.type = "button";
           reviewButton.className = "btn-sm btn-sec chat-rec-review-action";
-          reviewButton.textContent = "Review unclear details";
+          reviewButton.textContent = ui.needsReviewBtn;
           reviewButton.onclick = () => openOcrReview(record);
-          box.append(reviewButton);
+          actions.append(reviewButton);
         }
 
         const button = document.createElement("button");
+        button.type = "button";
         button.className = "btn-sm btn-sec";
-        button.textContent = "View record";
+        button.textContent = ui.viewRecordsBtn;
         button.onclick = () => {
           S.curRecord = record.id;
           save();
           switchPage("records");
         };
-        box.append(button);
+        actions.append(button);
+
         const detailsButton = document.createElement("button");
-        detailsButton.className = "btn-sm btn-pri chat-health-details-button";
-        detailsButton.textContent = "Open health details & progress";
+        detailsButton.type = "button";
+        detailsButton.className = "btn-sm btn-sec chat-health-details-button";
+        detailsButton.textContent = ui.healthDetailsBtn;
         detailsButton.onclick = () => {
           S.curRecord = record.id;
           save();
           switchPage("details");
         };
-        box.append(detailsButton);
+        actions.append(detailsButton);
+
+        box.append(actions);
         return box;
       }
       function isMsgsNearBottom() {
@@ -4355,15 +4796,32 @@
           <div>
             <span class="rec-tag">${curR.recordType}</span>${hasDuplicatePeer ? ` <span class="dup-pill">Possible duplicate</span>` : ""}
             <div class="rec-title">${curR.title || curR.recordType}</div>
-            <div class="rec-meta">${[curR.facility, curR.doctorName, curR.date ? formatDisplayDate(curR.date) : ""].filter(Boolean).join(" • ")}</div>
+            <div class="rec-meta">${[curR.facility, curR.doctorName, curR.date ? formatDisplayDate(curR.date) : "", [curR.patientName, curR.patientAge, curR.patientGender].filter(Boolean).join(" · ")].filter(Boolean).join(" • ")}</div>
+            ${curR.vitalsOrMetrics ? `<div class="rec-meta rec-vitals-line"><b>Recorded details:</b> ${curR.vitalsOrMetrics}</div>` : ""}
+            ${(t.followUp || curR.followUp) ? `<div class="rec-meta rec-followup-line"><b>Follow-up:</b> ${t.followUp || curR.followUp}</div>` : ""}
           </div>
-          <div class="record-actions">${selected && !isDemo(selected) && (/prescription/i.test(curR.recordType || "") || curR.medicines?.length) ? `<button class="btn-sm btn-pri" id="open-uploaded-prescription-view" type="button">Guided view</button>` : ""}<button class="btn-listen-summary" id="btn-listen-summary" type="button" title="Listen to summary" aria-label="Listen to summary"><span class="mic-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="listen-label">Listen Summary</span></button>${storedFileUrl ? `<a class="btn-sm btn-sec" href="${esc(storedFileUrl)}&download=1" download="${esc(selected.fileName || "medical-record")}">Download original</a>` : ""}<button class="btn-sm btn-sec" id="print-record" data-guide-id="btn-download-record">Print / PDF</button></div>
+          <div class="record-actions">${selected && !isDemo(selected) ? `<button class="btn-sm btn-pri" id="open-uploaded-prescription-view" type="button">Guided view</button>` : ""}<button class="btn-listen-summary" id="btn-listen-summary" type="button" title="Listen to summary" aria-label="Listen to summary"><span class="mic-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="listen-label">Listen Summary</span></button>${storedFileUrl ? `<a class="btn-sm btn-sec" href="${esc(storedFileUrl)}&download=1" download="${esc(selected.fileName || "medical-record")}">Download original</a>` : ""}<button class="btn-sm btn-sec" id="print-record" data-guide-id="btn-download-record">Print / PDF</button></div>
         </div>
 
         <div class="rec-summary">
           <b class="author">Mr.Doc says:</b>
           <div>${sumHtml}</div>
+          ${(t.abnormalExplanation || curR.abnormalExplanation) && (t.abnormalExplanation || curR.abnormalExplanation) !== rawSum ? `<p class="rec-abnormal-note">${t.abnormalExplanation || curR.abnormalExplanation}</p>` : ""}
         </div>
+
+        ${(() => {
+          const recFindings = buildDisplayKeyFindings(selected, translation, activeVoiceLang());
+          return recFindings.length
+            ? `<section class="rec-findings-box" aria-label="Key terms and findings explained"><b>Key terms &amp; findings explained</b><ul>${recFindings.map((item) => `<li><strong>${esc(item.term || "")}</strong>${item.meaning ? `<span>${esc(item.meaning)}</span>` : ""}</li>`).join("")}</ul></section>`
+            : "";
+        })()}
+
+        ${(() => {
+          const recCareGiven = ((Array.isArray(translation?.careGiven) && translation.careGiven.length ? translation.careGiven : selected?.careGiven) || []).filter(Boolean);
+          return recCareGiven.length
+            ? `<section class="rec-care-given-box" aria-label="Treatment and care already noted"><b>Treatment &amp; care already noted</b><ul>${recCareGiven.map((item) => `<li>${esc(item)}</li>`).join("")}</ul></section>`
+            : "";
+        })()}
 
         ${recordInjuryOverview}
 
@@ -4416,13 +4874,20 @@
             : ""
         }
 
-        ${selected && !isDemo(selected) ? `
+        ${(() => {
+          if (!selected || isDemo(selected)) return "";
+          const acuteInpatient = isAcuteInpatientReport(selected);
+          const displayTips = acuteInpatient
+            ? tips.filter((tip) => !/dietary needs during and after your hospital stay|nutrition/i.test(tip))
+            : tips;
+          const headingText = acuteInpatient ? "Care &amp; communication notes from this upload" : "Care &amp; follow-up suggestions from this upload";
+          return `
           <section class="report-diet-guidance" aria-labelledby="report-diet-title">
-            <h3 id="report-diet-title">Diet &amp; care suggestions from this upload</h3>
-            ${tips.length ? `<ul>${tips.map((tip, tipIndex) => `<li><span>${esc(tip)}</span>${savedTips.length ? `<button type="button" class="btn-sm btn-sec" data-open-care-reminder="${tipIndex}">Remind me</button>` : ""}</li>`).join("")}</ul>` : `<p>No specific diet suggestion could be safely supported by this upload. Mr.Doc will not guess; ask your clinician for advice tailored to your health needs.</p>`}
-            <small>These suggestions are limited to the information in this report and are not a diagnosis or treatment plan.</small>
-          </section>
-        ` : ""}
+            <h3 id="report-diet-title">${headingText}</h3>
+            ${displayTips.length ? `<ul>${displayTips.map((tip, tipIndex) => `<li><span>${esc(tip)}</span>${savedTips.length && !acuteInpatient ? `<button type="button" class="btn-sm btn-sec" data-open-care-reminder="${tipIndex}">Remind me</button>` : ""}</li>`).join("")}</ul>` : `<p>No extra home-care instructions were specified in this upload. Follow the treating care team’s guidance.</p>`}
+            <small>These notes are limited to what is written in this report and are not a diagnosis or treatment plan.</small>
+          </section>`;
+        })()}
 
         <!-- Diagnostic Test Results (NO reference range column) -->
         ${
@@ -4560,7 +5025,7 @@
 
         // Listen summary voice button
         const lBtn = el.querySelector("#btn-listen-summary");
-        if (lBtn) lBtn.onclick = () => speakText(rawSum);
+        if (lBtn) lBtn.onclick = () => speakText(buildRecordSpeechText(selected, activeVoiceLang()) || rawSum);
 
         const confirmAck = el.querySelector("#confirm-meds-ack");
         const confirmMeds = el.querySelector("#confirm-meds");
@@ -5768,8 +6233,10 @@
         en: {
           tagSample: "Medical Records · Practice sample",
           tagUploaded: "Medical Records · Uploaded prescription",
+          tagUploadedReport: "Medical Records · Uploaded report",
           subSample: "Sample layout showing how Mr.Doc organizes a prescription. Follow instructions from your own doctor.",
           subUploaded: "Organized view of your uploaded prescription. Always follow instructions from your own doctor.",
+          subUploadedReport: "Organized plain-language explanation of everything in your uploaded medical report.",
           choicePrompt: "Would you like a quick summary, the full explanation, or to ask a question?",
           quickSummary: "Quick summary",
           fullWalkthrough: "Full walkthrough",
@@ -5781,17 +6248,24 @@
           clickHear: "Click to hear:",
           tapToHear: "Tap to hear",
           needsReviewBadge: "Needs review",
+          needsConfirmBadge: "Needs confirmation",
           clinicDoneBadge: "Already done at clinic · Do not repeat",
+          careGivenBadge: "Noted in record · Ongoing / completed care",
           doubtTitle: "Have a doubt about this prescription?",
+          doubtTitleReport: "Have a doubt about this report?",
           doubtSub: "Tap below to speak your question aloud to Mr.Doc.",
           doubtBtn: "Speak your doubt",
           viewFullRecord: "View full record",
-          translatingBanner: "Translating your prescription…",
-          overviewTitle: "Overview",
+          translatingBanner: "Translating your record…",
+          overviewTitle: "What this document says",
+          findingsTitle: "Key terms & findings explained",
+          careGivenTitle: "Treatment & care already noted",
           medicinesTitle: (n) => `Medicines (${n})`,
+          labsTitle: (n) => `Test results (${n})`,
           careTitle: "Care notes & follow-up",
           questionsTitle: "Questions for your doctor",
           verifyLine: "Verify every medicine name and dose against the paper prescription with your doctor or pharmacist.",
+          reportVerifyLine: "Always confirm any diagnosis, test value, or care plan with your treating doctor.",
           sourceLabels: {
             "Hospital / Clinic": "Hospital / Clinic",
             "Doctor": "Doctor",
@@ -5808,8 +6282,10 @@
         hi: {
           tagSample: "मेडिकल रिकॉर्ड · सैंपल पर्चा",
           tagUploaded: "मेडिकल रिकॉर्ड · अपलोड किया गया पर्चा",
+          tagUploadedReport: "मेडिकल रिकॉर्ड · अपलोड की गई रिपोर्ट",
           subSample: "यह सैंपल दिखाता है कि मिस्टर डॉक पर्चे को आसान भाषा में कैसे सजाता है। हमेशा अपने डॉक्टर की सलाह मानें।",
           subUploaded: "आपके अपलोड किए गए पर्चे का आसान विवरण। हमेशा अपने डॉक्टर की सलाह मानें।",
+          subUploadedReport: "आपकी अपलोड की गई मेडिकल रिपोर्ट का पूरा और आसान विवरण।",
           choicePrompt: "क्या आप छोटा सारांश सुनना चाहेंगे, पूरी जानकारी, या कोई सवाल पूछना है?",
           quickSummary: "छोटा सारांश",
           fullWalkthrough: "पूरी जानकारी सुनें",
@@ -5821,17 +6297,24 @@
           clickHear: "सुनने के लिए क्लिक करें:",
           tapToHear: "सुनने के लिए टैप करें",
           needsReviewBadge: "जाँच ज़रूरी",
+          needsConfirmBadge: "पुष्टि ज़रूरी",
           clinicDoneBadge: "क्लिनिक में हो चुका · घर पर न दोहराएँ",
+          careGivenBadge: "रिपोर्ट में दर्ज · पहले से दिया या जारी इलाज",
           doubtTitle: "इस पर्चे के बारे में कोई सवाल है?",
+          doubtTitleReport: "इस रिपोर्ट के बारे में कोई सवाल है?",
           doubtSub: "बोलकर पूछने के लिए नीचे माइक बटन दबाएँ।",
           doubtBtn: "बोलकर सवाल पूछें",
           viewFullRecord: "पूरा रिकॉर्ड देखें",
-          translatingBanner: "आपके पर्चे का अनुवाद हो रहा है…",
-          overviewTitle: "पर्चे का सारांश",
+          translatingBanner: "आपके रिकॉर्ड का अनुवाद हो रहा है…",
+          overviewTitle: "इस रिपोर्ट में क्या लिखा है",
+          findingsTitle: "मुख्य बातें और सरल मतलब",
+          careGivenTitle: "पहले से दिया गया या जारी इलाज",
           medicinesTitle: (n) => `दवाएँ (${n})`,
+          labsTitle: (n) => `जाँच के नतीजे (${n})`,
           careTitle: "देखभाल और अगली जाँच",
           questionsTitle: "डॉक्टर से पूछने के सवाल",
           verifyLine: "असली पर्चे से हर दवा का नाम और मात्रा अपने डॉक्टर या फ़ार्मासिस्ट से ज़रूर जाँच लें।",
+          reportVerifyLine: "किसी भी जाँच या इलाज की जानकारी अपने इलाज करने वाले डॉक्टर से ज़रूर पक्की करें।",
           sampleSummary: "यह सैंपल दाएँ पैर के तलवे पर लगे हल्के कट के बारे में है। क्लिनिक में घाव साफ करके पट्टी की गई और टिटनेस का इंजेक्शन पहले ही लग चुका है। पर्चे में तीन गोलियाँ, एक मलहम, पट्टी की देखभाल और दो दिन बाद फिर दिखाने की सलाह लिखी है।",
           sourceLabels: {
             "Hospital / Clinic": "अस्पताल / क्लिनिक",
@@ -5895,8 +6378,10 @@
         te: {
           tagSample: "వైద్య రికార్డులు · నమూనా చీటీ",
           tagUploaded: "వైద్య రికార్డులు · అప్‌లోడ్ చేసిన చీటీ",
+          tagUploadedReport: "వైద్య రికార్డులు · అప్‌లోడ్ చేసిన రిపోర్ట్",
           subSample: "Mr.Doc ప్రిస్క్రిప్షన్‌ను సులభంగా ఎలా చూపిస్తుందో తెలిపే నమూనా. ఎల్లప్పుడూ మీ డాక్టర్ సూచనలనే పాటించండి.",
           subUploaded: "మీరు అప్‌లోడ్ చేసిన ప్రిస్క్రిప్షన్ వివరణ. ఎల్లప్పుడూ మీ డాక్టర్ సూచనలనే పాటించండి.",
+          subUploadedReport: "మీరు అప్‌లోడ్ చేసిన వైద్య నివేదికలోని పూర్తి వివరాల సులభమైన వివరణ.",
           choicePrompt: "చిన్న సారాంశం వింటారా, పూర్తి వివరాలు వింటారా, లేదా సందేహం అడుగుతారా?",
           quickSummary: "సంక్షిప్త సారాంశం",
           fullWalkthrough: "పూర్తి వివరణ",
@@ -5908,17 +6393,24 @@
           clickHear: "వినడానికి క్లిక్ చేయండి:",
           tapToHear: "వినడానికి నొక్కండి",
           needsReviewBadge: "సరిచూడాలి",
+          needsConfirmBadge: "నిర్ధారణ అవసరం",
           clinicDoneBadge: "క్లినిక్‌లో ఇచ్చారు · ఇంట్లో మళ్ళీ వేయకండి",
+          careGivenBadge: "రికార్డులో ఉన్నది · ఇప్పటికే చేసిన లేదా కొనసాగుతున్న చికిత్స",
           doubtTitle: "ఈ మందుల చీటీపై ఏదైనా సందేహం ఉందా?",
+          doubtTitleReport: "ఈ రిపోర్ట్‌పై ఏదైనా సందేహం ఉందా?",
           doubtSub: "మీ ప్రశ్నను మాట్లాడి అడగడానికి క్రింది మైక్ నొక్కండి.",
           doubtBtn: "మాట్లాడి సందేహం అడగండి",
           viewFullRecord: "పూర్తి రికార్డు చూడండి",
-          translatingBanner: "మీ మందుల చీటీ అనువాదం అవుతోంది…",
-          overviewTitle: "సారాంశం",
+          translatingBanner: "మీ రిపోర్ట్ అనువాదం అవుతోంది…",
+          overviewTitle: "ఈ రిపోర్టులో ఏముంది",
+          findingsTitle: "ముఖ్య అంశాలు & సులభమైన అర్థం",
+          careGivenTitle: "ఇప్పటికే చేసిన చికిత్స / సంరక్షణ",
           medicinesTitle: (n) => `మందులు (${n})`,
+          labsTitle: (n) => `పరీక్ష ఫలితాలు (${n})`,
           careTitle: "జాగ్రత్తలు & తదుపరి సందర్శన",
           questionsTitle: "డాక్టర్‌ను అడగవలసిన ప్రశ్నలు",
           verifyLine: "అసలు చీటీలోని ప్రతి మందు పేరు మరియు మోతాదును మీ డాక్టర్ లేదా ఫార్మసిస్ట్‌తో సరిచూసుకోండి.",
+          reportVerifyLine: "ఏదైనా నిర్ధారణ లేదా చికిత్స వివరాలను మీ చికిత్స చేస్తున్న డాక్టర్‌తో తప్పకుండా ధృవీకరించుకోండి.",
           sampleSummary: "ఈ నమూనా కుడి అరికాలిపై ఏర్పడిన చిన్న కోత గాయం గురించి వివరిస్తుంది. క్లినిక్‌లో గాయాన్ని శుభ్రం చేసి కట్టు కట్టారు, అలాగే టిటనస్ ఇంజెక్షన్ కూడా ఇచ్చారు. చీటీలో మూడు మాత్రలు, ఒక ఆయింట్‌మెంట్, కట్టు జాగ్రత్తలు మరియు రెండు రోజుల తర్వాత మళ్లీ చూపించాలని సూచించారు.",
           sourceLabels: {
             "Hospital / Clinic": "ఆసుపత్రి / క్లినిక్",
@@ -5982,8 +6474,10 @@
         ta: {
           tagSample: "மருத்துவ பதிவுகள் · மாதிரி சீட்டு",
           tagUploaded: "மருத்துவ பதிவுகள் · பதிவேற்றிய சீட்டு",
+          tagUploadedReport: "மருத்துவ பதிவுகள் · பதிவேற்றிய அறிக்கை",
           subSample: "Mr.Doc மருந்துச் சீட்டை எவ்வாறு எளிமையாக ஒழுங்குபடுத்துகிறது என்பதற்கான மாதிரி. எப்போதும் உங்கள் மருத்துவரின் அறிவுரையைப் பின்பற்றவும்.",
           subUploaded: "நீங்கள் பதிவேற்றிய மருந்துச் சீட்டின் எளிய விளக்கம். எப்போதும் உங்கள் மருத்துவரின் அறிவுரையைப் பின்பற்றவும்.",
+          subUploadedReport: "நீங்கள் பதிவேற்றிய மருத்துவ அறிக்கையின் தெளிவான எளிய விளக்கம்.",
           choicePrompt: "சுருக்கத்தைக் கேட்க விரும்புகிறீர்களா, முழு விளக்கமா, அல்லது கேள்வி கேட்க வேண்டுமா?",
           quickSummary: "சுருக்கம்",
           fullWalkthrough: "முழு விளக்கம்",
@@ -5995,17 +6489,24 @@
           clickHear: "கேட்க கிளிக் செய்யவும்:",
           tapToHear: "கேட்க தட்டவும்",
           needsReviewBadge: "சரிபார்க்கவும்",
+          needsConfirmBadge: "உறுதிப்படுத்தல் தேவை",
           clinicDoneBadge: "கிளினிக்கில் வழங்கப்பட்டது · வீட்டில் மீண்டும் போடாதீர்கள்",
+          careGivenBadge: "பதிவில் உள்ளது · ஏற்கனவே அளிக்கப்பட்ட சிகிச்சை",
           doubtTitle: "இந்த மருந்துச் சீட்டைப் பற்றி சந்தேகம் உள்ளதா?",
+          doubtTitleReport: "இந்த அறிக்கையைப் பற்றி சந்தேகம் உள்ளதா?",
           doubtSub: "பேசிக் கேட்க கீழே உள்ள மைக் பொத்தானை அழுத்தவும்.",
           doubtBtn: "பேசிக் கேளுங்கள்",
           viewFullRecord: "முழு பதிவைப் பார்க்கவும்",
-          translatingBanner: "உங்கள் மருந்துச் சீட்டு மொழிபெயர்க்கப்படுகிறது…",
-          overviewTitle: "சுருக்கம்",
+          translatingBanner: "உங்கள் பதிவு மொழிபெயர்க்கப்படுகிறது…",
+          overviewTitle: "இந்த அறிக்கையில் உள்ளவை",
+          findingsTitle: "முக்கிய விவரங்கள் & எளிய விளக்கம்",
+          careGivenTitle: "ஏற்கனவே அளிக்கப்பட்ட சிகிச்சை",
           medicinesTitle: (n) => `மருந்துகள் (${n})`,
+          labsTitle: (n) => `பரிசோதனை முடிவுகள் (${n})`,
           careTitle: "பராமரிப்பு & மறுபரிசோதனை",
           questionsTitle: "மருத்துவரிடம் கேட்க வேண்டிய கேள்விகள்",
           verifyLine: "ஒவ்வொரு மருந்தின் பெயர் மற்றும் அளவையும் அசல் சீட்டுடன் உங்கள் மருத்துவர் அல்லது மருந்தாளரிடம் சரிபார்க்கவும்.",
+          reportVerifyLine: "அனைத்து மருத்துவ முடிவுகளையும் உங்கள் மருத்துவரிடம் உறுதிப்படுத்திக் கொள்ளவும்.",
           sampleSummary: "இந்த மாதிரி வலது உள்ளங்காலில் ஏற்பட்ட ஆழமற்ற வெட்டுக் காயத்தைப் பற்றியது. கிளினிக்கில் காயம் சுத்தம் செய்யப்பட்டு கட்டு போடப்பட்டது, டெட்டனஸ் ஊசியும் போடப்பட்டுவிட்டது. சீட்டில் மூன்று மாத்திரைகள், ஒரு களிம்பு, கட்டு பராமரிப்பு மற்றும் இரண்டு நாட்களுக்குப் பிறகு மறுபரிசோதனை ஆகியவை உள்ளன.",
           sourceLabels: {
             "Hospital / Clinic": "மருத்துவமனை / கிளினிக்",
@@ -6285,6 +6786,9 @@
         const t = currentRecordTranslation(record, lang) || {};
         const displayDiagnoses = Array.isArray(t.diagnoses) && t.diagnoses.length ? t.diagnoses : (record.diagnoses || []);
         const displayFollowUp = t.followUp || record.followUp || "";
+        const meds = Array.isArray(record.medicines) ? record.medicines : [];
+        const labs = Array.isArray(record.labTests) ? record.labTests : [];
+        const isPrescriptionReport = Boolean(/prescription/i.test(record.recordType || "") || meds.length);
         const patientParts = [
           record.patientName || accountDisplayName() || "Patient",
           [record.patientAge, record.patientGender].filter(Boolean).join(" / "),
@@ -6299,7 +6803,6 @@
         if (displayDiagnoses.length) sourceDetails.push(["Diagnosis", displayDiagnoses.join(", ")]);
         if (displayFollowUp) sourceDetails.push(["Follow-up", displayFollowUp]);
 
-        const meds = Array.isArray(record.medicines) ? record.medicines : [];
         const medSchedules = Array.isArray(t.medicineSchedules) ? t.medicineSchedules : [];
         const medItems = meds.map((m, idx) => {
           const head = [m.name || "Medicine", m.strength, m.dosage !== m.strength ? m.dosage : ""].filter(Boolean).join(" · ");
@@ -6310,7 +6813,7 @@
             m.duration || "",
             m.instructions || "",
           ].filter(Boolean).join(" · ");
-          const sched = lang !== "en" && translatedSched ? translatedSched : rawSched;
+          const sched = lang !== "en" && translatedSched ? translatedSched : (m.spokenSchedule || rawSched);
           const teSched = translatedSched && /[\u0C00-\u0C7F]/.test(translatedSched)
             ? translatedSched
             : clinicalToTeluguSpeech(rawSched);
@@ -6322,7 +6825,8 @@
           return { label: head, text: sched, needsReview: Boolean(m.needsReview), teSpeech: `${teHead} — ${teSched}.`, hiSpeech: `${hiHead} — ${hiSched}.`, taSpeech: `${head} — ${sched}.` };
         });
 
-        const summaryText = t.summary || record.summary || "Your prescription has been organized cleanly.";
+        const summaryText = t.summary || record.summary || "Your report has been organized clearly.";
+        const abnormalText = (t.abnormalExplanation || record.abnormalExplanation || "").trim();
         const teFollowUp = record.followUpSpeech && /[\u0C00-\u0C7F]/.test(record.followUpSpeech)
           ? record.followUpSpeech
           : (displayFollowUp ? (/[\u0C00-\u0C7F]/.test(displayFollowUp) ? displayFollowUp : clinicalToTeluguSpeech(`Follow-up: ${displayFollowUp}`)) : "");
@@ -6330,25 +6834,48 @@
           ? record.followUpSpeech
           : (displayFollowUp ? (/[\u0900-\u097F]/.test(displayFollowUp) ? displayFollowUp : clinicalToHindiSpeech(`Follow-up: ${displayFollowUp}`)) : "");
         const beats = [];
-        const overviewLines = [];
-        if (record.facility) overviewLines.push(`${ui.sourceLabels?.["Hospital / Clinic"] || "Clinic"}: ${record.facility}${record.doctorName ? ` · ${record.doctorName}` : ""}`);
-        if (displayDiagnoses.length) overviewLines.push(`${ui.sourceLabels?.["Diagnosis"] || "Diagnosis"}: ${displayDiagnoses.join(", ")}`);
-        if (record.patientWeight || record.vitalsOrMetrics) {
-          overviewLines.push([record.patientWeight ? `${ui.sourceLabels?.["Weight"] || "Weight"}: ${record.patientWeight}` : "", record.vitalsOrMetrics || ""].filter(Boolean).join(" · "));
-        }
+        const overviewLines = [summaryText];
+        if (abnormalText && abnormalText !== summaryText) overviewLines.push(abnormalText);
+        if (record.vitalsOrMetrics) overviewLines.push(`${ui.sourceLabels?.["Clinical markers"] || "Clinical markers"}: ${record.vitalsOrMetrics}`);
         if (displayFollowUp) overviewLines.push(`${ui.sourceLabels?.["Follow-up"] || "Follow-up"}: ${displayFollowUp}`);
-        if (!overviewLines.length) overviewLines.push(summaryText);
         const overviewSpeech = lang === "te"
-          ? [summaryText, teFollowUp].filter(Boolean).join(" ")
+          ? [summaryText, abnormalText !== summaryText ? abnormalText : "", teFollowUp].filter(Boolean).join(" ")
           : lang === "hi"
-            ? [summaryText, hiFollowUp].filter(Boolean).join(" ")
-            : (lang === "ta" ? [summaryText, displayFollowUp].filter(Boolean).join(" ") : summaryText);
+            ? [summaryText, abnormalText !== summaryText ? abnormalText : "", hiFollowUp].filter(Boolean).join(" ")
+            : [summaryText, abnormalText !== summaryText ? abnormalText : "", displayFollowUp].filter(Boolean).join(" ");
         beats.push({
           id: "overview",
-          title: ui.overviewTitle || "Overview",
+          title: ui.overviewTitle || "What this document says",
           lines: overviewLines,
           speech: overviewSpeech,
         });
+
+        const findings = typeof buildDisplayKeyFindings === "function"
+          ? buildDisplayKeyFindings(record, t, lang)
+          : [];
+        if (findings.length) {
+          const findingItems = findings.map((f) => ({
+            label: f.term || "Finding",
+            text: f.meaning || f.term || "",
+          }));
+          beats.push({
+            id: "findings",
+            title: ui.findingsTitle || "Key terms & findings explained",
+            lines: findingItems.map((it) => (it.text && it.text !== it.label ? `${it.label}: ${it.text}` : it.label)),
+            items: findingItems,
+            speech: findingItems.map((it) => (it.text && it.text !== it.label ? `${it.label}. ${it.text}` : it.label)).join(" "),
+          });
+        }
+
+        const careGivenList = (Array.isArray(t.careGiven) && t.careGiven.length ? t.careGiven : (record.careGiven || [])).filter(Boolean);
+        if (careGivenList.length) {
+          beats.push({
+            id: "clinic",
+            title: ui.careGivenTitle || "Treatment & care already noted",
+            lines: careGivenList,
+            speech: careGivenList.join(" "),
+          });
+        }
 
         if (medItems.length) {
           const medSpeech = lang === "te"
@@ -6367,23 +6894,52 @@
           });
         }
 
-        const tips = Array.isArray(t.selfCareTips) && t.selfCareTips.length ? t.selfCareTips : (record.selfCareTips || []);
+        if (labs.length) {
+          const labItems = labs.map((ts) => {
+            const valPart = [ts.value, ts.unit].filter(Boolean).join(" ");
+            const rangePart = ts.referenceRange ? ` (Ref: ${ts.referenceRange})` : "";
+            const statusPart = ts.needsReview
+              ? (ui.needsConfirmBadge || "Needs confirmation")
+              : (ts.status && ts.status !== "UNKNOWN" ? ts.status : "");
+            const interpPart = ts.interpretation ? ` — ${ts.interpretation}` : "";
+            return {
+              label: ts.test || "Test",
+              text: [valPart + rangePart, statusPart].filter(Boolean).join(" · ") + interpPart,
+              needsReview: Boolean(ts.needsReview),
+            };
+          });
+          beats.push({
+            id: "labs",
+            title: typeof ui.labsTitle === "function" ? ui.labsTitle(labItems.length) : `Test results (${labItems.length})`,
+            lines: labItems.map((it) => `${it.label}: ${it.text}`),
+            items: labItems,
+            speech: labItems.map((it) => `${it.label}, ${it.text}`).join(". "),
+          });
+        }
+
+        const rawTips = Array.isArray(t.selfCareTips) && t.selfCareTips.length ? t.selfCareTips : (record.selfCareTips || []);
+        const tips = typeof isAcuteInpatientReport === "function" && isAcuteInpatientReport(record)
+          ? rawTips.filter((tip) => !/dietary needs during and after your hospital stay|nutrition/i.test(tip))
+          : rawTips;
+        const closingLine = isPrescriptionReport
+          ? (ui.verifyLine || "Verify every medicine name and dose against the paper prescription with your doctor or pharmacist.")
+          : (ui.reportVerifyLine || "Always confirm any diagnosis, test value, or care plan with your treating doctor.");
         const careLines = [
           ...(displayFollowUp ? [`${ui.sourceLabels?.["Follow-up"] || "Follow-up"}: ${displayFollowUp}`] : []),
           ...tips,
-          ui.verifyLine || "Verify every medicine name and dose against the paper prescription with your doctor or pharmacist.",
+          closingLine,
         ];
         const careSpeech = lang === "te"
           ? [
               teFollowUp,
               ...tips.map((tip) => (/[\u0C00-\u0C7F]/.test(tip) ? tip : clinicalToTeluguSpeech(tip))),
-              ui.verifyLine,
+              closingLine,
             ].filter(Boolean).join(" ")
           : lang === "hi"
             ? [
                 hiFollowUp,
                 ...tips.map((tip) => (/[\u0900-\u097F]/.test(tip) ? tip : clinicalToHindiSpeech(tip))),
-                ui.verifyLine,
+                closingLine,
               ].filter(Boolean).join(" ")
             : careLines.join(" ");
         beats.push({
@@ -6406,7 +6962,8 @@
         return {
           recordId: record.id,
           isSample: false,
-          title: t.title || record.title || record.recordType || "Uploaded Prescription",
+          isPrescriptionReport,
+          title: t.title || record.title || record.recordType || "Uploaded Report",
           summary: summaryText,
           sourceDetails,
           sections: beats.map((b) => [b.title, b.lines.join(" ")]),
@@ -6423,6 +6980,7 @@
         prescriptionDemo = freshData;
         const ui = pUiLang();
         const displayData = localizePrescriptionViewData(freshData);
+        const isGenericReport = freshData.isSample === false && freshData.isPrescriptionReport === false;
         const tagEl = $(".prescription-demo-tag");
         const subEl = $(".prescription-demo-record .demo-subtitle");
         const choiceLabelEl = $("#prescription-demo-choice > span");
@@ -6432,13 +6990,13 @@
         const doubtTitleEl = $("#prescription-demo-doubt-title");
         const doubtSubEl = $("#prescription-demo-doubt-sub");
         const doubtBtnLabelEl = $("#ask-prescription-doubt-label");
-        if (tagEl) tagEl.textContent = freshData.isSample === false ? ui.tagUploaded : ui.tagSample;
-        if (subEl) subEl.textContent = freshData.isSample === false ? ui.subUploaded : ui.subSample;
+        if (tagEl) tagEl.textContent = freshData.isSample === false ? (isGenericReport ? (ui.tagUploadedReport || ui.tagUploaded) : ui.tagUploaded) : ui.tagSample;
+        if (subEl) subEl.textContent = freshData.isSample === false ? (isGenericReport ? (ui.subUploadedReport || ui.subUploaded) : ui.subUploaded) : ui.subSample;
         if (choiceLabelEl) choiceLabelEl.textContent = ui.choicePrompt;
         if (summaryBtn) summaryBtn.textContent = ui.quickSummary;
         if (fullBtn) fullBtn.textContent = ui.fullWalkthrough;
         if (finishBtn) finishBtn.textContent = ui.continueChat;
-        if (doubtTitleEl) doubtTitleEl.textContent = ui.doubtTitle || "Have a doubt about this prescription?";
+        if (doubtTitleEl) doubtTitleEl.textContent = isGenericReport ? (ui.doubtTitleReport || ui.doubtTitle) : (ui.doubtTitle || "Have a doubt about this prescription?");
         if (doubtSubEl) doubtSubEl.textContent = ui.doubtSub || "Tap below to speak your question aloud to Mr.Doc.";
         if (doubtBtnLabelEl) doubtBtnLabelEl.textContent = ui.doubtBtn || "Speak your doubt";
         renderPrescriptionTranslationStatus();
@@ -6482,7 +7040,7 @@
           if (beat.id === "clinic") {
             const clinicBadge = document.createElement("span");
             clinicBadge.className = "demo-clinic-badge";
-            clinicBadge.textContent = ui.clinicDoneBadge || "Already done at clinic · Do not repeat";
+            clinicBadge.textContent = isGenericReport ? (ui.careGivenBadge || ui.clinicDoneBadge) : (ui.clinicDoneBadge || "Already done at clinic · Do not repeat");
             cardHead.append(clinicBadge);
           }
           const hearPill = document.createElement("span");
@@ -7267,11 +7825,18 @@
         syncAutoReminders(record);
         if (!S.profile.name && record.patientName && !record.reviewItems.some(item => item.field === "patientName")) S.profile.name = record.patientName;
         S.curRecord = record.id;
+        const readyChatIntros = {
+          en: "Your report is ready. Here is the full explanation in plain language:",
+          hi: "आपकी रिपोर्ट तैयार है। आसान भाषा में पूरा विवरण यहाँ है:",
+          te: "మీ రిపోర్ట్ సిద్ధంగా ఉంది. సులభమైన భాషలో పూర్తి వివరణ ఇక్కడ ఉంది:",
+          ta: "உங்கள் அறிக்கை தயாராக உள்ளது. எளிய மொழியில் முழு விளக்கம் இதோ:",
+        };
+        const introLang = typeof activeVoiceLang === "function" ? activeVoiceLang() : (S.lang || "en");
         chat.msgs.push({
           role: "assistant",
           text: isDemo(record)
             ? "Here is a demonstration record."
-            : "Your report is ready. Here are the key details:",
+            : (readyChatIntros[introLang] || readyChatIntros.en),
           recordId: record.id,
         });
         if (!save()) {

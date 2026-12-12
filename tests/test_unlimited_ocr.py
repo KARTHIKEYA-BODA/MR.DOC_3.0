@@ -235,6 +235,24 @@ class PipelineTests(unittest.TestCase):
                 server.analyze_uploaded_image("aW1hZ2U=", "image/png")
             factory.assert_not_called()
 
+    def test_prescription_preserves_plain_summary_findings_and_care_given(self):
+        parsed = fictional_record()
+        parsed["recordType"] = "Prescription"
+        parsed["summary"] = "Outpatient visit for fever with two daily medicines prescribed."
+        parsed["keyFindings"] = [{"term": "Viral fever", "meaning": "A common short-term viral infection causing high temperature."}]
+        parsed["careGiven"] = ["Initial vitals checked in clinic"]
+        parsed["selfCareTips"] = ["Drink fluids as advised on the prescription"]
+        parsed["doctorQuestions"] = ["When should we return if fever continues?"]
+        payload = {"candidates": [{"content": {"parts": [{"text": json.dumps(parsed)}]}}]}
+        with mock.patch.object(server, "GEMINI_KEY", "fictional"), mock.patch.object(server.urllib.request, "urlopen", side_effect=lambda *a, **k: io.BytesIO(json.dumps(payload).encode())):
+            record = server._analyze_with_gemini("aW1hZ2U=", "image/png", "en")
+        self.assertEqual(record["summary"], parsed["summary"])
+        self.assertEqual(record["keyFindings"], parsed["keyFindings"])
+        self.assertEqual(record["careGiven"], parsed["careGiven"])
+        self.assertEqual(record["selfCareTips"], parsed["selfCareTips"])
+        self.assertEqual(record["doctorQuestions"], parsed["doctorQuestions"])
+        self.assertFalse(record["medicinesConfirmed"])
+
 
 if __name__ == "__main__":
     unittest.main()

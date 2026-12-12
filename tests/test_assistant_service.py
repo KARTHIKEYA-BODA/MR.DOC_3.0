@@ -695,6 +695,45 @@ class AssistantHttpIntegrationTests(unittest.TestCase):
         qa_targets = [qa["target"] for qa in result["uiCards"][0]["actions"]]
         self.assertEqual(qa_targets, ["settings-replay-intro", "settings"])
 
+    def test_watch_vitals_included_in_stream_and_planner_prompts(self):
+        self.assertIn("watch", assistant_service.PAGES)
+        workspace = {
+            "lang": "en",
+            "profile": {"name": "Sathwik"},
+            "records": [],
+            "familyMembers": [],
+            "appointments": [],
+            "reminders": [],
+            "watchConnected": True,
+            "watchData": {
+                "syncedAt": "2026-12-12T06:00:00Z",
+                "sources": ["Samsung Health"],
+                "heartRate": {"bpm": 74, "minBpm": 56, "maxBpm": 96},
+                "steps": {"count": 6420, "date": "2026-12-12"},
+                "spo2": {"percent": 98},
+                "sleep": {"minutes": 444, "stages": {"deep": 90, "rem": 105, "light": 249}},
+            },
+        }
+        stream_prompt = assistant_service.build_stream_prompt(
+            "How is my heart rate and sleep today?",
+            workspace,
+            {"voiceLang": "en"},
+            [],
+        )
+        self.assertIn("watchVitals", stream_prompt)
+        self.assertIn("Samsung Health", stream_prompt)
+        self.assertIn("6420", stream_prompt)
+
+        full_prompt = assistant_service.build_prompt(
+            "Summarize my watch steps and SpO2",
+            workspace,
+            {"page": "watch", "voiceLang": "en"},
+            {},
+            [],
+        )
+        self.assertIn("watchVitals", full_prompt)
+        self.assertIn('"percent": 98', full_prompt)
+
 
 if __name__ == "__main__":
     unittest.main()

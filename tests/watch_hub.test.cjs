@@ -59,3 +59,62 @@ test('Watch Health Hub uses strict dash placeholders with zero fake vitals and s
   assert.ok(sleepWeekHtml.includes('సోమ'));
   assert.ok(sleepWeekHtml.includes('watch-connect-modal-overlay'));
 });
+
+test('Watch Health Hub replaces dash placeholders with live Health Connect readings when synced', () => {
+  const scope = vm.createContext({});
+  vm.runInContext([
+    section('const esc =', 'let statusTimer;'),
+    section('const WATCH_UI_I18N =', 'function renderWatchPage('),
+    'globalThis.api = { renderWatchMarkup };',
+  ].join('\n'), scope);
+
+  const { renderWatchMarkup } = scope.api;
+  const nowIso = new Date().toISOString();
+  const sampleWatchData = {
+    syncedAt: nowIso,
+    sources: ['Samsung Health'],
+    heartRate: { bpm: 74, minBpm: 56, maxBpm: 98, avgBpm: 71, timestamp: nowIso, source: 'Samsung Health' },
+    restingHeartRate: { bpm: 59, timestamp: nowIso, source: 'Samsung Health' },
+    steps: { count: 6420, date: nowIso.slice(0, 10), timestamp: nowIso, source: 'Samsung Health' },
+    spo2: { percent: 98, timestamp: nowIso, source: 'Samsung Health' },
+    sleep: { minutes: 444, stages: { deep: 90, rem: 105, light: 249 }, endTime: nowIso, source: 'Samsung Health' },
+    calories: { activeKcal: 340, totalKcal: 1850 },
+    distance: { km: 4.8 },
+    dailySteps: [
+      { date: '2026-12-10', count: 5100 },
+      { date: '2026-12-11', count: 6420 },
+    ],
+  };
+
+  const liveHeartHtml = renderWatchMarkup({
+    lang: 'en',
+    activeMetric: 'heart',
+    range: 'day',
+    watchConnected: true,
+    watchData: sampleWatchData,
+    hasNativeBridge: true,
+    hcGranted: true,
+  });
+
+  assert.match(liveHeartHtml, /class="watch-big-dash"[^>]*>6,420<\/div>/);
+  assert.ok(liveHeartHtml.includes('74 bpm'));
+  assert.ok(liveHeartHtml.includes('7h 24m'));
+  assert.ok(liveHeartHtml.includes('6,420'));
+  assert.ok(liveHeartHtml.includes('98%'));
+  assert.ok(liveHeartHtml.includes('56–98 bpm'));
+  assert.ok(liveHeartHtml.includes('59 bpm'));
+  assert.ok(liveHeartHtml.includes('340 kcal'));
+  assert.ok(liveHeartHtml.includes('Samsung Health'));
+  assert.ok(liveHeartHtml.includes('Ask Mr.Doc'));
+  assert.ok(liveHeartHtml.includes('>Sync</button>'));
+
+  const partialSleepHtml = renderWatchMarkup({
+    lang: 'en',
+    activeMetric: 'sleep',
+    range: 'day',
+    watchConnected: true,
+    watchData: { syncedAt: nowIso, heartRate: { bpm: 68 } },
+  });
+  assert.ok(partialSleepHtml.includes('68 bpm'));
+  assert.match(partialSleepHtml, /class="watch-detail-reading">-<\/div>/);
+});

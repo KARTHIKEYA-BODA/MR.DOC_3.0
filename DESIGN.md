@@ -15,7 +15,8 @@ Single source of truth for UI/Visual design and Technical architecture. Read thi
 
 **Non-Goals (Explicitly Out of Scope):**
 - Clinical diagnosis, prescribing, or dose changes.
-- Live ABDM/ABHA authentication, wearable watch sync (`Coming soon`), or hospital appointment slot booking (ABHA transcription and appointment email/reminder prep only).
+- Live ABDM/ABHA authentication or hospital appointment slot booking (ABHA transcription and appointment email/reminder prep only).
+- Read-only Android Health Connect wearable & third-party app sync (`#view-watch`) is supported in the Capacitor Android app; desktop web shows `—` placeholders.
 - Background push notifications when the browser tab is closed.
 
 ---

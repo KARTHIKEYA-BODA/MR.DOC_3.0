@@ -46,6 +46,7 @@ from assistant_service import (
     normalize_state,
     process_plan,
     report_upload_demo_plan,
+    sanitize_watch_vitals,
 )
 from medicine_safety import detect_emergency_red_flag, resolve_medicine_query
 from claude_proxy import (
@@ -2502,6 +2503,7 @@ class Handler(SimpleHTTPRequestHandler):
             "/guides-registry.js",
             "/guide-overlay.js",
             "/guide-engine.js",
+            "/health-connect.js",
             "/health-data.js",
             "/body3d.js",
             "/mrdoc3d.js",
@@ -3360,6 +3362,9 @@ class Handler(SimpleHTTPRequestHandler):
                         })
                     if controls_clean:
                         context["uiControls"] = controls_clean
+                watch_vitals_clean = sanitize_watch_vitals(context_raw.get("watchVitals"))
+                if watch_vitals_clean:
+                    context["watchVitals"] = watch_vitals_clean
                 chat_id = str(data.get("conversationId") or "")[:80]
                 chat = next((chat for chat in workspace.get("chats", []) if isinstance(chat, dict) and chat.get("id") == chat_id), {})
                 state = normalize_state(chat.get("assistantState"))

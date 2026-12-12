@@ -15092,5 +15092,47 @@ html[data-theme="dark"] .watch-split-card--resting {
   }
 }
 
+.watch-connect-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.watch-ask-btn {
+  min-height: 40px;
+  border-radius: 999px;
+}
+
+.watch-modal-actions {
+  flex-wrap: wrap;
+}
+
+.watch-modal-actions button {
+  min-height: 40px;
+}
+
+.watch-error-note {
+  margin: 0;
+  padding: 9px 12px;
+  border-radius: 12px;
+  border: 1px solid rgba(201, 59, 59, 0.35);
+  background: rgba(201, 59, 59, 0.08);
+  color: #b91c1c;
+  font-size: 13px;
+}
+
+.watch-status-dot.is-live {
+  background: var(--acc, #2aa7a0);
+  box-shadow: 0 0 0 4px rgba(42, 167, 160, 0.22);
+}
+
+html[data-theme="dark"] .watch-error-note {
+  color: #fca5a5;
+  background: rgba(239, 68, 68, 0.14);
+  border-color: rgba(239, 68, 68, 0.35);
+}
+
+
 
 

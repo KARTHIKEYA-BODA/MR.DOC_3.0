@@ -24,6 +24,7 @@ const FRONTEND_FILES = [
   "guides-registry.js",
   "guide-overlay.js",
   "guide-engine.js",
+  "health-connect.js",
   "health-data.js",
   "body3d.js",
   "mrdoc3d.js",

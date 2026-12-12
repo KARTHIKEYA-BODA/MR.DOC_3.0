@@ -959,6 +959,9 @@
         next.familySelectedMemberId = stringValue(next.familySelectedMemberId);
         if (!next.familyMembers.some((member) => member.id === next.familySelectedMemberId)) next.familySelectedMemberId = next.familyMembers[0]?.id || "";
         next.watchConnected = next.watchConnected === true;
+        next.watchData = window.MrDocHealthConnect?.normalizeWatchData
+          ? window.MrDocHealthConnect.normalizeWatchData(next.watchData)
+          : (next.watchData && typeof next.watchData === "object" ? next.watchData : null);
         next.operationReceipts = Array.isArray(next.operationReceipts) ? next.operationReceipts.filter(id => typeof id === "string").slice(-100) : [];
         return next;
       }
@@ -2977,6 +2980,9 @@
         if (activePage === "prescription-demo" && page !== activePage) {
           stopPrescriptionNarration();
         }
+        if (activePage === "watch" && page !== "watch") {
+          window.MrDocHealthConnect?.stopLivePolling?.();
+        }
         if (!options.assistant) cancelPendingChat();
         stopSpeech();
         if (page !== activePage && !options.fromBack) returnPage = activePage;
@@ -4178,6 +4184,28 @@
         infoOpen: false,
       };
 
+      function formatWatchDuration(minutes) {
+        if (typeof minutes !== "number" || !Number.isFinite(minutes) || minutes < 0) return "";
+        const m = Math.round(minutes);
+        const h = Math.floor(m / 60);
+        const r = m % 60;
+        return h > 0 ? `${h}h ${r}m` : `${r}m`;
+      }
+
+      function formatWatchRelTime(iso) {
+        if (!iso) return "";
+        const ts = new Date(iso).getTime();
+        if (!Number.isFinite(ts)) return "";
+        const diffSec = Math.max(0, Math.round((Date.now() - ts) / 1000));
+        if (diffSec < 15) return "Just now";
+        if (diffSec < 60) return `${diffSec}s ago`;
+        const diffMin = Math.round(diffSec / 60);
+        if (diffMin < 60) return `${diffMin}m ago`;
+        const diffHr = Math.round(diffMin / 60);
+        if (diffHr < 24) return `${diffHr}h ago`;
+        return "";
+      }
+
       function renderWatchMarkup(options = {}) {
         const lang = WATCH_UI_I18N[options.lang] ? options.lang : "en";
         const w = WATCH_UI_I18N[lang];
@@ -4191,6 +4219,75 @@
         const nextAppointment = options.nextAppointment && typeof options.nextAppointment === "object"
           ? options.nextAppointment
           : null;
+
+        const watchConnected = Boolean(options.watchConnected);
+        const rawWatch = watchConnected && options.watchData && typeof options.watchData === "object"
+          ? options.watchData
+          : null;
+        const hr = rawWatch?.heartRate || null;
+        const rhr = rawWatch?.restingHeartRate || null;
+        const stp = rawWatch?.steps || null;
+        const spo2 = rawWatch?.spo2 || null;
+        const slp = rawWatch?.sleep || null;
+        const cal = rawWatch?.calories || null;
+        const dist = rawWatch?.distance || null;
+        const bp = rawWatch?.bloodPressure || null;
+        const dailySteps = Array.isArray(rawWatch?.dailySteps) ? rawWatch.dailySteps : [];
+        const sources = Array.isArray(rawWatch?.sources) ? rawWatch.sources.filter(Boolean) : [];
+        const syncedRel = formatWatchRelTime(rawWatch?.syncedAt);
+        const hasNativeBridge = Boolean(options.hasNativeBridge);
+        const hcGranted = Boolean(options.hcGranted);
+        const hcSyncing = Boolean(options.syncing);
+        const watchError = typeof options.watchError === "string" ? options.watchError : "";
+
+        const hasSyncedData = Boolean(
+          hr?.bpm != null || rhr?.bpm != null || stp?.count != null || spo2?.percent != null
+          || slp?.minutes != null || cal?.activeKcal != null || cal?.totalKcal != null
+          || dist?.km != null || (bp?.systolic != null && bp?.diastolic != null),
+        );
+
+        const hrText = hr?.bpm != null ? `${hr.bpm} bpm` : "-";
+        const sleepText = slp?.minutes != null ? formatWatchDuration(slp.minutes) : "-";
+        const stepsText = stp?.count != null ? Number(stp.count).toLocaleString("en-IN") : "-";
+        const spo2Text = spo2?.percent != null ? `${spo2.percent}%` : "-";
+        const calNum = cal ? (cal.activeKcal ?? cal.totalKcal) : null;
+
+        const heroPrimaryText = stp?.count != null
+          ? stepsText
+          : (hr?.bpm != null ? `${hr.bpm}` : (slp?.minutes != null ? sleepText : "-"));
+        const heroPrimarySub = stp?.count != null
+          ? [w.steps, calNum != null ? `${calNum} kcal` : "", dist?.km != null ? `${dist.km} km` : ""].filter(Boolean).join(" · ")
+          : (hr?.bpm != null ? w.heartRate : (slp?.minutes != null ? w.sleep : w.syncWaiting));
+
+        const sparkValText = calNum != null
+          ? `${calNum} kcal`
+          : (dist?.km != null ? `${dist.km} km` : (hr?.bpm != null ? hrText : "-"));
+        const sparkSubText = calNum != null && dist?.km != null
+          ? `${dist.km} km`
+          : (hasSyncedData ? (sources[0] || "Live") : w.noDataShort);
+
+        let miniSparkSvg = `
+                    <line x1="8" y1="22" x2="104" y2="22" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" opacity="0.4"/>
+                    <circle cx="104" cy="22" r="2.8" fill="currentColor" opacity="0.55"/>`;
+        if (dailySteps.some((d) => (d.count || 0) > 0)) {
+          const slice = dailySteps.slice(-7);
+          const maxC = Math.max(1000, ...slice.map((d) => Number(d.count) || 0));
+          const pts = slice.map((d, idx) => {
+            const x = slice.length === 1 ? 56 : Math.round(8 + (idx / (slice.length - 1)) * 96);
+            const y = Math.round(32 - ((Number(d.count) || 0) / maxC) * 24);
+            return `${x},${y}`;
+          });
+          const lastPt = pts[pts.length - 1].split(",");
+          miniSparkSvg = `
+                    <polyline points="${pts.join(" ")}" stroke="#176eac" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>
+                    <circle cx="${lastPt[0]}" cy="${lastPt[1]}" r="3" fill="#2aa7a0"/>`;
+        }
+
+        const devicePillText = hcSyncing
+          ? `${w.watchBadge} · Syncing…`
+          : (hasSyncedData
+              ? `${w.watchBadge} · ${sources[0] || "Connected"}${syncedRel ? ` · ${syncedRel}` : ""}`
+              : `${w.watchBadge} · ${w.noDataShort}`);
 
         const metricMetaMap = {
           heart: {
@@ -4215,13 +4312,160 @@
           },
         };
         const currentMetricMeta = metricMetaMap[activeMetric] || metricMetaMap.heart;
-        const axisTicks = range === "week" ? w.weekTicks : (range === "month" ? w.monthTicks : w.dayTicks);
+        let axisTicks = range === "week" ? w.weekTicks : (range === "month" ? w.monthTicks : w.dayTicks);
+        if (activeMetric === "steps" && range !== "month" && dailySteps.length >= 2) {
+          axisTicks = dailySteps.slice(-7).map((d) => {
+            const dt = new Date(`${d.date}T12:00:00`);
+            return Number.isFinite(dt.getTime()) ? dt.toLocaleDateString("en-IN", { weekday: "short" }) : d.date.slice(-2);
+          });
+        }
+
+        const placeholderSvg = `
+                  <line x1="8" y1="22" x2="352" y2="22" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" opacity="0.18"/>
+                  <line x1="8" y1="48" x2="352" y2="48" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 5" opacity="0.34"/>
+                  <line x1="8" y1="74" x2="352" y2="74" stroke="currentColor" stroke-width="1" opacity="0.16"/>
+                  <circle cx="180" cy="48" r="4.2" fill="currentColor" opacity="0.5"/>`;
+
+        let detailReading = "-";
+        let detailStatus = w.withinRangePending;
+        let splitFirst = "-";
+        let splitSecond = "-";
+        let chartSvgContent = placeholderSvg;
+
+        if (activeMetric === "heart") {
+          detailReading = hrText;
+          if (hr?.bpm != null) {
+            detailStatus = [
+              hr.source,
+              formatWatchRelTime(hr.timestamp) || syncedRel,
+              bp?.systolic != null && bp?.diastolic != null ? `BP ${bp.systolic}/${bp.diastolic} mmHg` : "",
+            ].filter(Boolean).join(" · ") || "Synced";
+          } else if (bp?.systolic != null && bp?.diastolic != null) {
+            detailStatus = `BP ${bp.systolic}/${bp.diastolic} mmHg`;
+          }
+          if (hr?.minBpm != null && hr?.maxBpm != null) splitFirst = `${hr.minBpm}–${hr.maxBpm} bpm`;
+          else if (bp?.systolic != null && bp?.diastolic != null) splitFirst = `${bp.systolic}/${bp.diastolic}`;
+          if (rhr?.bpm != null) splitSecond = `${rhr.bpm} bpm`;
+
+          if (hr?.bpm != null || rhr?.bpm != null) {
+            const low = hr?.minBpm ?? Math.max(45, (hr?.bpm ?? rhr?.bpm ?? 70) - 10);
+            const high = hr?.maxBpm ?? Math.min(180, (hr?.bpm ?? rhr?.bpm ?? 70) + 12);
+            const span = Math.max(15, high - low);
+            const mapY = (bpmVal) => Math.round(72 - ((bpmVal - low) / span) * 52);
+            const yRest = mapY(rhr?.bpm ?? low);
+            const yAvg = mapY(hr?.avgBpm ?? hr?.bpm ?? low);
+            const yCur = mapY(hr?.bpm ?? hr?.avgBpm ?? rhr?.bpm ?? 70);
+            chartSvgContent = `
+                  <line x1="8" y1="20" x2="352" y2="20" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" opacity="0.14"/>
+                  <line x1="8" y1="74" x2="352" y2="74" stroke="currentColor" stroke-width="1" opacity="0.14"/>
+                  <path d="M 18 ${yRest} Q 120 ${yAvg} 210 ${Math.max(16, yAvg - 8)} T 342 ${yCur}" stroke="#176eac" stroke-width="2.8" stroke-linecap="round"/>
+                  <circle cx="342" cy="${yCur}" r="5" fill="#2aa7a0"/>`;
+          }
+        } else if (activeMetric === "sleep") {
+          detailReading = sleepText;
+          if (slp?.minutes != null) {
+            const st = slp.stages || {};
+            const stageParts = [
+              st.deep ? `Deep ${formatWatchDuration(st.deep)}` : "",
+              st.rem ? `REM ${formatWatchDuration(st.rem)}` : "",
+              st.light ? `Light ${formatWatchDuration(st.light)}` : "",
+            ].filter(Boolean);
+            detailStatus = [stageParts.join(" · "), slp.source, formatWatchRelTime(slp.endTime) || syncedRel]
+              .filter(Boolean).join(" · ") || "Last session";
+            splitFirst = stageParts.slice(0, 2).join(" · ") || sleepText;
+            splitSecond = st.light ? formatWatchDuration(st.light) : sleepText;
+
+            const deepM = Number(st.deep) || 0;
+            const remM = Number(st.rem) || 0;
+            const lightM = Number(st.light) || 0;
+            const sumM = deepM + remM + lightM;
+            if (sumM > 0) {
+              const totalW = 336;
+              const deepW = Math.round((deepM / sumM) * totalW);
+              const remW = Math.round((remM / sumM) * totalW);
+              const lightW = Math.max(0, totalW - deepW - remW);
+              chartSvgContent = `
+                  <rect x="12" y="34" width="${deepW}" height="18" rx="4" fill="#176eac"/>
+                  <rect x="${12 + deepW + 2}" y="34" width="${Math.max(0, remW - 2)}" height="18" rx="4" fill="#2aa7a0"/>
+                  <rect x="${12 + deepW + remW + 2}" y="34" width="${Math.max(0, lightW - 2)}" height="18" rx="4" fill="#7ec8c2"/>`;
+            } else {
+              const barW = Math.min(336, Math.max(40, Math.round((slp.minutes / 480) * 336)));
+              chartSvgContent = `
+                  <rect x="12" y="36" width="336" height="16" rx="8" fill="currentColor" opacity="0.12"/>
+                  <rect x="12" y="36" width="${barW}" height="16" rx="8" fill="#176eac"/>`;
+            }
+          }
+        } else if (activeMetric === "steps") {
+          detailReading = stepsText;
+          if (stp?.count != null) {
+            detailStatus = [
+              calNum != null ? `${calNum} kcal` : "",
+              dist?.km != null ? `${dist.km} km` : "",
+              stp.source,
+              formatWatchRelTime(stp.timestamp) || syncedRel,
+            ].filter(Boolean).join(" · ") || "Today total";
+            splitFirst = [calNum != null ? `${calNum} kcal` : "", dist?.km != null ? `${dist.km} km` : ""]
+              .filter(Boolean).join(" · ") || "-";
+            splitSecond = `${Math.min(100, Math.round((stp.count / 8000) * 100))}%`;
+          }
+          if (dailySteps.some((d) => (d.count || 0) > 0)) {
+            const slice = dailySteps.slice(-7);
+            const maxC = Math.max(1000, ...slice.map((d) => Number(d.count) || 0));
+            const slotW = 336 / slice.length;
+            const barW = Math.min(28, Math.max(14, Math.round(slotW * 0.55)));
+            chartSvgContent = slice.map((d, idx) => {
+              const c = Math.max(0, Number(d.count) || 0);
+              const h = c > 0 ? Math.max(8, Math.round((c / maxC) * 58)) : 4;
+              const x = Math.round(12 + idx * slotW + (slotW - barW) / 2);
+              const y = 74 - h;
+              const isToday = idx === slice.length - 1;
+              return `<rect x="${x}" y="${y}" width="${barW}" height="${h}" rx="5" fill="${isToday ? "#176eac" : "#2aa7a0"}" opacity="${c > 0 ? (isToday ? "1" : "0.7") : "0.25"}"/>`;
+            }).join("");
+          }
+        } else if (activeMetric === "spo2") {
+          detailReading = spo2Text;
+          if (spo2?.percent != null) {
+            detailStatus = [
+              spo2.source,
+              formatWatchRelTime(spo2.timestamp) || syncedRel,
+              bp?.systolic != null && bp?.diastolic != null ? `BP ${bp.systolic}/${bp.diastolic} mmHg` : "",
+            ].filter(Boolean).join(" · ") || "Synced";
+            splitFirst = bp?.systolic != null && bp?.diastolic != null ? `${bp.systolic}/${bp.diastolic} mmHg` : spo2Text;
+            splitSecond = spo2Text;
+            const clamped = Math.max(85, Math.min(100, spo2.percent));
+            const y = Math.round(70 - ((clamped - 85) / 15) * 48);
+            chartSvgContent = `
+                  <rect x="8" y="20" width="344" height="24" rx="6" fill="#2aa7a0" opacity="0.14"/>
+                  <line x1="8" y1="${y}" x2="352" y2="${y}" stroke="#176eac" stroke-width="2.2" stroke-linecap="round"/>
+                  <circle cx="318" cy="${y}" r="5.5" fill="#2aa7a0"/>`;
+          } else if (bp?.systolic != null && bp?.diastolic != null) {
+            splitFirst = `${bp.systolic}/${bp.diastolic} mmHg`;
+          }
+        }
+
+        const spo2RowSub = spo2?.percent != null
+          ? ([spo2.source, formatWatchRelTime(spo2.timestamp) || syncedRel].filter(Boolean).join(" · ") || "Normal range")
+          : w.withinRangePending;
+
+        const connectMetaSub = watchError
+          ? watchError
+          : (hcSyncing
+              ? "Syncing live readings…"
+              : (hasNativeBridge && hcGranted
+                  ? `Live every 15s${sources.length ? ` · ${sources.join(", ")}` : ""}${syncedRel ? ` · ${syncedRel}` : ""}`
+                  : (hasSyncedData
+                      ? `${sources.join(", ") || "Synced"}${syncedRel ? ` · ${syncedRel}` : ""}`
+                      : w.withinRangePending)));
+
+        const modalChannelValues = [hrText, sleepText, stepsText, spo2Text];
 
         const metricTiles = [
-          { id: "heart", label: w.heartRate, icon: metricMetaMap.heart.icon },
-          { id: "sleep", label: w.sleep, icon: metricMetaMap.sleep.icon },
-          { id: "steps", label: w.steps, icon: metricMetaMap.steps.icon },
+          { id: "heart", label: w.heartRate, val: hrText, icon: metricMetaMap.heart.icon },
+          { id: "sleep", label: w.sleep, val: sleepText, icon: metricMetaMap.sleep.icon },
+          { id: "steps", label: w.steps, val: stepsText, icon: metricMetaMap.steps.icon },
         ];
+
+        const connectBtnLabel = hasNativeBridge && hcGranted ? "Manage" : w.connectBtn;
 
         return `
         <div class="watch-hub-shell" data-mobile-detail="${mobileDetailOpen ? "true" : "false"}">
@@ -4229,29 +4473,27 @@
             <header class="watch-overview-head">
               <div>
                 <h1 class="watch-main-title">${esc(w.pageTitle)}</h1>
-                <span class="watch-device-pill">${esc(w.watchBadge)} · ${esc(w.noDataShort)}</span>
+                <span class="watch-device-pill">${esc(devicePillText)}</span>
               </div>
-              <button type="button" class="btn-sm btn-pri watch-connect-btn watch-connect-btn--mobile" data-watch-action="toggle-info">${esc(w.connectBtn)}</button>
+              <button type="button" class="btn-sm btn-pri watch-connect-btn watch-connect-btn--mobile" data-watch-action="toggle-info">${esc(connectBtnLabel)}</button>
             </header>
 
             <article class="watch-wellbeing-card">
               <div class="watch-card-head">
-                <span class="watch-card-eyebrow"><i class="watch-status-dot" aria-hidden="true"></i>${esc(w.wellbeing)}</span>
+                <span class="watch-card-eyebrow"><i class="watch-status-dot${hasSyncedData ? " is-live" : ""}" aria-hidden="true"></i>${esc(w.wellbeing)}</span>
               </div>
 
               <div class="watch-wellbeing-hero-row">
                 <div class="watch-score-block">
-                  <div class="watch-big-dash" aria-label="${esc(w.syncWaiting)}">-</div>
-                  <div class="watch-score-sub">${esc(w.syncWaiting)}</div>
+                  <div class="watch-big-dash" aria-label="${esc(heroPrimarySub)}">${esc(heroPrimaryText)}</div>
+                  <div class="watch-score-sub">${esc(heroPrimarySub)}</div>
                 </div>
                 <div class="watch-mini-trend-card" aria-hidden="true">
-                  <svg viewBox="0 0 112 38" class="watch-sparkline-svg" fill="none">
-                    <line x1="8" y1="22" x2="104" y2="22" stroke="currentColor" stroke-width="2" stroke-dasharray="4 4" opacity="0.4"/>
-                    <circle cx="104" cy="22" r="2.8" fill="currentColor" opacity="0.55"/>
+                  <svg viewBox="0 0 112 38" class="watch-sparkline-svg" fill="none">${miniSparkSvg}
                   </svg>
                   <div class="watch-spark-foot">
-                    <strong>-</strong>
-                    <span>${esc(w.noDataShort)}</span>
+                    <strong>${esc(sparkValText)}</strong>
+                    <span>${esc(sparkSubText)}</span>
                   </div>
                 </div>
               </div>
@@ -4260,7 +4502,7 @@
                 ${metricTiles.map((tile) => `
                   <button type="button" class="watch-submetric-tile ${activeMetric === tile.id ? "is-selected" : ""}" data-watch-metric="${tile.id}" aria-pressed="${activeMetric === tile.id ? "true" : "false"}">
                     <span class="watch-submetric-icon">${tile.icon}</span>
-                    <strong class="watch-submetric-val">-</strong>
+                    <strong class="watch-submetric-val">${esc(tile.val)}</strong>
                     <span class="watch-submetric-label">${esc(tile.label)}</span>
                   </button>
                 `).join("")}
@@ -4296,9 +4538,9 @@
                 <span class="watch-quick-icon" aria-hidden="true">${metricMetaMap.spo2.icon}</span>
                 <span class="watch-quick-copy">
                   <strong>${esc(w.spo2)}</strong>
-                  <small>${esc(w.withinRangePending)}</small>
+                  <small>${esc(spo2RowSub)}</small>
                 </span>
-                <span class="watch-quick-pill">-</span>
+                <span class="watch-quick-pill">${esc(spo2Text)}</span>
                 <span class="watch-quick-arrow" aria-hidden="true">›</span>
               </button>
             </div>
@@ -4324,15 +4566,11 @@
                 <span class="watch-card-eyebrow"><i class="watch-status-dot watch-status-dot--blue" aria-hidden="true"></i>${esc(w.current)}</span>
                 <span class="watch-detail-badge-circle" aria-hidden="true">${currentMetricMeta.icon}</span>
               </div>
-              <div class="watch-detail-reading">-</div>
-              <div class="watch-detail-status">${esc(w.withinRangePending)}</div>
+              <div class="watch-detail-reading">${esc(detailReading)}</div>
+              <div class="watch-detail-status">${esc(detailStatus)}</div>
 
               <div class="watch-chart-box" aria-hidden="true">
-                <svg viewBox="0 0 360 88" class="watch-chart-svg" fill="none">
-                  <line x1="8" y1="22" x2="352" y2="22" stroke="currentColor" stroke-width="1" stroke-dasharray="3 5" opacity="0.18"/>
-                  <line x1="8" y1="48" x2="352" y2="48" stroke="currentColor" stroke-width="1.6" stroke-dasharray="5 5" opacity="0.34"/>
-                  <line x1="8" y1="74" x2="352" y2="74" stroke="currentColor" stroke-width="1" opacity="0.16"/>
-                  <circle cx="180" cy="48" r="4.2" fill="currentColor" opacity="0.5"/>
+                <svg viewBox="0 0 360 88" class="watch-chart-svg" fill="none">${chartSvgContent}
                 </svg>
                 <div class="watch-chart-ticks">
                   ${axisTicks.map((tick) => `<span>${esc(tick)}</span>`).join("")}
@@ -4346,7 +4584,7 @@
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><line x1="6" y1="19" x2="6" y2="11"/><line x1="12" y1="19" x2="12" y2="6"/><line x1="18" y1="19" x2="18" y2="14"/></svg>
                   <span>${esc(w.dailyRange)}</span>
                 </div>
-                <strong class="watch-split-val">-</strong>
+                <strong class="watch-split-val">${esc(splitFirst)}</strong>
               </article>
 
               <article class="watch-split-card watch-split-card--resting">
@@ -4354,16 +4592,21 @@
                   <svg viewBox="0 0 24 24" width="15" height="15" fill="currentColor" aria-hidden="true"><path d="M19.5 14.5A7.5 7.5 0 0 1 9.5 4.5a7.5 7.5 0 1 0 10 10Z"/></svg>
                   <span>${esc(currentMetricMeta.secondLabel)}</span>
                 </div>
-                <strong class="watch-split-val">-</strong>
+                <strong class="watch-split-val">${esc(splitSecond)}</strong>
               </article>
             </div>
 
             <div class="watch-connect-bar">
               <div class="watch-connect-meta">
                 <strong>${esc(w.connectTitle)}</strong>
-                <span>${esc(w.withinRangePending)}</span>
+                <span>${esc(connectMetaSub)}</span>
               </div>
-              <button type="button" class="btn-sm btn-pri watch-connect-btn" data-watch-action="toggle-info">${esc(w.connectBtn)}</button>
+              <div class="watch-connect-actions">
+                ${hasSyncedData ? `<button type="button" class="btn-sm btn-sec watch-ask-btn" data-watch-action="ask-mrdoc">Ask Mr.Doc</button>` : ""}
+                ${hasNativeBridge && hcGranted
+                  ? `<button type="button" class="btn-sm btn-pri watch-connect-btn" data-watch-action="hc-sync" ${hcSyncing ? "disabled" : ""}>${hcSyncing ? "Syncing…" : "Sync"}</button>`
+                  : `<button type="button" class="btn-sm btn-pri watch-connect-btn" data-watch-action="toggle-info">${esc(w.connectBtn)}</button>`}
+              </div>
             </div>
           </section>
         </div>
@@ -4372,11 +4615,18 @@
             <section class="signout-confirm-card watch-connect-modal">
               <h2 id="watch-connect-modal-title">${esc(w.setupTitle)}</h2>
               <p>${esc(w.setupCopy)}</p>
+              ${watchError ? `<p class="watch-error-note" role="alert">${esc(watchError)}</p>` : ""}
               <ul class="watch-setup-list">
-                ${w.setupChannels.map((ch) => `<li><span>${esc(ch)}</span><strong>-</strong></li>`).join("")}
+                ${w.setupChannels.map((ch, idx) => `<li><span>${esc(ch)}</span><strong>${esc(modalChannelValues[idx] || "-")}</strong></li>`).join("")}
               </ul>
-              <div class="signout-confirm-actions">
-                <button type="button" class="btn-sm btn-pri" data-watch-action="toggle-info">${esc(w.closeSetup)}</button>
+              <div class="signout-confirm-actions watch-modal-actions">
+                ${hasNativeBridge
+                  ? (hcGranted
+                      ? `<button type="button" class="btn-sm btn-sec" data-watch-action="hc-sync" ${hcSyncing ? "disabled" : ""}>${hcSyncing ? "Syncing…" : "Sync now"}</button>
+                         <button type="button" class="btn-sm btn-sec" data-watch-action="hc-settings">Permissions</button>`
+                      : `<button type="button" class="btn-sm btn-pri" data-watch-action="hc-connect">Connect Health Connect</button>`)
+                  : ""}
+                <button type="button" class="btn-sm ${hasNativeBridge && !hcGranted ? "btn-sec" : "btn-pri"}" data-watch-action="toggle-info">${esc(w.closeSetup)}</button>
               </div>
             </section>
           </div>
@@ -4384,7 +4634,107 @@
         `;
       }
 
-      function renderWatchPage() {
+      const watchHcRuntime = { available: false, status: "unknown", granted: false, syncing: false, error: "" };
+      let watchHcRefreshPromise = null;
+
+      function applyWatchSyncedSnapshot(data) {
+        if (!data) return false;
+        S.watchConnected = true;
+        S.watchData = data;
+        save();
+        return true;
+      }
+
+      async function triggerWatchHealthConnectSync() {
+        const hc = window.MrDocHealthConnect;
+        if (!hc?.isAvailable?.() || watchHcRuntime.syncing) return;
+        watchHcRuntime.syncing = true;
+        watchHcRuntime.error = "";
+        if (activePage === "watch") renderWatchPageDom();
+        try {
+          const synced = await hc.syncNow();
+          if (synced) applyWatchSyncedSnapshot(synced);
+        } catch (err) {
+          watchHcRuntime.error = err?.message || "Could not sync Health Connect.";
+        } finally {
+          watchHcRuntime.syncing = false;
+          if (activePage === "watch") renderWatchPageDom();
+        }
+      }
+
+      async function triggerWatchHealthConnectConnect() {
+        const hc = window.MrDocHealthConnect;
+        if (!hc?.isAvailable?.()) {
+          watchUiState.infoOpen = true;
+          renderWatchPageDom();
+          return;
+        }
+        watchHcRuntime.syncing = true;
+        watchHcRuntime.error = "";
+        renderWatchPageDom();
+        try {
+          const perm = await hc.requestAccess();
+          watchHcRuntime.available = true;
+          watchHcRuntime.status = perm.status || (perm.granted ? "connected" : "permission_required");
+          watchHcRuntime.granted = Boolean(perm.granted);
+          if (perm.granted) {
+            const synced = await hc.syncNow();
+            if (synced) applyWatchSyncedSnapshot(synced);
+            watchUiState.infoOpen = false;
+            hc.startLivePolling((updated) => {
+              if (applyWatchSyncedSnapshot(updated) && activePage === "watch") renderWatchPageDom();
+            }, 15000);
+          } else {
+            watchHcRuntime.error = perm.status === "provider_update_required"
+              ? "Please install or update Health Connect from Google Play."
+              : "Allow Health Connect permissions to fill your watch dashboard.";
+            watchUiState.infoOpen = true;
+          }
+        } catch (err) {
+          watchHcRuntime.error = err?.message || "Health Connect permission request failed.";
+          watchUiState.infoOpen = true;
+        } finally {
+          watchHcRuntime.syncing = false;
+          if (activePage === "watch") renderWatchPageDom();
+        }
+      }
+
+      async function refreshWatchHealthConnectState() {
+        const hc = window.MrDocHealthConnect;
+        if (!hc?.isAvailable?.()) return;
+        if (watchHcRefreshPromise) return watchHcRefreshPromise;
+        watchHcRefreshPromise = (async () => {
+          watchHcRuntime.syncing = true;
+          watchHcRuntime.error = "";
+          if (activePage === "watch") renderWatchPageDom();
+          try {
+            const st = await hc.checkStatus();
+            watchHcRuntime.available = Boolean(st.available);
+            watchHcRuntime.status = st.status || "unavailable";
+            watchHcRuntime.granted = Boolean(st.granted);
+            if (st.granted) {
+              const synced = await hc.syncNow();
+              if (synced) applyWatchSyncedSnapshot(synced);
+              if (activePage === "watch") {
+                hc.startLivePolling((updated) => {
+                  if (applyWatchSyncedSnapshot(updated) && activePage === "watch") renderWatchPageDom();
+                }, 15000);
+              }
+            } else {
+              hc.stopLivePolling();
+            }
+          } catch (err) {
+            watchHcRuntime.error = err?.message || "Unable to read Health Connect.";
+          } finally {
+            watchHcRuntime.syncing = false;
+            watchHcRefreshPromise = null;
+            if (activePage === "watch") renderWatchPageDom();
+          }
+        })();
+        return watchHcRefreshPromise;
+      }
+
+      function renderWatchPageDom() {
         const el = $("#page-watch-content");
         if (!el) return;
         const lang = typeof activeVoiceLang === "function" ? activeVoiceLang() : (S.lang || "en");
@@ -4410,6 +4760,7 @@
           status: upcomingAppt.facility || "Saved",
         } : null;
 
+        const hc = window.MrDocHealthConnect;
         el.innerHTML = renderWatchMarkup({
           lang,
           activeMetric: watchUiState.activeMetric,
@@ -4418,25 +4769,31 @@
           infoOpen: watchUiState.infoOpen,
           reminderItem,
           nextAppointment,
+          watchConnected: S.watchConnected,
+          watchData: S.watchData,
+          hasNativeBridge: Boolean(hc?.isAvailable?.()),
+          hcGranted: watchHcRuntime.granted,
+          syncing: watchHcRuntime.syncing,
+          watchError: watchHcRuntime.error,
         });
 
         el.querySelectorAll("[data-watch-metric]").forEach((btn) => {
           btn.onclick = () => {
             watchUiState.activeMetric = btn.dataset.watchMetric || "heart";
             watchUiState.mobileDetailOpen = true;
-            renderWatchPage();
+            renderWatchPageDom();
           };
         });
         el.querySelectorAll("[data-watch-range]").forEach((btn) => {
           btn.onclick = () => {
             watchUiState.range = btn.dataset.watchRange || "day";
-            renderWatchPage();
+            renderWatchPageDom();
           };
         });
         el.querySelector("[data-watch-backdrop]")?.addEventListener("click", (event) => {
           if (event.target === event.currentTarget) {
             watchUiState.infoOpen = false;
-            renderWatchPage();
+            renderWatchPageDom();
           }
         });
         el.querySelectorAll("[data-watch-action]").forEach((btn) => {
@@ -4444,10 +4801,25 @@
             const act = btn.dataset.watchAction;
             if (act === "back-overview") {
               watchUiState.mobileDetailOpen = false;
-              renderWatchPage();
+              renderWatchPageDom();
             } else if (act === "toggle-info") {
-              watchUiState.infoOpen = !watchUiState.infoOpen;
-              renderWatchPage();
+              if (hc?.isAvailable?.() && !watchHcRuntime.granted && !watchUiState.infoOpen) {
+                triggerWatchHealthConnectConnect();
+              } else {
+                watchUiState.infoOpen = !watchUiState.infoOpen;
+                renderWatchPageDom();
+              }
+            } else if (act === "hc-connect") {
+              triggerWatchHealthConnectConnect();
+            } else if (act === "hc-sync") {
+              triggerWatchHealthConnectSync();
+            } else if (act === "hc-settings") {
+              hc?.openSettings?.();
+            } else if (act === "ask-mrdoc") {
+              watchUiState.infoOpen = false;
+              newChat();
+              switchPage("chat");
+              send("Review my latest synced watch health data and summarize anything worth noting.");
             } else if (act === "open-reminders") {
               $("#reminders-button")?.click();
             } else if (act === "open-appointments") {
@@ -4455,6 +4827,11 @@
             }
           };
         });
+      }
+
+      function renderWatchPage() {
+        renderWatchPageDom();
+        refreshWatchHealthConnectState();
       }
 
       function renderHealthDetailsPage() {
@@ -6229,10 +6606,13 @@
 
       // 6. FULL PAGE: HEALTH GUIDANCE
       function profileToolsHtml() {
+        const sourcesText = (S.watchConnected && Array.isArray(S.watchData?.sources) && S.watchData.sources.length)
+          ? `Connected: ${S.watchData.sources.join(", ")}`
+          : (S.watchConnected && S.watchData ? "Watch data synced via Health Connect." : "Sync heart rate, sleep, steps, and SpO₂ via Android Health Connect.");
         return `<section class="mh-card"><h3 class="mh-h">Notifications &amp; watch</h3>
-          <p class="note">Browser notifications can alert you while this device allows them. Wearable watch sync is not yet available in this preview.</p>
-          <div class="profile-tool-actions"><button class="btn-sm btn-pri" id="enable-notifications" type="button">Enable notifications</button><button class="btn-sm btn-sec" id="connect-watch" type="button" disabled aria-disabled="true">Connect a watch <span class="mh-coming-soon">Coming soon</span></button></div>
-          <p id="watch-status" class="note">Wearable provider sync is coming soon.</p>
+          <p class="note">Browser notifications alert you on this device, and Watch Health Hub syncs wearable vitals read-only from Android Health Connect.</p>
+          <div class="profile-tool-actions"><button class="btn-sm btn-pri" id="enable-notifications" type="button">Enable notifications</button><button class="btn-sm btn-sec" id="connect-watch" type="button">${S.watchConnected ? "Open Watch Hub" : "Connect Watch Hub"}</button></div>
+          <p id="watch-status" class="note">${esc(sourcesText)}</p>
         </section>
         <section class="mh-card"><h3 class="mh-h">ABHA health card <small>Optional</small></h3>
           <p class="note">Save details from your own card in this browser. Scanning reads the card; it does not sign into or verify your national health account.</p>
@@ -6259,10 +6639,9 @@
           notify(permission === "granted" ? "Notifications are enabled for reminders on this device." : "Notification permission was not enabled.", permission !== "granted");
         };
         const connectWatchBtn = el.querySelector("#connect-watch");
-        if (connectWatchBtn && !connectWatchBtn.disabled) {
+        if (connectWatchBtn) {
           connectWatchBtn.onclick = () => {
-            S.watchConnected = true; save();
-            el.querySelector("#watch-status").textContent = "Wearable provider sync is coming soon.";
+            switchPage("watch", { originEl: connectWatchBtn });
           };
         }
         const readerModeBtn = el.querySelector("#reader-mode");
@@ -9915,6 +10294,7 @@
           ...(activeSendAttachments.length ? { attachments: activeSendAttachments.map(({ name, mimeType, data }) => ({ name, mimeType, data })) } : {}),
           ...(!cloudAuth ? { workspace: { ...S, chats: cur() ? [cur()] : [] } } : {}),
           context: { page: activePage, selectedRecordId: (activePage === "prescription-demo" && prescriptionDemo?.recordId) || S.curRecord || "", selectedMemberId: activePage === "family-records" ? S.familySelectedMemberId : "", timezone: Intl.DateTimeFormat().resolvedOptions().timeZone, timezoneOffset: new Date().getTimezoneOffset(), voiceLang: activeVoiceLang(), uiControls: collectUiControlCatalog(),
+            ...(S.watchConnected && S.watchData ? { watchVitals: S.watchData } : {}),
             ...(activePage === "prescription-demo" && prescriptionDemo ? { activeSamplePrescription: { title: prescriptionDemo.title, summary: prescriptionDemo.summary, sections: prescriptionDemo.sections } } : {}) } }),
         isCurrent: id => cur()?.id === id,
         request: (payload, signal) => requestJson(CONFIG.assistantEndpoint, payload, signal, 90000),
@@ -10125,6 +10505,7 @@
               timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
               timezoneOffset: new Date().getTimezoneOffset(),
               voiceLang: activeVoiceLang(),
+              ...(S.watchConnected && S.watchData ? { watchVitals: S.watchData } : {}),
             },
           };
           const headers = { "Content-Type": "application/json" };

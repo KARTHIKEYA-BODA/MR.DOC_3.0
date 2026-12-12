@@ -1,7 +1,7 @@
 (function(root,factory){if(typeof module==='object'&&module.exports)module.exports=factory();else root.MrDocVoiceActions=factory();})(typeof globalThis!=='undefined'?globalThis:this,function(){
 'use strict';
 const profileFields={name:'full name',age:'age',gender:'sex on reports',blood:'blood group',allergies:'allergies',conditions:'conditions',meds:'routine medicines',notes:'health notes'};
-const pageNames={home:'chat',chat:'chat',reports:'records',records:'records','medical records':'records',appointments:'appointments',timeline:'timeline','health timeline':'timeline','health details':'details',watch:'watch','watch health':'watch','noisefit':'watch',profile:'me','my profile':'me','my health':'me',family:'family','my family':'family','family records':'family-records','family health records':'family-records',guidance:'guide','health guidance':'guide',settings:'settings'};
+const pageNames={home:'chat',chat:'chat',reports:'records',records:'records','medical records':'records',appointments:'appointments',timeline:'timeline','health timeline':'timeline','health details':'details',watch:'watch','watch health':'watch','smartwatch':'watch',profile:'me','my profile':'me','my health':'me',family:'family','my family':'family','family records':'family-records','family health records':'family-records',guidance:'guide','health guidance':'guide',settings:'settings'};
 const num={one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,ten:10,eleven:11,twelve:12};
 const clean=s=>String(s||'').trim().replace(/[.!?]+$/,'');
 const isSkip=s=>/^(skip|unknown|not sure|i don't know)$/i.test(clean(s));
@@ -91,7 +91,7 @@ function create(options={}){
    else if(/\bfamily (?:health )?records\b/.test(s))guideId='openFamilyRecords';
    else if(/\b(?:my family|family setup)\b/.test(s))guideId='manageFamily';
    else if(/\b(?:profile|my health)\b/.test(s))guideId='editProfile';
-   else if(/\b(?:watch|noisefit|health connect)\b/.test(s))guideId='openWatch';
+   else if(/\b(?:watch|smartwatch|health connect)\b/.test(s))guideId='openWatch';
    else if(/\bhealth details\b/.test(s))guideId='openHealthDetails';
    else if(/\b(?:health )?timeline\b/.test(s))guideId='openTimeline';
    else if(/\b(?:my )?appointments?\b/.test(s)&&!s.includes('book'))guideId='openAppointments';

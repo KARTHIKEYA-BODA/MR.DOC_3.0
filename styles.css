@@ -14536,50 +14536,31 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
 .watch-hub-shell {
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  gap: 22px;
+  gap: 20px;
   align-items: start;
 }
 .watch-pane {
   display: grid;
-  gap: 16px;
+  gap: 12px;
   min-width: 0;
 }
-.watch-pane-topbar,
-.watch-detail-topbar {
+.watch-overview-head {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  gap: 12px;
+  min-height: 44px;
 }
-.watch-profile-cluster {
+.watch-overview-head > div {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   gap: 10px;
-  min-width: 0;
-}
-.watch-avatar {
-  width: 40px;
-  height: 40px;
-  border-radius: 50%;
-  overflow: hidden;
-  display: grid;
-  place-items: center;
-  background: #e7f2f7;
-  color: #176eac;
-  font-weight: 800;
-  font-size: 15px;
-  border: 1px solid var(--line);
-  flex: none;
-}
-.watch-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
 }
 .watch-device-pill {
   display: inline-flex;
   align-items: center;
-  padding: 5px 11px;
+  padding: 4px 10px;
   border-radius: 999px;
   background: var(--panel);
   border: 1px solid var(--line);
@@ -14588,10 +14569,11 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
   font-weight: 600;
   white-space: nowrap;
 }
-.watch-topbar-actions {
+.watch-detail-title-wrap {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
+  min-width: 0;
 }
 .watch-icon-circle {
   width: 40px;
@@ -14611,23 +14593,14 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
 .watch-icon-circle:hover {
   border-color: var(--acc);
 }
-.watch-sync-info-btn {
-  background: var(--signature, #176eac);
-  border-color: var(--signature, #176eac);
-  color: #ffffff;
-}
-.watch-sync-info-btn:hover {
-  background: #145c91;
-  border-color: #145c91;
-}
-.watch-back-btn {
-  visibility: hidden;
-  pointer-events: none;
+.watch-back-btn,
+.watch-connect-btn--mobile {
+  display: none;
 }
 .watch-main-title,
 .watch-detail-title {
   margin: 0;
-  font-size: clamp(26px, 3vw, 32px);
+  font-size: clamp(23px, 2.5vw, 28px);
   font-weight: 800;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -14638,7 +14611,8 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 10px;
+  min-height: 44px;
 }
 .watch-range-tabs {
   display: inline-flex;
@@ -14651,7 +14625,7 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
 }
 .watch-range-tab {
   min-height: 32px;
-  padding: 5px 13px;
+  padding: 4px 13px;
   border: 0;
   border-radius: 999px;
   background: transparent;
@@ -14670,12 +14644,12 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
 
 .watch-wellbeing-card {
   display: grid;
-  gap: 16px;
-  padding: 20px;
-  border-radius: 24px;
+  gap: 12px;
+  padding: 16px 18px;
+  border-radius: 22px;
   border: 1px solid #d2e4de;
   background: #eaf4f1;
-  box-shadow: 0 8px 26px rgba(20, 50, 70, 0.05);
+  box-shadow: 0 6px 20px rgba(20, 50, 70, 0.045);
 }
 .watch-card-head {
   display: flex;
@@ -14701,28 +14675,15 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
 .watch-status-dot--blue {
   background: #176eac;
 }
-.watch-mini-circle {
-  width: 34px;
-  height: 34px;
-  min-height: 34px;
-  border-radius: 50%;
-  border: 1px solid rgba(23, 50, 58, 0.08);
-  background: rgba(255, 255, 255, 0.85);
-  color: var(--ink);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  padding: 0;
-}
 .watch-wellbeing-hero-row {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 14px;
+  gap: 12px;
 }
 .watch-big-dash,
 .watch-detail-reading {
-  font-size: clamp(38px, 5vw, 48px);
+  font-size: clamp(34px, 4.2vw, 44px);
   font-weight: 800;
   line-height: 1;
   letter-spacing: -0.02em;
@@ -14731,24 +14692,24 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
 }
 .watch-score-sub,
 .watch-detail-status {
-  margin-top: 6px;
-  font-size: 13.5px;
+  margin-top: 4px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--mut);
 }
 .watch-mini-trend-card {
   display: grid;
-  gap: 4px;
-  padding: 10px 12px;
-  border-radius: 16px;
-  background: rgba(255, 255, 255, 0.88);
+  gap: 3px;
+  padding: 8px 11px;
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.9);
   border: 1px solid rgba(217, 232, 230, 0.9);
-  min-width: 126px;
+  min-width: 118px;
   color: #2aa7a0;
 }
 .watch-sparkline-svg {
-  width: 104px;
-  height: 36px;
+  width: 100px;
+  height: 30px;
 }
 .watch-spark-foot {
   display: flex;
@@ -14758,7 +14719,7 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
 }
 .watch-spark-foot strong {
   color: var(--ink);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 .watch-spark-foot span {
   color: var(--mut);
@@ -14767,20 +14728,20 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
 .watch-submetric-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
+  gap: 9px;
 }
 .watch-submetric-tile {
   display: grid;
-  gap: 6px;
+  gap: 4px;
   justify-items: start;
   text-align: left;
-  padding: 13px 12px;
-  border-radius: 16px;
+  padding: 10px 11px;
+  border-radius: 15px;
   border: 1px solid rgba(217, 232, 230, 0.95);
   background: #ffffff;
   color: var(--ink);
   cursor: pointer;
-  min-height: 92px;
+  min-height: 76px;
   transition: border-color 160ms ease, transform 120ms ease, box-shadow 160ms ease;
 }
 .watch-submetric-tile:hover {
@@ -14796,7 +14757,7 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
   align-items: center;
 }
 .watch-submetric-val {
-  font-size: 20px;
+  font-size: 19px;
   font-weight: 800;
   line-height: 1.1;
   color: var(--ink);
@@ -14809,21 +14770,21 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
 
 .watch-quick-stack {
   display: grid;
-  gap: 10px;
+  gap: 8px;
 }
 .watch-quick-row {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 11px;
   width: 100%;
-  padding: 13px 14px;
-  border-radius: 18px;
+  padding: 9px 13px;
+  border-radius: 16px;
   border: 1px solid var(--line);
   background: var(--panel);
   color: var(--ink);
   text-align: left;
   cursor: pointer;
-  min-height: 62px;
+  min-height: 52px;
   transition: border-color 160ms ease, background-color 160ms ease;
 }
 .watch-quick-row:hover,
@@ -14839,8 +14800,8 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
   border-color: #d7e8e5;
 }
 .watch-quick-icon {
-  width: 38px;
-  height: 38px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: grid;
   place-items: center;
@@ -14853,22 +14814,22 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
   flex: 1;
   min-width: 0;
   display: grid;
-  gap: 2px;
+  gap: 1px;
 }
 .watch-quick-copy strong {
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--ink);
 }
 .watch-quick-copy small {
-  font-size: 12.5px;
+  font-size: 12px;
   color: var(--mut);
-  line-height: 1.35;
+  line-height: 1.3;
 }
 .watch-quick-pill {
-  padding: 4px 10px;
+  padding: 3px 10px;
   border-radius: 999px;
-  background: rgba(255, 255, 255, 0.9);
+  background: rgba(255, 255, 255, 0.92);
   border: 1px solid var(--line);
   font-size: 12px;
   font-weight: 700;
@@ -14876,7 +14837,7 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
   flex: none;
 }
 .watch-quick-arrow {
-  font-size: 20px;
+  font-size: 19px;
   line-height: 1;
   color: var(--mut);
   flex: none;
@@ -14884,16 +14845,16 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
 
 .watch-detail-hero {
   display: grid;
-  gap: 10px;
-  padding: 20px;
-  border-radius: 24px;
+  gap: 7px;
+  padding: 16px 18px;
+  border-radius: 22px;
   border: 1px solid #d4e3f2;
   background: #eaf2fa;
-  box-shadow: 0 8px 26px rgba(20, 50, 70, 0.05);
+  box-shadow: 0 6px 20px rgba(20, 50, 70, 0.045);
 }
 .watch-detail-badge-circle {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 50%;
   background: #ffffff;
   color: #176eac;
@@ -14901,26 +14862,15 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
   place-items: center;
   border: 1px solid rgba(23, 110, 172, 0.14);
 }
-.watch-detail-range-pill {
-  display: inline-flex;
-  align-items: center;
-  justify-self: start;
-  padding: 5px 11px;
-  border-radius: 999px;
-  background: #e1f1ec;
-  color: #156747;
-  font-size: 12px;
-  font-weight: 700;
-}
 .watch-chart-box {
-  margin-top: 6px;
+  margin-top: 4px;
   display: grid;
-  gap: 6px;
+  gap: 4px;
   color: #176eac;
 }
 .watch-chart-svg {
   width: 100%;
-  height: 112px;
+  height: 84px;
 }
 .watch-chart-ticks {
   display: flex;
@@ -14934,13 +14884,13 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
 .watch-split-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 12px;
+  gap: 10px;
 }
 .watch-split-card {
   display: grid;
-  gap: 8px;
-  padding: 16px;
-  border-radius: 20px;
+  gap: 5px;
+  padding: 12px 14px;
+  border-radius: 18px;
   border: 1px solid var(--line);
 }
 .watch-split-card--range {
@@ -14960,69 +14910,62 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
   font-weight: 700;
 }
 .watch-split-val {
-  font-size: 28px;
+  font-size: 25px;
   font-weight: 800;
   line-height: 1.1;
   color: var(--ink);
 }
-.watch-insight-card {
+
+.watch-connect-bar {
   display: flex;
   align-items: center;
-  gap: 12px;
-  width: 100%;
-  padding: 14px 16px;
-  border-radius: 18px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-  color: var(--ink);
-  text-align: left;
-  cursor: pointer;
-}
-.watch-insight-icon {
-  width: 38px;
-  height: 38px;
-  border-radius: 12px;
-  display: grid;
-  place-items: center;
-  background: #eaf4f1;
-  color: #16714d;
-  flex: none;
-}
-.watch-insight-text {
-  flex: 1;
-  font-size: 13.5px;
-  line-height: 1.45;
-  font-weight: 600;
-  color: var(--ink);
-}
-.watch-setup-sheet {
-  display: grid;
-  gap: 12px;
-  padding: 16px;
-  border-radius: 18px;
-  border: 1px solid var(--line);
-  background: var(--panel);
-}
-.watch-setup-head {
-  display: flex;
-  align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
+  padding: 11px 14px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+  background: var(--panel);
 }
-.watch-setup-head h3 {
-  margin: 0 0 4px;
-  font-size: 15px;
+.watch-connect-meta {
+  display: grid;
+  gap: 1px;
+  min-width: 0;
+}
+.watch-connect-meta strong {
+  font-size: 13.5px;
+  font-weight: 700;
   color: var(--ink);
 }
-.watch-setup-head p {
+.watch-connect-meta span {
+  font-size: 12px;
+  color: var(--mut);
+}
+.watch-connect-btn {
+  min-height: 40px;
+  padding: 0 20px;
+  border-radius: 999px;
+  font-weight: 700;
+  flex: none;
+}
+.watch-connect-modal {
+  display: grid;
+  gap: 12px;
+  text-align: left;
+}
+.watch-connect-modal h2 {
   margin: 0;
-  font-size: 13px;
+  font-size: 19px;
+  color: var(--ink);
+}
+.watch-connect-modal p {
+  margin: 0;
+  font-size: 13.5px;
   line-height: 1.5;
   color: var(--mut);
 }
 .watch-setup-list {
   display: grid;
-  gap: 8px;
+  gap: 7px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -15032,8 +14975,8 @@ html[data-theme="dark"] .top-bar .top-watch-btn.on {
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 9px 12px;
-  border-radius: 12px;
+  padding: 8px 12px;
+  border-radius: 11px;
   border: 1px solid var(--line);
   background: var(--bg);
   font-size: 13px;
@@ -15047,7 +14990,6 @@ html[data-theme="dark"] .watch-wellbeing-card {
   background: #182b2e;
   border-color: #2b4549;
 }
-html[data-theme="dark"] .watch-mini-circle,
 html[data-theme="dark"] .watch-mini-trend-card,
 html[data-theme="dark"] .watch-submetric-tile {
   background: #132026;
@@ -15076,10 +15018,6 @@ html[data-theme="dark"] .watch-detail-hero {
   background: #192a37;
   border-color: #2d4558;
 }
-html[data-theme="dark"] .watch-detail-range-pill {
-  background: #1d3c33;
-  color: #a9e6c7;
-}
 html[data-theme="dark"] .watch-split-card--range {
   background: #19282c;
   border-color: #2e4349;
@@ -15088,24 +15026,33 @@ html[data-theme="dark"] .watch-split-card--resting {
   background: #18292f;
   border-color: #2d444d;
 }
-html[data-theme="dark"] .watch-insight-icon {
-  background: #1b3831;
-  color: #8ee0ba;
+
+@media (min-width: 900px) {
+  .watch-hub-container {
+    padding: 14px 22px 18px !important;
+  }
 }
 
 @media (max-width: 899px) {
   .watch-hub-shell {
     grid-template-columns: 1fr;
   }
-  .watch-back-btn {
-    visibility: visible;
-    pointer-events: auto;
+  .watch-back-btn,
+  .watch-connect-btn--mobile {
+    display: inline-grid;
+    place-items: center;
+  }
+  .watch-connect-btn--mobile {
+    display: inline-flex;
   }
   .watch-hub-shell[data-mobile-detail="false"] .watch-detail-pane {
     display: none;
   }
   .watch-hub-shell[data-mobile-detail="true"] .watch-overview-pane {
     display: none;
+  }
+  .watch-chart-svg {
+    height: 104px;
   }
 }
 

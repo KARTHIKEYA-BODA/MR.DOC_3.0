@@ -42,10 +42,11 @@ test('Watch Health Hub uses strict dash placeholders with zero fake vitals and s
   assert.ok(overviewHtml.includes('Heart Health'));
   assert.ok(overviewHtml.includes('No reminder scheduled today'));
   assert.ok(overviewHtml.includes('No upcoming visit scheduled'));
+  assert.ok(overviewHtml.includes('>Connect</button>'));
 
-  // Strictly no random sample values from reference mockup
-  for (const forbidden of ['82/100', '72 bpm', '7h 24m', '6,320', '54–92', '54-92', '58 bpm', 'Vitamin D', 'Riverside Medical']) {
-    assert.equal(overviewHtml.includes(forbidden), false, `Must not contain placeholder number/text: ${forbidden}`);
+  // Brand-neutral, zero decorative icons, and zero random numbers
+  for (const forbidden of ['NoiseFit', 'noisefit', 'watch-avatar', 'watch-sync-info-btn', 'watch-mini-circle', '82/100', '72 bpm', '7h 24m', '6,320', '54–92', '54-92', '58 bpm', 'Vitamin D', 'Riverside Medical']) {
+    assert.equal(overviewHtml.includes(forbidden), false, `Must not contain removed/fake element: ${forbidden}`);
   }
   assert.match(overviewHtml, /class="watch-big-dash"[^>]*>-<\/div>/);
   assert.match(overviewHtml, /class="watch-submetric-val">-<\/strong>/);
@@ -56,5 +57,5 @@ test('Watch Health Hub uses strict dash placeholders with zero fake vitals and s
   assert.ok(sleepWeekHtml.includes('data-mobile-detail="true"'));
   assert.ok(sleepWeekHtml.includes(scope.api.WATCH_UI_I18N.te.sleepTitle));
   assert.ok(sleepWeekHtml.includes('సోమ'));
-  assert.ok(sleepWeekHtml.includes('watch-setup-sheet'));
+  assert.ok(sleepWeekHtml.includes('watch-connect-modal-overlay'));
 });

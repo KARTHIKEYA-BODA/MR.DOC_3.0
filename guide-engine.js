@@ -182,9 +182,9 @@
         }
         return next;
       });
-      const sidebarIds = new Set(["nav-chat", "nav-records", "nav-timeline", "nav-more", "nav-details", "nav-family-records", "nav-settings", "nav-signout", "nav-chats-history", "nav-expand-sidebar", "theme-light", "theme-dark"]);
+      const sidebarIds = new Set(["nav-chat", "nav-records", "nav-timeline", "nav-more", "nav-routine", "nav-family-records", "nav-settings", "nav-signout", "nav-chats-history", "nav-expand-sidebar", "theme-light", "theme-dark"]);
       const drawerMobileIds = new Set(["nav-guidance", "nav-appointments", "nav-qr", "nav-tutorial"]);
-      const moreIds = new Set(["nav-details", "nav-family-records"]);
+      const moreIds = new Set(["nav-routine", "nav-family-records"]);
       const firstId = steps.length ? steps[0].targetId : "";
       const mobileDockAlreadyVisible = Boolean(firstId && isTargetVisible(document.querySelector(`.mobile-bottom-dock [data-mobile-guide-id="${CSS.escape(firstId)}"]`)));
       if (!mobileDockAlreadyVisible && steps.length && moreIds.has(firstId)) {

@@ -8,8 +8,8 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
 
 WORKDIR /app
 
-# Install runtime Python dependencies cleanly first for layer caching.
-RUN pip install --no-cache-dir "cryptography>=41.0.0" "sarvamai>=0.1.49"
+# Install pinned runtime Python dependencies cleanly first for layer caching.
+RUN pip install --no-cache-dir "cryptography==50.0.2" "sarvamai==0.1.49" "Pillow==12.3.0"
 
 # Copy application code and runtime static assets.
 COPY . .

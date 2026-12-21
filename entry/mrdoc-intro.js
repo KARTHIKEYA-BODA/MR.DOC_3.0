@@ -36,9 +36,6 @@
     return;
   }
 
-  /* ---------- brand (sampled from the original logo) ---------- */
-  var NAVY = "#173b5d";
-
   /* ---------- timeline, in ms ---------- */
   var T = {
     in: [0, 180],             // halves appear right when the text starts
@@ -71,30 +68,6 @@
     }
     return 1 - Math.exp(-w * sec) * (1 + w * sec);
   }
-
-  /* ---------- styles ---------- */
-  var css =
-    "html.mrdoc-lock{overflow:hidden!important}" +
-    "html.mrdoc-pre body>*:not(.mrdoc-intro){visibility:hidden!important}" +
-    "html.mrdoc-reveal-pending body>*:not(.mrdoc-intro){visibility:hidden!important}" +
-    ".mrdoc-intro{position:fixed;inset:0;z-index:2147483000;overflow:hidden;cursor:pointer;" +
-    "--ro:-2px;--ri:-2px;-webkit-tap-highlight-color:transparent}" +
-    ".mi-white,.mi-blue{position:absolute;inset:0}" +
-    ".mi-white{background:#fff;" +
-    "-webkit-mask-image:radial-gradient(circle at 50% 50%,transparent var(--ro),#000 calc(var(--ro) + 1.5px));" +
-    "mask-image:radial-gradient(circle at 50% 50%,transparent var(--ro),#000 calc(var(--ro) + 1.5px))}" +
-    ".mi-blue{" +
-    "background:radial-gradient(circle at 50% 50%,#8fcaf6 var(--ri),#2b82c9 calc(var(--ri) + 110px),#1a66a3 var(--ro));" +
-    "-webkit-mask-image:radial-gradient(circle at 50% 50%,transparent var(--ri),#000 calc(var(--ri) + 1.5px),#000 var(--ro),transparent calc(var(--ro) + 1.5px));" +
-    "mask-image:radial-gradient(circle at 50% 50%,transparent var(--ri),#000 calc(var(--ri) + 1.5px),#000 var(--ro),transparent calc(var(--ro) + 1.5px))}" +
-    ".mi-stage{position:absolute;left:50%;top:50%;width:0;height:0}" +
-    ".mi-word{position:absolute;left:0;top:0;white-space:nowrap;font-weight:700;color:" + NAVY + ";" +
-    "font-size:" + FONT + "px;line-height:1;letter-spacing:-0.03em;padding:6px 0 10px;will-change:transform,opacity,filter;" +
-    "font-family:'Plus Jakarta Sans','Inter','Segoe UI',system-ui,-apple-system,sans-serif}" +
-    ".mi-char{display:inline-block;will-change:transform,opacity}" +
-    ".mi-logo{position:absolute;left:" + (-LOGO / 2) + "px;top:" + (-LOGO / 2) + "px;width:" + LOGO + "px;height:" + LOGO + "px;will-change:transform}" +
-    ".mi-half{position:absolute;inset:0;width:100%;height:100%;display:block;overflow:visible;will-change:transform,opacity}" +
-    ".mi-hb{fill:none;stroke:#fff;stroke-width:2.1;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:100;opacity:0}";
 
   /* ---------- DOM (vector plus + animated heartbeat per clipped half) ---------- */
   var HEARTBEAT_D = "M -1 24 L 15.2 24 L 18.8 19.6 L 23.0 29.4 L 26.9 17.3 L 30.7 26.6 L 33.4 24 L 49 24";
@@ -222,13 +195,16 @@
 
   function mount() {
     try {
+      if (!document.querySelector('link[href*="mrdoc-intro.css"]')) {
+        var introCss = document.createElement("link");
+        introCss.rel = "stylesheet";
+        introCss.href = "/entry/mrdoc-intro.css?v=20261221";
+        document.head.appendChild(introCss);
+      }
       var f = document.createElement("link");
       f.rel = "stylesheet";
       f.href = "https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700&display=swap";
       document.head.appendChild(f);
-      var st = document.createElement("style");
-      st.textContent = css;
-      document.head.appendChild(st);
 
       var r = document.createElement("div");
       r.className = "mrdoc-intro";

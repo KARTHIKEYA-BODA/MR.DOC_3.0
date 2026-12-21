@@ -3274,3 +3274,25 @@ body:not(.intro-active):not(.auth-active):not(.onboarding-active) #app-workspace
 .entry-loading-card { display: inline-flex; align-items: center; gap: 12px; padding: 14px 20px; border-radius: 14px; background: #fff; color: #0f172a; border: 1px solid #dbe4f0; box-shadow: 0 12px 32px rgba(15, 23, 30, 0.18); font: 600 14.5px/1.35 system-ui, -apple-system, sans-serif; }
 .entry-loading-spinner { width: 18px; height: 18px; border-radius: 999px; border: 2.5px solid rgba(2, 132, 199, 0.22); border-top-color: #0284c7; animation: entrySpin 0.7s linear infinite; }
 @keyframes entrySpin { to { transform: rotate(360deg); } }
+
+html.mrdoc-pre body > *:not(.mrdoc-intro) { visibility: hidden; }
+html.oauth-resuming body .copilot-intro { opacity: 0 !important; pointer-events: none !important; }
+html.oauth-resuming body::before {
+  content: "Completing sign-in…";
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: grid;
+  place-items: center;
+  background: #f6f9fb;
+  color: #14232d;
+  font: 600 16px/1.4 Inter, system-ui, sans-serif;
+}
+html[data-theme="dark"].oauth-resuming body::before {
+  background: #0f171e;
+  color: #e6eef4;
+}
+
+.intro-footer-link:hover {
+  color: #38bdf8 !important;
+}

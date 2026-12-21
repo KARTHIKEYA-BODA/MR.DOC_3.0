@@ -17,8 +17,18 @@
     "/api/files/delete",
     "/api/auth/logout",
     "/api/assistant",
+    "/api/assistant/stream",
+    "/api/chat",
     "/api/claude",
     "/api/claude/messages",
+    "/api/analyze-record",
+    "/api/analyze-abha",
+    "/api/translate-record",
+    "/api/transcribe",
+    "/api/tts",
+    "/api/tts/stream",
+    "/api/appointments/send-email",
+    "/api/appointments/check-email-replies",
   ]);
   const ACCOUNT_CONFLICT_MSG = "The signed-in account changed in another tab. Reload before saving; your on-device changes have been preserved.";
   function acceptSession(next) {

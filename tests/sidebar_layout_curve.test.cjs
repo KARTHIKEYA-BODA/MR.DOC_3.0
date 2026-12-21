@@ -22,7 +22,7 @@ test("HTML places unified brand lockup in top-left, keeps all sections in #drawe
 
   const navMatch = html.match(/<div class="drawer-nav" id="drawer-nav">([\s\S]*?)<\/div>/);
   assert.ok(navMatch, "Expected #drawer-nav container");
-  for (const page of ["records", "timeline", "details", "family-records"]) {
+  for (const page of ["records", "timeline", "routine", "family-records"]) {
     assert.match(navMatch[1], new RegExp(`data-page="${page}"`));
   }
   assert.match(html, /id="settings-overlay"[\s\S]*href="\/entry\/index\.html"/);
@@ -52,7 +52,8 @@ test("CSS connects all four frame corners smoothly with symmetric curves, unifie
   assert.match(css, /@keyframes mrdoc-logo-emerge/);
   assert.match(css, /@keyframes mrdoc-flow-from-logo-x/);
   assert.match(css, /@keyframes mrdoc-flow-from-logo-y/);
-  assert.match(html, /mrdoc-shell-intro/);
+  assert.match(html, /<script src="init-shell\.js"><\/script>/);
+  assert.match(fs.readFileSync(path.join(root, "init-shell.js"), "utf8"), /mrdoc-shell-intro/);
 });
 
 test("Guide engine prepends More (...) tap ONLY when target has overflowed into collapsed drawer-more-sec", async () => {
@@ -76,7 +77,7 @@ test("Guide engine prepends More (...) tap ONLY when target has overflowed into 
   const doc = new EventTarget();
   doc.body = {};
   doc.querySelector = (sel) => {
-    if (sel.includes('data-guide-id="nav-details"')) return bodyBtn;
+    if (sel.includes('data-guide-id="nav-routine"')) return bodyBtn;
     if (sel.includes('data-guide-id="nav-more"')) return moreToggle;
     return null;
   };
@@ -91,7 +92,7 @@ test("Guide engine prepends More (...) tap ONLY when target has overflowed into 
         AUTO_CLICK_MS: 6000,
         TARGET_WAIT_MS: 3200,
         FINAL_IDLE_MS: 20000,
-        GUIDES: { openHealthDetails: [{ targetId: "nav-details", route: "details", say: "Tap Health details.", final: true }] },
+        GUIDES: { openRoutine: [{ targetId: "nav-routine", route: "routine", say: "Tap Routine.", final: true }] },
       },
       MrDocGuideOverlay: {
         createGuideOverlay: () => ({
@@ -125,14 +126,14 @@ test("Guide engine prepends More (...) tap ONLY when target has overflowed into 
     isDrawerOpenForSidebarTarget: () => true,
   });
 
-  guide.startGuide("openHealthDetails");
+  guide.startGuide("openRoutine");
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(shownTarget, moreToggle);
   guide.cancel();
 
   overflowed = false;
   shownTarget = null;
-  guide.startGuide("openHealthDetails");
+  guide.startGuide("openRoutine");
   await new Promise((r) => setTimeout(r, 20));
   assert.equal(shownTarget, bodyBtn);
   guide.cancel();

@@ -3256,16 +3256,23 @@
       ${topics
         .map(
           ([e, t, q]) => `
-        <button class="sample-btn" onclick="newChat();switchPage('chat');send('${q}');" style="padding:16px">
-          <div style="font-size:24px;margin-bottom:6px">${e}</div>
-          <b>${t}</b>
-          <small style="color:var(--mut);display:block;margin-top:2px">${q}</small>
+        <button class="sample-btn" data-guide-question="${esc(q)}" style="padding:16px">
+          <div style="font-size:24px;margin-bottom:6px">${esc(e)}</div>
+          <b>${esc(t)}</b>
+          <small style="color:var(--mut);display:block;margin-top:2px">${esc(q)}</small>
         </button>
       `,
         )
         .join("")}
     </div>
   `;
+        el.querySelectorAll("[data-guide-question]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            newChat();
+            switchPage("chat");
+            send(btn.dataset.guideQuestion || "");
+          });
+        });
       }
 
       // ---------------------------------------------------------------------------
@@ -4989,7 +4996,7 @@
           strMeter.hidden = !signup;
           strMeter.style.display = signup ? "block" : "none";
         }
-        authPassword.minLength = signup ? 8 : 1;
+        authPassword.minLength = signup ? 10 : 1;
         authPassword.autocomplete = signup ? "new-password" : "current-password";
         $doc("#auth-signin-tab").classList.toggle("on", !signup);
         $doc("#auth-signup-tab").classList.toggle("on", signup);

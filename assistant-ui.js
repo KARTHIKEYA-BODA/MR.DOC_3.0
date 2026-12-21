@@ -97,12 +97,13 @@
         save.disabled = Boolean(next.busy);
         const discard = element("button", copy[3]); discard.type = "button"; discard.disabled = Boolean(next.busy); discard.onclick = () => { errorText = ""; deps.discard(draft.id); };
         controls.append(save, discard); form.append(controls); card.append(form); body.append(card);
-        form.onsubmit = event => {
+        form.onsubmit = async event => {
           event.preventDefault(); if (!form.reportValidity()) return;
+          if (draft.type === "delete" && event.isTrusted === false) return;
           save.disabled = true;
-          const result = deps.commit(draft.id);
-          errorText = result.ok ? "" : result.message;
-          if (!result.ok) { save.disabled = false; deps.refresh(); }
+          const result = await Promise.resolve(deps.commit(draft.id, { userConfirmed: event.isTrusted !== false }));
+          errorText = result?.ok ? "" : (result?.message || "Could not complete request.");
+          if (!result?.ok) { save.disabled = false; deps.refresh(); }
         };
       }
       for (const result of (next.results || []).slice(-5)) {

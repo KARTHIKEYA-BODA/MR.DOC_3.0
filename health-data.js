@@ -3,9 +3,19 @@
   "use strict";
   const text = (v) => typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "";
   const codeText = (v) => text(v?.text) || text(v?.coding?.[0]?.display) || text(v?.coding?.[0]?.code);
+  const stripDangerousKeys = (val, depth = 0) => {
+    if (depth > 24 || val == null || typeof val !== "object") return val;
+    if (Array.isArray(val)) return val.map((item) => stripDangerousKeys(item, depth + 1));
+    const clean = {};
+    for (const [k, v] of Object.entries(val)) {
+      if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+      clean[k] = stripDangerousKeys(v, depth + 1);
+    }
+    return clean;
+  };
   const profileKeys = ["name", "age", "gender", "blood", "allergies", "conditions", "meds", "notes", "abhaNumber", "abhaAddress"];
   const encode = (v) => btoa(Array.from(new TextEncoder().encode(JSON.stringify(v)), b => String.fromCharCode(b)).join(""));
-  const decode = (v) => JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(v), c => c.charCodeAt(0))));
+  const decode = (v) => stripDangerousKeys(JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(Uint8Array.from(atob(v), c => c.charCodeAt(0)))));
   const cleanProfile = (p) => Object.fromEntries(profileKeys.filter(k => text(p?.[k])).map(k => [k, text(p[k]).slice(0, 5000)]));
   const normalizeName = (v) => text(v).normalize("NFKC").toLocaleLowerCase().replace(/\s+/g, " ");
   const validDate = (v) => /^\d{4}-\d{2}-\d{2}$/.test(v || "") && !Number.isNaN(new Date(v + "T00:00:00Z").getTime()) && new Date(v + "T00:00:00Z").toISOString().slice(0,10) === v;
@@ -68,7 +78,8 @@
     });
     return bundle;
   }
-  function parseHealthFile(value) {
+  function parseHealthFile(rawValue) {
+    const value = stripDangerousKeys(rawValue);
     if (!value || value.resourceType !== "Bundle" || !Array.isArray(value.entry) || !value.entry.length || value.entry.length > 2000) throw new Error("Choose a health file containing a FHIR Bundle with 1–2,000 entries.");
     if (!["collection", "document", "searchset"].includes(value.type)) throw new Error("Import supports collection, document, and search-result bundles. Transaction files cannot be imported.");
     const entries = value.entry;
@@ -81,8 +92,8 @@
       entries.forEach(e => {
         if (e.resource.resourceType !== "DocumentReference") return;
         for (const { attachment: a } of e.resource.content || []) {
-          if (a?.contentType === "application/vnd.mrdoc.record+json") { const r = decode(a.data); if (!r || typeof r.id !== "string" || !text(r.recordType) || !text(r.summary)) throw new Error("A backed-up record is incomplete."); records.push(r); }
-          if (a?.contentType === "application/vnd.mrdoc.profile+json") { const p = decode(a.data); profile = cleanProfile(p.profile); healthItems = Array.isArray(p.healthItems) ? p.healthItems : []; }
+          if (a?.contentType === "application/vnd.mrdoc.record+json") { const r = decode(a.data); if (!r || typeof r.id !== "string" || !text(r.recordType) || !text(r.summary)) throw new Error("A backed-up record is incomplete."); delete r.fileUrl; delete r.fileId; delete r.filePath; delete r.storageBucket; records.push(r); }
+          if (a?.contentType === "application/vnd.mrdoc.profile+json") { const p = decode(a.data); profile = cleanProfile(p.profile); healthItems = Array.isArray(p.healthItems) ? p.healthItems.filter((item) => item && typeof item === "object" && !Array.isArray(item)) : []; }
         }
       });
       if (records.length > 300 || new Set(records.map(r => r.id)).size !== records.length) throw new Error("The backup has too many records or duplicate record IDs.");

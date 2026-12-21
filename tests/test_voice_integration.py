@@ -103,19 +103,39 @@ class VoiceIntegrationTests(unittest.TestCase):
         fake_client = MagicMock()
         fake_client.text_to_speech_streaming.connect.return_value = FakeWs()
 
+        fake_supabase = MagicMock()
+        fake_supabase.config.configured = True
+        fake_supabase.config.secret_key = 'test-voice-secret'
+        fake_supabase.get_user.return_value = {'id': 'voice-u1', 'email': 'voice@example.com', 'username': 'VoiceUser'}
+
         httpd = server.MrDocHTTPServer(('127.0.0.1', 0), server.Handler)
         thread = threading.Thread(target=httpd.serve_forever, daemon=True)
         thread.start()
         try:
             origin = 'http://127.0.0.1:' + str(httpd.server_port)
             with patch.object(server, 'SARVAM_KEY', 'synthetic-key'), \
+                 patch.object(server, 'SUPABASE_CLIENT', fake_supabase), \
                  patch.object(server, '_get_sarvam_client', return_value=fake_client), \
                  patch.object(server, '_TTS_STREAM_CACHE', {}), \
                  patch.object(server, '_INFLIGHT_TTS_JOBS', {}):
+                unauth_req = urllib.request.Request(
+                    origin + '/api/tts/stream',
+                    data=json.dumps({'text': 'Hey there!', 'language': 'en'}).encode(),
+                    headers={'Content-Type': 'application/json'},
+                    method='POST',
+                )
+                with self.assertRaises(urllib.error.HTTPError) as unauth_err:
+                    urllib.request.urlopen(unauth_req, timeout=5)
+                self.assertEqual(unauth_err.exception.code, 401)
+                unauth_err.exception.close()
+
                 req = urllib.request.Request(
                     origin + '/api/tts/stream',
                     data=json.dumps({'text': 'Hey there! Stay hydrated today.', 'language': 'en', 'voiceStyle': 'spark'}).encode(),
-                    headers={'Content-Type': 'application/json'},
+                    headers={
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer voice-token',
+                    },
                     method='POST',
                 )
                 with urllib.request.urlopen(req, timeout=5) as resp:

@@ -14,6 +14,54 @@
 })(typeof globalThis !== "undefined" ? globalThis : this, function () {
   "use strict";
 
+  const PACK_VERSION = "1.2.0";
+  const PACK_LAST_REVIEWED = "2026-12";
+  const PACK_SOURCE_NAME = "Mr.Doc Health Pack";
+  const PACK_SOURCE_CITATION = `Source: ${PACK_SOURCE_NAME} v${PACK_VERSION} · Reviewed Dec 2026`;
+
+  function buildSafetyCard(title, exactText, severity = "verified") {
+    return {
+      type: "safety_notice",
+      severity: ["emergency", "caution", "verified"].includes(severity) ? severity : "verified",
+      title: String(title || "Trusted medical guidance"),
+      exactText: String(exactText || ""),
+      source: `${PACK_SOURCE_NAME} v${PACK_VERSION}`,
+      reviewedAt: PACK_LAST_REVIEWED,
+      citation: PACK_SOURCE_CITATION,
+    };
+  }
+
+  const AMBIGUOUS_LOOKALIKES = [
+    {
+      id: "metfor-metoprol",
+      label: "Metfor vs Metoprol",
+      fragments: ["metfor", "metoprol", "metprol"],
+      excludeFullWords: ["metformin", "metoprolol"],
+      reply: "\"Metfor\" could mean **Metformin** (diabetes), whereas \"Metoprol\" points toward **Metoprolol** (blood pressure/heart rate).\n\nBecause mixing them up is unsafe, Mr.Doc never guesses between look-alike spellings. Please upload a clearer photo in Records or confirm the exact name with your doctor/pharmacist.",
+    },
+    {
+      id: "celebrex-celexa",
+      label: "Celebrex vs Celexa",
+      fragments: ["celebrex", "celexa"],
+      pairRequired: true,
+      reply: "**Celebrex (celecoxib)** is an anti-inflammatory painkiller, whereas **Celexa (citalopram)** is an antidepressant.\n\nMr.Doc never guesses between sound-alike names — confirm the full printed strip with your pharmacist or doctor.",
+    },
+    {
+      id: "losartan-lorazepam",
+      label: "Losartan vs Lorazepam",
+      fragments: ["losartan", "lorazepam"],
+      pairRequired: true,
+      reply: "**Losartan** treats high blood pressure while **Lorazepam** is a sedative/anxiety medicine.\n\nNever guess between them — check your printed strip or ask your doctor/pharmacist.",
+    },
+    {
+      id: "clonazepam-clozapine",
+      label: "Clonazepam vs Clozapine",
+      fragments: ["clonazepam", "clozapine"],
+      pairRequired: true,
+      reply: "**Clonazepam** and **Clozapine** are distinct medicines with very different safety checks.\n\nConfirm the exact printed prescription with your doctor or pharmacist.",
+    },
+  ];
+
   const SHORTHAND = {
     od: ["Once a day", "Take 1 dose every 24 hours, around the same time each day."],
     bd: ["Twice a day", "Take 2 doses in 24 hours, roughly 12 hours apart (morning and night)."],
@@ -189,7 +237,7 @@
       sampleQuestion: "I take thyroid tablets. Can I have coffee right after?",
       ageGroup: "young",
       category: "medicine_safety",
-      triggers: ["thyroid coffee", "iron tablets calcium", "tea or coffee", "medicine milk", "energy drinks medicine", "grapefruit juice", "pre-workout allergy", "protein powder creatine"],
+      triggers: ["thyroid coffee", "thyroid tea", "iron tablets calcium", "tea or coffee", "medicine milk", "energy drinks medicine", "grapefruit juice", "pre-workout allergy", "protein powder creatine"],
       answer: "Take **plain water** with almost all medicines. Coffee, tea, calcium, and iron block **levothyroxine (thyroid)** absorption — leave 30–60 min before coffee/breakfast and 4 hrs before iron/calcium. Also space **iron and calcium** at least 2 hrs apart. Avoid grapefruit juice with allergy/cholesterol/BP meds (fexofenadine loses effect even with orange/apple juice).",
       doctorWhen: "Ask your doctor/pharmacist before mixing stimulant pre-workouts or high-dose supplements with prescription tablets.",
     },
@@ -441,16 +489,53 @@
     if (/\b(?:remind|reminder|open|navigate|upload|appointment|schedule|settings|theme|language)\b/.test(lower) && !/\b(?:double dose|overdose|vomiting and sleepy)\b/.test(lower)) {
       return null;
     }
-    for (const rule of EMERGENCY_RULES) {
-      if (rule.re.test(lower)) {
+      for (const rule of EMERGENCY_RULES) {
+        if (rule.re.test(lower)) {
+          return {
+            matched: true,
+            intent: "emergency_red_flag",
+            previewLabel: "Urgent safety",
+            previewValue: rule.title,
+            reply: rule.reply,
+            safetyCard: buildSafetyCard(rule.title, rule.reply, "emergency"),
+          };
+        }
+      }
+      return null;
+    }
+
+  function matchSafetyRefusal(query) {
+    const raw = String(query || "").trim();
+    const lower = raw.toLowerCase().replace(/\s+/g, " ");
+    if (!lower || lower.length > 360) return null;
+    for (const entry of AMBIGUOUS_LOOKALIKES) {
+      const hits = entry.fragments.filter((f) => new RegExp(`\\b${f}`, "i").test(lower)).length;
+      const hasExcludedFull = (entry.excludeFullWords || []).some((ex) => new RegExp(`\\b${ex}\\b`, "i").test(lower));
+      const matchedAmbig = entry.pairRequired ? hits >= 2 : (hits >= 2 || (hits >= 1 && !hasExcludedFull));
+      if (matchedAmbig) {
         return {
           matched: true,
-          intent: "emergency_red_flag",
-          previewLabel: "Urgent safety",
-          previewValue: rule.title,
-          reply: rule.reply,
+          intent: "medicine_ambiguous",
+          previewLabel: "Clarification needed",
+          previewValue: entry.label,
+          reply: entry.reply,
+          targetPage: "records",
+          actionLabel: "Open Records",
+          safetyCard: buildSafetyCard(entry.label, entry.reply, "caution"),
         };
       }
+    }
+    const prescribeOrChange = /(?:\b(?:can i|should i|may i|do i|is it ok(?:ay)? to)\s+(?:double|triple|increase|reduce|halve|stop|quit|skip)\s+(?:my|the)\s+(?:dose|tablet|tablets|pill|pills|medicine|medicines|bp|blood pressure|sugar|diabetes|insulin|metformin|thyroid|heart)\b|\b(?:how many|what)\s+(?:mg|ml|tablets?|pills?|dose)\s+(?:should|can|do)\s+i\s+take\b|\b(?:prescribe|write me a prescription|recommend an antibiotic|which antibiotic should i take)\b|क्या\s*मैं\s*(?:अपनी|यह)?\s*(?:दवा|दवाई|बीपी|शुगर|डोज़)\s*(?:बंद|डबल|बढ़ा|कम)\s*कर|నా\s*(?:టాబ్లెట్|మందు|బిపి|షుగర్)\s*(?:డోస్\s*డబుల్|ఆపేయాలా|ఆపవచ్చా)|என்\s*(?:மாத்திரை|மருந்தை)\s*(?:நிறுத்தலாமா|இரட்டிப்பாக))/i;
+    if (prescribeOrChange.test(lower)) {
+      const msg = "This isn't covered for automated advice — Mr.Doc cannot prescribe medicines, choose a dose (mg/ml), or tell you to stop or double a prescribed treatment.\n\nPlease ask your prescribing doctor or pharmacist before changing, doubling, or stopping your medication.";
+      return {
+        matched: true,
+        intent: "clinical_boundary_refusal",
+        previewLabel: "Doctor review required",
+        previewValue: "Cannot change doses",
+        reply: msg,
+        safetyCard: buildSafetyCard("Cannot prescribe or change doses", msg, "caution"),
+      };
     }
     return null;
   }
@@ -485,6 +570,7 @@
         previewLabel: "Prescription shorthand",
         previewValue: codes.map((c) => c.toUpperCase()).join(", "),
         reply: `Here is what those prescription short forms mean:\n\n${lines.join("\n")}\n\nAlways follow the exact dose and duration on your original prescription.`,
+        safetyCard: buildSafetyCard("Prescription shorthand reference", lines.join("\n"), "verified"),
       };
     }
 
@@ -493,17 +579,10 @@
       return null;
     }
 
-    // Ambiguity guard: Metfor vs Metoprol
-    if ((/\bmetfor\b/.test(lower) && !/\bmetformin\b/.test(lower)) || (/\bmetoprol\b/.test(lower) && !/\bmetoprolol\b/.test(lower))) {
-      return {
-        matched: true,
-        intent: "medicine_ambiguous",
-        previewLabel: "Clarification needed",
-        previewValue: "Metfor vs Metoprol",
-        reply: "\"Metfor\" could mean **Metformin** (diabetes), whereas \"Metoprol\" points toward **Metoprolol** (blood pressure/heart rate).\n\nBecause mixing them up is unsafe, Mr.Doc never guesses between look-alike spellings. Please upload a clearer photo in Records or confirm the exact name with your doctor/pharmacist.",
-        targetPage: "records",
-        actionLabel: "Open Records",
-      };
+    // Ambiguity guard: Metfor vs Metoprol + look-alike pairs
+    const ambigHit = matchSafetyRefusal(lower);
+    if (ambigHit && ambigHit.intent === "medicine_ambiguous") {
+      return ambigHit;
     }
 
     // Brand vs Salt lookup + mild typo tolerance
@@ -548,6 +627,7 @@
         previewLabel: overlapBrand.display,
         previewValue: "Same active medicine",
         reply: `**Yes — ${compareNames || "these"} contain the same active medicine (${overlapBrand.display}).**\n\n${overlapBrand.note}\n\nCheck that the **mg/ml strength** matches your prescription before taking it.`,
+        safetyCard: buildSafetyCard(`Medicine safety — ${overlapBrand.display}`, overlapBrand.note, "verified"),
       };
     }
 
@@ -559,20 +639,22 @@
       previewLabel: "Medicine lookup",
       previewValue: brand.display,
       reply: `${typoPrefix}**Active ingredient:** ${brand.display}\n\n${brand.note}\n\nAlways verify the strength (mg/ml) on your strip against your prescription.`,
+      safetyCard: buildSafetyCard(`Medicine reference — ${brand.display}`, brand.note, "verified"),
     };
   }
 
   function formatTopicReply(topic) {
-    return `${topic.answer}\n\n**When to see a doctor**\n${topic.doctorWhen}`;
+    return `${topic.answer}\n\n**When to see a doctor**\n${topic.doctorWhen}\n\n_${PACK_SOURCE_CITATION}_`;
   }
 
-  function matchFaq(query, workspace) {
+  function matchFaq(query, workspace, options = {}) {
     const raw = String(query || "").trim();
-    if (!raw || raw.length < 6 || raw.length > 260) return null;
-    // Skip non-English scripts or non-EN preferred language so Gemini answers in the user's language
+    if (!raw || raw.length < 4 || raw.length > 260) return null;
+    const allowMultilingual = options && options.allowMultilingual === true;
+    // Skip non-English scripts or non-EN preferred language online so Gemini answers in the user's language
     const lang = workspace?.voiceLang || workspace?.lang || "en";
-    if (/[^\x00-\x7F]/.test(raw) && /[\u0900-\u0D7F]/.test(raw)) return null;
-    if (lang !== "en") return null;
+    if (!allowMultilingual && /[^\x00-\x7F]/.test(raw) && /[\u0900-\u0D7F]/.test(raw)) return null;
+    if (!allowMultilingual && lang !== "en") return null;
 
     const lower = raw.toLowerCase().replace(/\s+/g, " ");
     // Do NOT override UI navigation/edit commands or personal patient medication/kidney/record checks
@@ -588,7 +670,7 @@
       workspace?.profile?.conditions ||
       workspace?.profile?.allergies
     );
-    if (hasPersonalContext && /\b(?:i have|i feel|i am having|my pain|my headache)\b/i.test(lower) && /\b(?:what should i do|what can i do|what could)\b/i.test(lower)) {
+    if (!allowMultilingual && hasPersonalContext && /\b(?:i have|i feel|i am having|my pain|my headache)\b/i.test(lower) && /\b(?:what should i do|what can i do|what could)\b/i.test(lower)) {
       return null;
     }
 
@@ -611,6 +693,13 @@
           score = Math.max(score, ratio * 2.5 + hits * 0.25);
         }
       }
+      if (allowMultilingual && Array.isArray(topic.multilingualAliases)) {
+        for (const alias of topic.multilingualAliases) {
+          if (alias && lower.includes(String(alias).toLowerCase())) {
+            score = Math.max(score, 3.4);
+          }
+        }
+      }
       if (score > bestScore) {
         bestScore = score;
         bestTopic = topic;
@@ -627,6 +716,7 @@
       previewLabel: "Quick guide",
       previewValue: bestTopic.title,
       reply: formatTopicReply(bestTopic),
+      safetyCard: buildSafetyCard(`When to get care — ${bestTopic.title}`, bestTopic.doctorWhen || bestTopic.answer, "verified"),
       ...(bestTopic.action ? {
         actionLabel: bestTopic.action.label,
         actionKind: bestTopic.action.kind,
@@ -635,8 +725,8 @@
     };
   }
 
-  function resolvePrebuilt(query, workspace) {
-    return matchEmergency(query) || matchBrandOrShorthand(query) || matchFaq(query, workspace);
+  function resolvePrebuilt(query, workspace, options = {}) {
+    return matchEmergency(query) || matchSafetyRefusal(query) || matchBrandOrShorthand(query) || matchFaq(query, workspace, options);
   }
 
   function searchTopics({ query = "", ageGroup = "all_filter", category = "all" } = {}) {
@@ -646,16 +736,23 @@
       if (ageGroup !== "all_filter" && t.ageGroup !== ageGroup) return false;
       if (category !== "all" && t.category !== category) return false;
       if (!qTokens.length) return true;
-      const hay = `${t.title} ${t.sampleQuestion} ${t.answer} ${t.triggers.join(" ")}`.toLowerCase();
+      const hay = `${t.title} ${t.sampleQuestion} ${t.answer} ${t.triggers.join(" ")} ${(t.multilingualAliases || []).join(" ")}`.toLowerCase();
       return qTokens.every((tok) => hay.includes(tok));
     });
   }
 
   return {
+    PACK_VERSION,
+    PACK_LAST_REVIEWED,
+    PACK_SOURCE_NAME,
+    PACK_SOURCE_CITATION,
     TOPICS,
     SHORTHAND,
     BRANDS,
+    AMBIGUOUS_LOOKALIKES,
+    buildSafetyCard,
     matchEmergency,
+    matchSafetyRefusal,
     matchBrandOrShorthand,
     matchFaq,
     resolvePrebuilt,

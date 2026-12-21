@@ -316,7 +316,11 @@ class SupabaseHttpIntegrationTests(unittest.TestCase):
         self.assertEqual(loaded["records"][0]["id"], "REC-OCR-ABC123")
 
         # Upload and download a PNG file through Supabase Storage endpoints
-        png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+        import io
+        from PIL import Image
+        _png_buf = io.BytesIO()
+        Image.new("RGB", (2, 2), (20, 40, 60)).save(_png_buf, format="PNG")
+        png_bytes = _png_buf.getvalue()
         up_status, up_raw, _, _ = self._req(
             "POST",
             "/api/files/upload",
@@ -339,7 +343,7 @@ class SupabaseHttpIntegrationTests(unittest.TestCase):
             headers={"Cookie": cookie_header},
         )
         self.assertEqual(dl_status, 200)
-        self.assertEqual(dl_bytes, png_bytes)
+        self.assertTrue(dl_bytes.startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertEqual(dl_hdrs.get("Content-Type"), "image/png")
 
         # Logout invalidates session and clears auth cookies

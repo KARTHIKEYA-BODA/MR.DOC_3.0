@@ -2,76 +2,12 @@
   "use strict";
   const landing = !!document.getElementById("copilot-intro");
   const reduced = matchMedia("(prefers-reduced-motion: reduce)");
-  const style = document.createElement("style");
-  style.textContent = `
-  .mda { position:fixed; left:auto; right:16px; bottom:16px; z-index:9000; color:#173a50; font:14px/1.45 system-ui,sans-serif; }
-  body.touring:not(:has(#view-chat.active)) .mda,
-  body.guide-active:not(:has(#view-chat.active)) .mda,
-  body:has(.appointment-guide-overlay:not([hidden])) .mda,
-  body:has(#upload-confirm-overlay:not([hidden])) .mda { z-index:1190020 !important; }
-
-  .mda * { box-sizing:border-box; } .mda [hidden] { display:none!important; }
-  .mda-launcher { position:relative; display:flex; align-items:center; width:218px; height:59px; border:1px solid #b9ddec; border-radius:18px; padding:0 82px 0 54px; background:linear-gradient(135deg,#e7f7ff,#c3eafa); color:#174960; box-shadow:0 9px 28px rgba(21,76,103,.19); cursor:pointer; text-align:left; font:inherit; touch-action:none; user-select:none; -webkit-user-select:none; transition:border-color .2s ease,box-shadow .2s ease,background .2s ease; }
-  .mda.sleeping .mda-launcher { padding-left:12px; }
-  .mda-voice-btn { position:absolute; left:8px; bottom:10px; z-index:4; display:grid; place-items:center; width:38px; height:38px; padding:0; border:1px solid #a9d5ea; border-radius:50%; background:rgba(255,255,255,.96); color:#166c85; box-shadow:0 2px 8px rgba(21,76,103,.14); cursor:pointer; transition:transform .16s ease,background-color .18s ease,color .18s ease,border-color .18s ease; }
-  .mda-voice-btn:hover { transform:scale(1.07); background:#fff; color:#0f766e; }
-  .mda-voice-btn.is-stop { border-color:#155e96; background:linear-gradient(135deg,#1769aa,#125688); color:#fff; border-radius:11px; box-shadow:0 4px 12px rgba(23,105,170,.28); }
-  .mda-voice-btn.is-stop:hover { background:linear-gradient(135deg,#1c78c2,#15649e); color:#fff; }
-  .mda-voice-btn svg, .mda-form-mic svg { width:15px; height:15px; display:block; }
-  .mda-voice-btn.is-stop svg { width:13px; height:13px; fill:currentColor; }
-  .mda.sleeping .mda-voice-btn { display:none; }
-  .mda-form-mic { flex:none; display:grid; place-items:center; width:34px; height:34px; padding:0 !important; border:1px solid #cce3ed !important; border-radius:10px !important; background:#f2f9fc !important; color:#1c6682 !important; }
-  .mda-form-mic:hover { background:#e3f3fa !important; color:#0f766e !important; }
-  .mda-launcher:hover { background:linear-gradient(135deg,#f1fbff,#bde5f8); } .mda-launcher:focus-visible,.mda button:focus-visible,.mda input:focus-visible { outline:3px solid #268ac0; outline-offset:2px; }
-  .mda-title { font-size:13px; font-weight:750; line-height:1.25; min-width:0; } .mda-title small { display:block; color:#527789; font-size:11px; font-weight:500; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-  .mda-character { width:90px; height:131px; position:absolute; right:0; bottom:0; pointer-events:none; filter:drop-shadow(0 3px 3px rgba(26,66,86,.16)); transition:transform .6s ease,opacity .5s ease; }
-  .mda-character img { position:absolute; inset:0; width:100%; height:100%; object-fit:contain; pointer-events:none; }
-  .mda-body-pose { clip-path:inset(45% 0 0 0); }
-  .mda-head-pose { clip-path:inset(0 0 55% 0); transform-origin:49% 45%; transform:rotate(var(--head-angle,0deg)); transition:transform .18s ease-out; }
-  .mda-launcher { overflow:visible; } .mda.sleeping .mda-launcher { overflow:hidden; }
-  .mda.sleeping .mda-character { transform:translateY(110%); opacity:0; }
-  .mda.sleeping .mda-title { padding-right:0; }
-
-  /* Hide the bottom-right launcher on onboarding, auth, and main chat (where main stage is shown). */
-  body.onboarding-active .mda,
-  body.auth-active .mda,
-  body:not(.onboarding-active):not(.auth-active):has(#view-chat.active) .mda { display:none !important; }
-  .mda-tip, .mda-panel { max-width:calc(100vw - 32px); }
-  body.mda-home-wake #sb { visibility:hidden; }
-  .mda-tip { position:absolute; bottom:125px; left:auto; right:0; width:230px; padding:13px 31px 13px 15px; border:1px solid #d6eaf2; border-radius:15px; background:#fff; box-shadow:0 10px 30px rgba(22,68,90,.15); font-size:12px; }
-  .mda-tip:after { content:""; position:absolute; bottom:-8px; left:auto; right:35px; width:14px; height:14px; background:#fff; border-right:1px solid #d6eaf2; border-bottom:1px solid #d6eaf2; transform:rotate(45deg); }
-  .mda-tip strong { display:block; margin-bottom:3px; font-size:13px; } .mda-tip-close { position:absolute; right:7px; top:5px; border:0; background:none; color:#567988; cursor:pointer; font-size:18px; line-height:1; }
-  .mda-panel { position:absolute; bottom:125px; left:auto; right:0; width:min(340px,calc(100vw - 24px)); height:min(480px,calc(100dvh - 160px)); min-height:280px; display:flex; flex-direction:column; overflow:hidden; border:1px solid #cfe4ee; border-radius:19px; background:#fff; box-shadow:0 18px 50px rgba(22,68,90,.23); }
-  .mda-head { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:13px 15px; background:linear-gradient(135deg,#dff5ff,#bce6fa); color:#17445a; }
-  .mda-head strong { display:block; font-size:14px; } .mda-head small { display:block; font-size:11px; color:#52788b; }
-  .mda-close { flex:none; border:0; border-radius:50%; width:30px; height:30px; background:rgba(255,255,255,.65); color:#315c71; font-size:21px; line-height:1; cursor:pointer; }
-  .mda-body { flex:1; min-height:0; overflow-y:auto; padding:14px; background:#f6fafc; }
-  .mda-msg { max-width:94%; width:fit-content; margin:0 0 9px; padding:9px 11px; border-radius:13px 13px 13px 4px; background:#fff; border:1px solid #e1edf2; color:#294b5d; white-space:pre-wrap; overflow-wrap:anywhere; font-size:12px; }
-  .mda-msg.user { margin-left:auto; border-radius:13px 13px 4px 13px; background:#d9f0fc; border-color:#c5e5f4; }
-  .mda-actions { display:flex; flex-wrap:wrap; gap:6px; padding:0 14px 11px; background:#f6fafc; }
-  .mda-actions button { padding:6px 9px; border:1px solid #cce4ee; border-radius:999px; background:#fff; color:#27637f; cursor:pointer; font-size:11px; }
-  .mda-form { display:flex; align-items:center; gap:6px; padding:10px; border-top:1px solid #e2edf2; }
-  .mda-form input { min-width:0; flex:1; border:1px solid #d6e6ed; border-radius:12px; padding:9px 10px; color:#173a50; font:12px system-ui,sans-serif; }
-  .mda-form button { border:0; border-radius:11px; padding:9px 12px; background:#54aee0; color:#fff; font-size:12px; font-weight:700; cursor:pointer; } .mda-form button:disabled { opacity:.55; cursor:wait; }
-  .mda-note { padding:0 12px 9px; color:#6e8997; font-size:10px; line-height:1.3; }
-  
-  body:has(.mda) .ob-orbit img { visibility:hidden; }
-  @media(max-width:600px) {  .mda-launcher { width:196px; height:52px; padding-left:48px; } .mda.sleeping .mda-launcher { width:174px; padding-left:12px; } .mda-voice-btn { left:8px; bottom:8px; width:36px; height:36px; } .mda-character { width:78px;height:113px; } body.sidebar-persistent .mda-panel { width:min(340px,calc(100vw - 32px)); } .mda-panel { height:min(420px,calc(100dvh - 140px)); bottom:110px; } .mda-tip { bottom:110px; width:min(220px,calc(100vw - 32px)); } }
-  .mda.grabbed .mda-head-pose { transform:rotate(var(--head-angle,0deg)) translateY(-1px); }
-  .mda.grabbed .mda-launcher { cursor:grabbing; }
-  .mda.mda-guiding .mda-tip { pointer-events:none; }
-  .mda.mda-guiding .mda-tip-close { display:none; }
-  .mda.mda-on-left .mda-tip { left:0; right:auto; }
-  .mda.mda-on-left .mda-tip:after { left:35px; right:auto; }
-  .mda-guide-meta { display:inline-block; margin-bottom:5px; padding:2px 8px; border-radius:999px; background:#e6f6fb; font-size:10.5px; font-weight:700; letter-spacing:.04em; text-transform:uppercase; color:#157a8c; white-space:nowrap; }
-  .mda.mda-speaking .mda-character { animation:mda-guide-talk .42s ease-in-out infinite alternate; }
-  .mda.mda-speaking-voice .mda-launcher { border-color:#5ba9d6; box-shadow:0 10px 30px rgba(23,105,170,.24); }
-  @keyframes mda-guide-talk { from { transform:translateY(0); } to { transform:translateY(-3px); } }
-  .mda-typing:after { content:'▍'; color:#4baddc; animation:mda-caret .65s steps(1) infinite; }
-  @keyframes mda-caret { 50% {opacity:0;} }
-  @media print { .mda { display:none!important; } } @media(prefers-reduced-motion:reduce) { .mda-character { animation:none!important; } }
-  `;
-  document.head.append(style);
+  if (!document.querySelector('link[href*="floating-doctor.css"]')) {
+    const link = document.createElement("link");
+    link.rel = "stylesheet";
+    link.href = "/entry/floating-doctor.css?v=20261221-csp";
+    document.head.append(link);
+  }
   const micSvg = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3m-4 0h8"/></svg>`;
   const stopSvg = `<svg viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3" width="10" height="10" rx="2.5"/></svg>`;
   const LANG_UI = {

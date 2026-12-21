@@ -57,3 +57,13 @@ test('undo preserves conversation changes and refuses to overwrite later domain 
   h.actions.commit('profile', { changes: { age: '68' } });
   assert.equal(h.actions.undo(second.undoToken).ok, false); assert.equal(h.state.profile.age, '68');
 });
+test('delete action refuses execution unless userConfirmed is explicitly true', () => {
+  const h = setup({ records: [{ id: 'rec-1', title: 'Report 1' }] });
+  const denied = h.actions.commit('delete', { target: 'record', id: 'rec-1' });
+  assert.equal(denied.ok, false);
+  assert.equal(h.state.records.length, 1);
+  assert.equal(h.writes(), 0);
+  const confirmed = h.actions.commit('delete', { target: 'record', id: 'rec-1' }, { userConfirmed: true });
+  assert.equal(confirmed.ok, true);
+  assert.equal(h.state.records.length, 0);
+});

@@ -1,0 +1,99 @@
+/* Frame-driven Mr.Doc startup logo intro styles (CSP-safe external stylesheet) */
+html.mrdoc-lock {
+  overflow: hidden !important;
+}
+html.mrdoc-pre body > *:not(.mrdoc-intro) {
+  visibility: hidden !important;
+}
+html.mrdoc-reveal-pending body > *:not(.mrdoc-intro) {
+  visibility: hidden !important;
+}
+.mrdoc-intro {
+  position: fixed;
+  inset: 0;
+  z-index: 2147483000;
+  overflow: hidden;
+  cursor: pointer;
+  --ro: -2px;
+  --ri: -2px;
+  -webkit-tap-highlight-color: transparent;
+}
+.mi-white,
+.mi-blue {
+  position: absolute;
+  inset: 0;
+}
+.mi-white {
+  background: #ffffff;
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent var(--ro), #000 calc(var(--ro) + 1.5px));
+  mask-image: radial-gradient(circle at 50% 50%, transparent var(--ro), #000 calc(var(--ro) + 1.5px));
+}
+.mi-blue {
+  background: radial-gradient(circle at 50% 50%, #8fcaf6 var(--ri), #2b82c9 calc(var(--ri) + 110px), #1a66a3 var(--ro));
+  -webkit-mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent var(--ri),
+    #000 calc(var(--ri) + 1.5px),
+    #000 var(--ro),
+    transparent calc(var(--ro) + 1.5px)
+  );
+  mask-image: radial-gradient(
+    circle at 50% 50%,
+    transparent var(--ri),
+    #000 calc(var(--ri) + 1.5px),
+    #000 var(--ro),
+    transparent calc(var(--ro) + 1.5px)
+  );
+}
+.mi-stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 0;
+  height: 0;
+}
+.mi-word {
+  position: absolute;
+  left: 0;
+  top: 0;
+  white-space: nowrap;
+  font-weight: 700;
+  color: #173b5d;
+  font-size: 60px;
+  line-height: 1;
+  letter-spacing: -0.03em;
+  padding: 6px 0 10px;
+  will-change: transform, opacity, filter;
+  font-family: "Plus Jakarta Sans", "Inter", "Segoe UI", system-ui, -apple-system, sans-serif;
+}
+.mi-char {
+  display: inline-block;
+  will-change: transform, opacity;
+}
+.mi-logo {
+  position: absolute;
+  left: -42px;
+  top: -42px;
+  width: 84px;
+  height: 84px;
+  will-change: transform;
+}
+.mi-half {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  overflow: visible;
+  will-change: transform, opacity;
+}
+.mi-hb {
+  fill: none;
+  stroke: #ffffff;
+  stroke-width: 2.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+}

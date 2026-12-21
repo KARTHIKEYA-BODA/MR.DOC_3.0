@@ -23,20 +23,7 @@
       as="image"
       href="assets/b_b_down.png"
     />
-    <script>
-      (() => {
-        try {
-          const isDark = localStorage.getItem("mrdoc-theme") === "dark";
-          document.documentElement.dataset.theme = isDark ? "dark" : "light";
-          const meta = document.getElementById("mrdoc-theme-color");
-          if (meta) meta.setAttribute("content", isDark ? "#111a20" : "#17384b");
-          const cs = document.getElementById("mrdoc-color-scheme");
-          if (cs) cs.setAttribute("content", isDark ? "dark" : "light");
-        } catch (_) {
-          document.documentElement.dataset.theme = "light";
-        }
-      })();
-    </script>
+    <script src="init-shell.js"></script>
     <link rel="stylesheet" href="styles.css?v=translation-review" />
     <link rel="stylesheet" href="motion-tokens.css?v=20261128h" />
     <link rel="stylesheet" href="guide-overlay.css?v=20261130d" />
@@ -44,13 +31,12 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+Telugu:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap">
   <link rel="stylesheet" href="/entry/navigation-motion.css?v=20261129f">
+  <link rel="stylesheet" href="/entry/floating-doctor.css?v=20261221-csp">
   <script type="module" src="https://ui-sdk.dev/web.js"></script>
   <link rel="stylesheet" href="https://ui-sdk.dev/web.css" />
 <script src="/entry/navigation-motion.js?v=20261129f"></script>
 </head>
   <body>
-    <script>if(window.matchMedia&&window.matchMedia("(min-width: 768px)").matches){document.body.classList.add("sidebar-persistent");}if(!window.matchMedia||!window.matchMedia("(prefers-reduced-motion: reduce)").matches){document.documentElement.classList.add("mrdoc-shell-intro");}</script>
-
 <!-- Top Navigation Header -->
     <header class="top-bar">
       <div class="top-left">
@@ -148,10 +134,9 @@
           </button>
           <div class="profile-mini-menu" id="profile-mini-menu" role="menu" hidden>
             <button type="button" data-profile-go="me" data-guide-id="menu-my-profile" role="menuitem" data-i18n="myProfile">My profile</button>
-            <button type="button" data-profile-go="family" data-guide-id="menu-my-family" role="menuitem" data-i18n="myFamily">My family</button>
           </div>
         </div>
-        <div id="top-page-nav" aria-hidden="true" style="visibility: hidden; pointer-events: none;">
+        <div id="top-page-nav" aria-hidden="true">
           <button class="btn-back-chat" id="btn-back-chat" data-guide-id="nav-back-chat" tabindex="-1" data-i18n="backChatArrow">
             ← Back to Chat
           </button>
@@ -217,9 +202,9 @@
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l2.5-6 4 12 2.8-6H21"/></svg>
           <span class="nav-label" data-i18n="timeline">Health timeline</span>
         </button>
-        <button class="nav-item" data-nav-order="2" data-page="details" data-guide-id="nav-details" data-label="Health details" title="Health details" aria-label="Health details">
-          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 8.5c0 5-7.5 10.5-7.5 10.5S4.5 13.5 4.5 8.5A4.2 4.2 0 0 1 12 6a4.2 4.2 0 0 1 7.5 2.5Z"/><path d="M8.5 11.5h2l1.2-2.5 1.6 4.2 1.2-1.7h1.5"/></svg>
-          <span class="nav-label" data-i18n="details">Health details</span>
+        <button class="nav-item" data-nav-order="2" data-page="routine" data-guide-id="nav-routine" data-label="Medicine routine" title="Medicine routine" aria-label="Medicine routine">
+          <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/><path d="M12 2v3"/></svg>
+          <span class="nav-label" data-i18n="routine">Routine</span>
         </button>
         <button class="nav-item" data-nav-order="3" data-page="family-records" data-guide-id="nav-family-records" data-label="Family health records" title="Family health records" aria-label="Family health records">
           <svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3"/><path d="M3 19.5a6 6 0 0 1 12 0"/><circle cx="16.5" cy="9" r="2.2"/><path d="M16.5 14a4.5 4.5 0 0 1 4.5 5.5"/></svg>
@@ -345,7 +330,7 @@
                 type="file"
                 id="file-inp"
                 accept="image/png,image/jpeg,image/webp,application/pdf"
-                style="display: none"
+                hidden
               />
 
               <input
@@ -353,7 +338,7 @@
                 id="file-take"
                 accept="image/*"
                 capture="environment"
-                style="display: none"
+                hidden
               />
 
               <!-- Text Input -->
@@ -423,8 +408,8 @@
       <div class="page-view" id="view-guide">
         <div class="full-page-container" id="page-guide-content"></div>
       </div>
-      <div class="page-view" id="view-details">
-        <div class="full-page-container" id="page-details-content"></div>
+      <div class="page-view" id="view-routine">
+        <div class="full-page-container" id="page-routine-content"></div>
       </div>
       <div class="page-view" id="view-watch">
         <div class="full-page-container watch-hub-container" id="page-watch-content"></div>
@@ -501,11 +486,11 @@
         </span>
         <span class="mobile-dock-label">Timeline</span>
       </button>
-      <button type="button" class="mobile-dock-item" data-dock-page="details" data-mobile-guide-id="nav-details" aria-label="Health details">
+      <button type="button" class="mobile-dock-item" data-dock-page="routine" data-mobile-guide-id="nav-routine" aria-label="Medicine routine">
         <span class="mobile-dock-icon">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19.5 8.5c0 5-7.5 10.5-7.5 10.5S4.5 13.5 4.5 8.5A4.2 4.2 0 0 1 12 6a4.2 4.2 0 0 1 7.5 2.5Z"/><path d="M8.5 11.5h2l1.2-2.5 1.6 4.2 1.2-1.7h1.5"/></svg>
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2"/><path d="M9 2h6"/><path d="M12 2v3"/></svg>
         </span>
-        <span class="mobile-dock-label">Details</span>
+        <span class="mobile-dock-label">Routine</span>
       </button>
       <button type="button" class="mobile-dock-item" data-dock-page="watch" data-mobile-guide-id="nav-watch" aria-label="Watch health">
         <span class="mobile-dock-icon">
@@ -816,17 +801,9 @@
     <script src="voice-actions.js?v=20261202b"></script>
     <script src="health-knowledge-pack.js?v=20261202c"></script>
     <script src="local-intent-resolver.js?v=20261202c"></script>
+    <script src="routine-ui.js?v=20261221-phase1"></script>
     <script src="/entry/prescription-demo.js?v=20261130d"></script>
     <script src="app.js?v=prescription-review-te"></script>
-    <script>
-      // Keep the illustrated stage as the default. Add ?preview3d=1 when
-      // explicitly reviewing the GLB character through a local server.
-      if (location.protocol !== "file:" && new URLSearchParams(location.search).get("preview3d") === "1") {
-        var mrdocStage = document.createElement("script");
-        mrdocStage.type = "module";
-        mrdocStage.src = "mrdoc3d.js?v=illustrated-20261022";
-        document.body.appendChild(mrdocStage);
-      }
-    </script>
+    <script src="init-3d.js"></script>
   </body>
 </html>

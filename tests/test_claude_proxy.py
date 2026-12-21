@@ -358,10 +358,11 @@ class ClaudeProxyHttpIntegrationTests(unittest.TestCase):
         self.assertEqual(json.loads(b_nokey)["code"], "claude_not_configured")
 
     def test_chat_endpoint_rate_limited(self):
+        _, csrf_token, cookie_hdr = self._register_cookie_session()
         with patch.dict(os.environ, {"CLAUDE_RATE_LIMIT_MAX": "1", "CLAUDE_RATE_LIMIT_IP_MAX": "5", "CLAUDE_RATE_LIMIT_WINDOW": "60"}):
             with patch.object(server, "call_chat_provider", return_value="Hello there!"):
-                s1, _, _, _ = self._req("POST", "/api/chat", {"prompt": "Hi", "voice": False})
-                s2, b2, h2, _ = self._req("POST", "/api/chat", {"prompt": "Hi again", "voice": False})
+                s1, _, _, _ = self._req("POST", "/api/chat", {"prompt": "Hi", "voice": False}, headers={"Cookie": cookie_hdr, "X-CSRF-Token": csrf_token})
+                s2, b2, h2, _ = self._req("POST", "/api/chat", {"prompt": "Hi again", "voice": False}, headers={"Cookie": cookie_hdr, "X-CSRF-Token": csrf_token})
         self.assertEqual(s1, 200)
         self.assertEqual(s2, 429)
         self.assertEqual(json.loads(b2)["code"], "rate_limited")

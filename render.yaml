@@ -8,6 +8,8 @@ services:
     envVars:
       - key: HOST
         value: "0.0.0.0"
+      - key: TRUST_PROXY_HEADERS
+        value: "true"
       - key: AUTH_COOKIE_SECURE
         value: "true"
       - key: AUTH_COOKIE_SAMESITE

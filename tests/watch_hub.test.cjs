@@ -21,7 +21,7 @@ test('HTML includes Watch button in top-bar right, 5th mobile dock tab, and #vie
 
   const dockBlock = html.slice(html.indexOf('<nav class="mobile-bottom-dock"'), html.indexOf('</nav>', html.indexOf('<nav class="mobile-bottom-dock"')));
   const dockMatches = [...dockBlock.matchAll(/class="mobile-dock-item[^"]*"\s+data-dock-page="([^"]+)"/g)].map((m) => m[1]);
-  assert.deepEqual(dockMatches, ['chat', 'records', 'timeline', 'details', 'watch']);
+  assert.deepEqual(dockMatches, ['chat', 'records', 'timeline', 'routine', 'watch']);
 
   assert.match(html, /id="view-watch"/);
   assert.match(html, /id="page-watch-content"/);

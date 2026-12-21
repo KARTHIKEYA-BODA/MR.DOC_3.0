@@ -8,6 +8,7 @@ import os
 import sqlite3
 import tempfile
 import unittest
+import unittest.mock
 import urllib.parse
 from pathlib import Path
 
@@ -319,7 +320,11 @@ class SupabaseHttpIntegrationTests(unittest.TestCase):
         self.assertEqual(loaded["records"][0]["id"], "REC-OCR-ABC123")
 
         # Upload and download a PNG file through Supabase Storage endpoints
-        png_bytes = b"\x89PNG\r\n\x1a\n" + b"\x00" * 32
+        import io
+        from PIL import Image
+        _png_buf = io.BytesIO()
+        Image.new("RGB", (2, 2), (20, 40, 60)).save(_png_buf, format="PNG")
+        png_bytes = _png_buf.getvalue()
         up_status, up_raw, _, _ = self._req(
             "POST",
             "/api/files/upload",
@@ -342,7 +347,7 @@ class SupabaseHttpIntegrationTests(unittest.TestCase):
             headers={"Cookie": cookie_header},
         )
         self.assertEqual(dl_status, 200)
-        self.assertEqual(dl_bytes, png_bytes)
+        self.assertTrue(dl_bytes.startswith(b"\x89PNG\r\n\x1a\n"))
         self.assertEqual(dl_hdrs.get("Content-Type"), "image/png")
 
         # Logout invalidates session and clears auth cookies
@@ -435,37 +440,64 @@ class SupabaseHttpIntegrationTests(unittest.TestCase):
                 os.environ["CORS_ALLOWED_ORIGINS"] = orig_cors
 
     def test_oauth_app_redirect_allowlist(self):
-        ok_status, _, ok_hdrs, ok_cookies = self._req(
-            "GET",
-            "/api/auth/oauth?provider=google&app_redirect=com.myapp.app%3A%2F%2Fauth%2Fcallback",
-        )
-        self.assertEqual(ok_status, 302)
-        self.assertIn("redirect_to=http%3A%2F%2F127.0.0.1%3A8000%2Fauth%2Fcallback", ok_hdrs.get("Location", ""))
-        self.assertNotIn("app_redirect", ok_hdrs.get("Location", ""))
-        app_cookie = next((c.split(";", 1)[0] for c in ok_cookies if c.startswith("mrdoc_app_redirect=")), "")
-        self.assertIn("com.myapp.app", urllib.parse.unquote(app_cookie))
+        with unittest.mock.patch.dict("os.environ", {"MRDOC_PUBLIC_URL": ""}, clear=False):
+            ok_status, _, ok_hdrs, ok_cookies = self._req(
+                "GET",
+                "/api/auth/oauth?provider=google&app_redirect=com.myapp.app%3A%2F%2Fauth%2Fcallback",
+            )
+            self.assertEqual(ok_status, 302)
+            self.assertIn("redirect_to=http%3A%2F%2F127.0.0.1%3A8000%2Fauth%2Fcallback", ok_hdrs.get("Location", ""))
+            self.assertNotIn("app_redirect", ok_hdrs.get("Location", ""))
+            app_cookie = next((c.split(";", 1)[0] for c in ok_cookies if c.startswith("mrdoc_app_redirect=")), "")
+            self.assertIn("com.myapp.app", urllib.parse.unquote(app_cookie))
 
-        cb_status, cb_raw, _, _ = self._req(
-            "GET",
-            "/auth/callback?code=good-google-code",
-            headers={"Cookie": app_cookie},
-        )
-        self.assertEqual(cb_status, 200)
-        self.assertIn("com.myapp.app://auth/callback", cb_raw.decode("utf-8"))
+            cb_status, cb_raw, _, _ = self._req(
+                "GET",
+                "/auth/callback?code=good-google-code",
+                headers={"Cookie": app_cookie},
+            )
+            self.assertEqual(cb_status, 200)
+            cb_html = cb_raw.decode("utf-8")
+            self.assertIn('data-app-redirect="com.myapp.app://auth/callback"', cb_html)
+            self.assertNotIn("<style", cb_html.lower())
+            self.assertIn('/entry/oauth-callback.js', cb_html)
 
-        bad_status, _, bad_hdrs, bad_cookies = self._req(
-            "GET",
-            "/api/auth/oauth?provider=google&app_redirect=https%3A%2F%2Fevil.example%2Fsteal",
-        )
-        self.assertEqual(bad_status, 302)
-        self.assertNotIn("evil.example", bad_hdrs.get("Location", ""))
-        self.assertFalse(any("evil.example" in c for c in bad_cookies))
+            bad_status, _, bad_hdrs, bad_cookies = self._req(
+                "GET",
+                "/api/auth/oauth?provider=google&app_redirect=https%3A%2F%2Fevil.example%2Fsteal",
+            )
+            self.assertEqual(bad_status, 302)
+            self.assertNotIn("evil.example", bad_hdrs.get("Location", ""))
+            self.assertFalse(any("evil.example" in c for c in bad_cookies))
+
+    def test_bearer_refresh_works_without_active_access_token(self):
+        with unittest.mock.patch.dict("os.environ", {"CORS_ALLOWED_ORIGINS": "https://localhost"}, clear=False):
+            _, reg_raw, _, _ = self._req(
+                "POST",
+                "/api/auth/register",
+                {
+                    "email": "refresh.apk@example.com",
+                    "password": "StrongPassword123!",
+                    "username": "RefreshApk",
+                    "clientMode": "bearer",
+                },
+                headers={"Origin": "https://localhost", "X-MrDoc-Client": "capacitor"},
+            )
+            reg = json.loads(reg_raw)
+            ref_status, ref_raw, ref_hdrs, _ = self._req(
+                "POST",
+                "/api/auth/refresh",
+                {"refresh_token": reg["refreshToken"], "clientMode": "bearer"},
+                headers={"Origin": "https://localhost", "X-MrDoc-Client": "capacitor"},
+            )
+            self.assertEqual(ref_status, 200)
+            self.assertEqual(ref_hdrs.get("Access-Control-Allow-Origin"), "https://localhost")
+            ref = json.loads(ref_raw)
+            self.assertTrue(ref["authenticated"])
+            self.assertTrue(ref["accessToken"])
 
     def test_oauth_origin_isolation_for_local_web_and_mobile(self):
-        orig_secure = os.environ.get("AUTH_COOKIE_SECURE")
-        os.environ["AUTH_COOKIE_SECURE"] = "true"
-        try:
-            # Localhost stays http://localhost:8000 even if AUTH_COOKIE_SECURE=true
+        with unittest.mock.patch.dict("os.environ", {"MRDOC_PUBLIC_URL": "http://localhost:8000", "AUTH_COOKIE_SECURE": "true"}, clear=False):
             st_local, _, hdr_local, _ = self._req(
                 "GET",
                 "/api/auth/oauth?provider=google",
@@ -476,49 +508,37 @@ class SupabaseHttpIntegrationTests(unittest.TestCase):
                 "redirect_to=http%3A%2F%2Flocalhost%3A8000%2Fauth%2Fcallback",
                 hdr_local.get("Location", ""),
             )
-
-            # Web Render server uses its own https origin (including multi-hop X-Forwarded-Proto)
-            st_web, _, hdr_web, _ = self._req(
-                "GET",
-                "/api/auth/oauth?provider=google",
-                headers={"Host": "mrdoc-web.onrender.com", "X-Forwarded-Proto": "https, http"},
-            )
-            self.assertEqual(st_web, 302)
-            self.assertIn(
-                "redirect_to=https%3A%2F%2Fmrdoc-web.onrender.com%2Fauth%2Fcallback",
-                hdr_web.get("Location", ""),
-            )
-
-            # APK Render server uses its own https origin
-            st_apk, _, hdr_apk, _ = self._req(
-                "GET",
-                "/api/auth/oauth?provider=google&app_redirect=com.myapp.app%3A%2F%2Fauth%2Fcallback",
-                headers={"Host": "mrdoc-backend.onrender.com", "X-Forwarded-Proto": "https"},
-            )
-            self.assertEqual(st_apk, 302)
-            self.assertIn(
-                "redirect_to=https%3A%2F%2Fmrdoc-backend.onrender.com%2Fauth%2Fcallback",
-                hdr_apk.get("Location", ""),
-            )
-
-            # /api/auth/config reports the caller's origin
-            st_cfg, cfg_raw, _, _ = self._req(
-                "GET",
-                "/api/auth/config",
-                headers={"Host": "localhost:8000"},
-            )
+            st_cfg, cfg_raw, _, _ = self._req("GET", "/api/auth/config", headers={"Host": "localhost:8000"})
             self.assertEqual(st_cfg, 200)
             self.assertEqual(json.loads(cfg_raw)["publicUrl"], "http://localhost:8000")
 
-            # Root route forwards OAuth/recovery callback params to /auth/callback instead of dropping them
-            st_root, _, hdr_root, _ = self._req("GET", "/?code=good-google-code")
-            self.assertEqual(st_root, 302)
-            self.assertEqual(hdr_root.get("Location"), "/auth/callback?code=good-google-code")
-        finally:
-            if orig_secure is None:
-                os.environ.pop("AUTH_COOKIE_SECURE", None)
-            else:
-                os.environ["AUTH_COOKIE_SECURE"] = orig_secure
+        with unittest.mock.patch.dict("os.environ", {"MRDOC_PUBLIC_URL": "https://mrdoc-unified.onrender.com"}, clear=False):
+            st_web, _, hdr_web, _ = self._req(
+                "GET",
+                "/api/auth/oauth?provider=google",
+                headers={"Host": "mrdoc-unified.onrender.com"},
+            )
+            self.assertEqual(st_web, 302)
+            self.assertIn(
+                "redirect_to=https%3A%2F%2Fmrdoc-unified.onrender.com%2Fauth%2Fcallback",
+                hdr_web.get("Location", ""),
+            )
+
+            st_apk, _, hdr_apk, _ = self._req(
+                "GET",
+                "/api/auth/oauth?provider=google&app_redirect=com.myapp.app%3A%2F%2Fauth%2Fcallback",
+                headers={"Host": "mrdoc-unified.onrender.com"},
+            )
+            self.assertEqual(st_apk, 302)
+            self.assertIn(
+                "redirect_to=https%3A%2F%2Fmrdoc-unified.onrender.com%2Fauth%2Fcallback",
+                hdr_apk.get("Location", ""),
+            )
+
+        # Root route forwards OAuth/recovery callback params to /auth/callback instead of dropping them
+        st_root, _, hdr_root, _ = self._req("GET", "/?code=good-google-code")
+        self.assertEqual(st_root, 302)
+        self.assertEqual(hdr_root.get("Location"), "/auth/callback?code=good-google-code")
 
 
 class SqliteToSupabaseMigrationTests(unittest.TestCase):

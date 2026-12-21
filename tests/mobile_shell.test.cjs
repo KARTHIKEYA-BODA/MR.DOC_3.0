@@ -10,13 +10,13 @@ const appJs = fs.readFileSync(path.join(root, "app.js"), "utf8");
 
 test("Mobile shell includes full-width 4-tab bottom dock without Body Check and deduplicates mobile drawer items", () => {
   assert.match(html, /id="mobile-bottom-dock"[^>]*aria-label="Quick navigation"/);
-  for (const page of ["chat", "records", "timeline", "details"]) {
+  for (const page of ["chat", "records", "timeline", "routine"]) {
     assert.match(html, new RegExp(`data-dock-page="${page}"`));
   }
   assert.doesNotMatch(html, /data-dock-page="body"|id="view-body"|data-guide-id="nav-body"|body3d\.js/);
   assert.doesNotMatch(html, /mrdoc-medical-plus\.svg|HEALTH COPILOT/);
   assert.match(html, /data-dock-page="chat"[\s\S]*?<span class="mobile-dock-label">Home<\/span>/);
-  assert.match(html, /data-dock-page="details"[\s\S]*?<span class="mobile-dock-label">Details<\/span>/);
+  assert.match(html, /data-dock-page="routine"[\s\S]*?<span class="mobile-dock-label">Routine<\/span>/);
   const dockHandler = appJs.match(/document\.querySelectorAll\("#mobile-bottom-dock \.mobile-dock-item"\)[\s\S]*?\}\);/);
   assert.ok(dockHandler, "Expected mobile-bottom-dock click handler");
   assert.doesNotMatch(dockHandler[0], /newChat\(\)/);
@@ -30,7 +30,8 @@ test("Mobile shell includes full-width 4-tab bottom dock without Body Check and 
 });
 
 test("Mobile CSS and JS preserve typography, 44px targets, hidden mobile foot, drawer dedup, and unified components", () => {
-  assert.match(html, /matchMedia\("\(min-width: 768px\)"\)/);
+  assert.match(html, /<script src="init-shell\.js"><\/script>/);
+  assert.match(fs.readFileSync(path.join(root, "init-shell.js"), "utf8"), /matchMedia\("\(min-width: 768px\)"\)/);
   assert.match(appJs, /matchMedia\("\(min-width: 768px\)"\)/);
   assert.match(css, /@media \(max-width: 767px\)/);
   assert.match(css, /letter-spacing:\s*normal !important;\s*word-spacing:\s*normal !important/);
@@ -39,7 +40,7 @@ test("Mobile CSS and JS preserve typography, 44px targets, hidden mobile foot, d
   assert.match(css, /\.top-brand-anchor \.brand-title\s*\{[\s\S]*display:\s*inline !important;/);
   assert.doesNotMatch(css, /body\.mobile-input-focused\s+\.mobile-bottom-dock/);
   assert.match(css, /#view-chat \.foot\s*\{\s*display:\s*none !important;\s*\}/);
-  assert.match(css, /\.drawer \.drawer-nav > \[data-page="records"\],[\s\S]*?\[data-page="details"\]\s*\{\s*display:\s*none !important;\s*\}/);
+  assert.match(css, /\.drawer \.drawer-nav > \[data-page="records"\],[\s\S]*?\[data-page="routine"\]\s*\{\s*display:\s*none !important;\s*\}/);
   assert.match(css, /body:not\(\.chat-has-messages\) #view-chat \.stagebox\s*\{[\s\S]*opacity:\s*1 !important;[\s\S]*filter:\s*none !important/);
   assert.match(css, /\.drawer \.drawer-nav\s*\{\s*order:\s*2;/);
   assert.match(css, /\.drawer \.drawer-chats-sec\s*\{\s*order:\s*3;/);

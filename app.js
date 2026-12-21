@@ -126,14 +126,14 @@
         en: {
           tutorial: "Tutorial", recentChats: "Recent chats", newChat: "New chat", records: "Medical records",
           timeline: "Health timeline", bodyCheck: "Full Body Check", bodyCheckHint: "See marked health areas",
-          details: "Health details", guidance: "Health guidance", myHealth: "My Health", uploadReport: "Upload report",
+          details: "Routine", guidance: "Health guidance", myHealth: "My Health", uploadReport: "Upload report", routine: "Routine",
           takePhoto: "Take photo", backChat: "Back to chat", backChatArrow: "← Back to Chat", backHealth: "Back to My Profile",
           welcome: "How can I help you today?", welcomeNote: "Ask a health question or upload a report to understand it in simple language.",
           bodyTitle: "Full Body Check", bodyIntro: "Health areas found in your uploaded records are shown here.",
           noBody: "No body area has been identified in your uploaded records yet.", wholeBody: "Whole-body condition",
           locationUnknown: "No body area recorded.", recordSource: "From uploaded record", openRecord: "Open record",
           front: "Front", side: "Side", back: "Back", resetView: "Reset 3D view", rotateHint: "Drag left or right to rotate · scroll or pinch to zoom.", myHealthTitle: "My Profile",
-          home: "Home", recordsShort: "Records", timelineShort: "Timeline", detailsShort: "Details", watchNav: "Watch",
+          home: "Home", recordsShort: "Records", timelineShort: "Timeline", detailsShort: "Routine", routineShort: "Routine", watchNav: "Watch",
           yourHealth: "YOUR HEALTH", familyRecords: "Family health records", more: "More", moreSections: "More sections",
           quickTools: "QUICK TOOLS", guidanceShort: "Guidance", visits: "Visits", myQr: "My QR",
           appointments: "Appointments", myProfile: "My profile", myFamily: "My family", settings: "Settings",
@@ -155,14 +155,14 @@
         hi: {
           tutorial: "ट्यूटोरियल", recentChats: "पुरानी चैट", newChat: "नई चैट", records: "मेडिकल रिकॉर्ड",
           timeline: "सेहत टाइमलाइन", bodyCheck: "पूरा बॉडी चेक", bodyCheckHint: "दर्ज शरीर के हिस्से देखें",
-          details: "सेहत की जानकारी", guidance: "स्वास्थ्य गाइड", myHealth: "मेरी सेहत", uploadReport: "रिपोर्ट अपलोड करें",
+          details: "रूटीन", guidance: "स्वास्थ्य गाइड", myHealth: "मेरी सेहत", uploadReport: "रिपोर्ट अपलोड करें", routine: "रूटीन",
           takePhoto: "फोटो लें", backChat: "चैट पर वापस", backChatArrow: "← चैट पर वापस", backHealth: "मेरी प्रोफ़ाइल पर वापस",
           welcome: "आज मैं आपकी क्या मदद कर सकता हूँ?", welcomeNote: "सेहत से जुड़ा कोई सवाल पूछें या रिपोर्ट डालकर आसान भाषा में समझें।",
           bodyTitle: "पूरा बॉडी चेक", bodyIntro: "आपकी अपलोड की गई रिपोर्ट में मिले शरीर के हिस्से यहाँ दिखाए जाते हैं।",
           noBody: "आपकी रिपोर्ट में अभी शरीर का कोई हिस्सा दर्ज नहीं मिला।", wholeBody: "पूरे शरीर से जुड़ी स्थिति",
           locationUnknown: "शरीर की कोई खास जगह दर्ज नहीं है।", recordSource: "अपलोड की गई रिपोर्ट से", openRecord: "रिपोर्ट खोलें",
           front: "सामने", side: "बगल", back: "पीछे", resetView: "3D व्यू रीसेट करें", rotateHint: "घुमाने के लिए बाएँ-दाएँ खींचें · ज़ूम करने के लिए स्क्रॉल या पिंच करें।", myHealthTitle: "मेरी प्रोफ़ाइल",
-          home: "होम", recordsShort: "रिकॉर्ड", timelineShort: "टाइमलाइन", detailsShort: "जानकारी", watchNav: "वॉच",
+          home: "होम", recordsShort: "रिकॉर्ड", timelineShort: "टाइमलाइन", detailsShort: "रूटीन", routineShort: "रूटीन", watchNav: "वॉच",
           yourHealth: "आपकी सेहत", familyRecords: "परिवार के रिकॉर्ड", more: "और", moreSections: "और विकल्प",
           quickTools: "जल्दी खोलें", guidanceShort: "गाइड", visits: "विज़िट", myQr: "मेरा QR",
           appointments: "अपॉइंटमेंट", myProfile: "मेरी प्रोफ़ाइल", myFamily: "मेरा परिवार", settings: "सेटिंग्स",
@@ -184,14 +184,14 @@
         te: {
           tutorial: "ట్యుటోరియల్", recentChats: "ఇటీవలి చాట్‌లు", newChat: "కొత్త చాట్", records: "వైద్య రికార్డులు",
           timeline: "ఆరోగ్య కాలక్రమం", bodyCheck: "పూర్తి శరీర పరిశీలన", bodyCheckHint: "గుర్తించిన ఆరోగ్య ప్రాంతాలు చూడండి",
-          details: "ఆరోగ్య వివరాలు", guidance: "ఆరోగ్య మార్గదర్శకం", myHealth: "నా ఆరోగ్యం", uploadReport: "రిపోర్ట్ అప్‌లోడ్",
+          details: "దినచర్య", guidance: "ఆరోగ్య మార్గదర్శకం", myHealth: "నా ఆరోగ్యం", uploadReport: "రిపోర్ట్ అప్‌లోడ్", routine: "దినచర్య",
           takePhoto: "ఫోటో తీయండి", backChat: "చాట్‌కు తిరిగి", backChatArrow: "← చాట్‌కు తిరిగి", backHealth: "నా ఆరోగ్యానికి తిరిగి",
           welcome: "ఈ రోజు నేను మీకు ఎలా సహాయపడగలను?", welcomeNote: "ఆరోగ్య ప్రశ్న అడగండి లేదా రిపోర్ట్‌ను సులభంగా అర్థం చేసుకోవడానికి అప్‌లోడ్ చేయండి.",
           bodyTitle: "పూర్తి శరీర పరిశీలన", bodyIntro: "మీరు అప్‌లోడ్ చేసిన రికార్డుల్లో ఉన్న ఆరోగ్య ప్రాంతాలు ఇక్కడ కనిపిస్తాయి.",
           noBody: "మీ రికార్డుల్లో ఇంకా శరీర ప్రాంతం గుర్తించబడలేదు.", wholeBody: "మొత్తం శరీరానికి సంబంధించిన పరిస్థితి",
           locationUnknown: "ఒకే గాయం ప్రాంతం నమోదు కాలేదు.", recordSource: "అప్‌లోడ్ చేసిన రికార్డు నుండి", openRecord: "రికార్డు తెరవండి",
           front: "ముందు", side: "పక్క", back: "వెనుక", resetView: "3D వీక్షణను రీసెట్ చేయండి", rotateHint: "తిప్పడానికి ఎడమ లేదా కుడి వైపు లాగండి · జూమ్ కోసం స్క్రోల్ లేదా పించ్ చేయండి.", myHealthTitle: "నా ఆరోగ్యం",
-          home: "హోమ్", recordsShort: "రికార్డులు", timelineShort: "కాలక్రమం", detailsShort: "వివరాలు", watchNav: "వాచ్",
+          home: "హోమ్", recordsShort: "రికార్డులు", timelineShort: "కాలక్రమం", detailsShort: "దినచర్య", routineShort: "దినచర్య", watchNav: "వాచ్",
           yourHealth: "మీ ఆరోగ్యం", familyRecords: "కుటుంబ ఆరోగ్య రికార్డులు", more: "మరిన్ని", moreSections: "మరిన్ని విభాగాలు",
           quickTools: "త్వరిత సాధనాలు", guidanceShort: "మార్గదర్శకం", visits: "సందర్శనలు", myQr: "నా QR",
           appointments: "అపాయింట్‌మెంట్లు", myProfile: "నా ప్రొఫైల్", myFamily: "నా కుటుంబం", settings: "సెట్టింగులు",
@@ -213,14 +213,14 @@
         ta: {
           tutorial: "வழிகாட்டி", recentChats: "சமீபத்திய உரையாடல்கள்", newChat: "புதிய உரையாடல்", records: "மருத்துவ பதிவுகள்",
           timeline: "உடல்நல காலவரிசை", bodyCheck: "முழு உடல் பரிசோதனை", bodyCheckHint: "குறிக்கப்பட்ட உடல் பகுதிகளைப் பார்க்கவும்",
-          details: "உடல்நல விவரங்கள்", guidance: "உடல்நல வழிகாட்டல்", myHealth: "என் உடல்நலம்", uploadReport: "அறிக்கையை பதிவேற்று",
+          details: "மருந்து அட்டவணை", guidance: "உடல்நல வழிகாட்டல்", myHealth: "என் உடல்நலம்", uploadReport: "அறிக்கையை பதிவேற்று", routine: "மருந்து அட்டவணை",
           takePhoto: "படம் எடுக்கவும்", backChat: "உரையாடலுக்கு திரும்பு", backChatArrow: "← உரையாடலுக்கு திரும்பு", backHealth: "என் உடல்நலத்திற்கு திரும்பு",
           welcome: "இன்று நான் உங்களுக்கு எப்படி உதவலாம்?", welcomeNote: "உடல்நல கேள்வி கேளுங்கள் அல்லது அறிக்கையை எளிய மொழியில் புரிந்துகொள்ள பதிவேற்றுங்கள்.",
           bodyTitle: "முழு உடல் பரிசோதனை", bodyIntro: "நீங்கள் பதிவேற்றிய மருத்துவ பதிவுகளில் உள்ள உடல் பகுதிகள் இங்கே காட்டப்படும்.",
           noBody: "உங்கள் பதிவுகளில் இன்னும் எந்த உடல் பகுதியும் கண்டறியப்படவில்லை.", wholeBody: "முழு உடலைச் சார்ந்த நிலை",
           locationUnknown: "ஒரு குறிப்பிட்ட காய இடம் பதிவு செய்யப்படவில்லை.", recordSource: "பதிவேற்றிய பதிவிலிருந்து", openRecord: "பதிவைத் திற",
           front: "முன்", side: "பக்கம்", back: "பின்", resetView: "3D காட்சியை மீட்டமை", rotateHint: "சுழற்ற இடது அல்லது வலப்புறம் இழுக்கவும் · பெரிதாக்க ஸ்க்ரோல் அல்லது பிஞ்ச் செய்யவும்.", myHealthTitle: "என் உடல்நலம்",
-          home: "முகப்பு", recordsShort: "பதிவுகள்", timelineShort: "காலவரிசை", detailsShort: "விவரங்கள்", watchNav: "வாட்ச்",
+          home: "முகப்பு", recordsShort: "பதிவுகள்", timelineShort: "காலவரிசை", detailsShort: "அட்டவணை", routineShort: "அட்டவணை", watchNav: "வாட்ச்",
           yourHealth: "உங்கள் உடல்நலம்", familyRecords: "குடும்ப மருத்துவ பதிவுகள்", more: "மேலும்", moreSections: "மேலும் பகுதிகள்",
           quickTools: "விரைவு கருவிகள்", guidanceShort: "வழிகாட்டி", visits: "சந்திப்புகள்", myQr: "என் QR",
           appointments: "சந்திப்புகள்", myProfile: "என் சுயவிவரம்", myFamily: "என் குடும்பம்", settings: "அமைப்புகள்",
@@ -336,7 +336,7 @@
           const text = tr(node.dataset.i18n);
           if (text) node.textContent = text;
         });
-        const dockKeys = { chat: "home", records: "recordsShort", timeline: "timelineShort", details: "detailsShort", watch: "watchNav" };
+        const dockKeys = { chat: "home", records: "recordsShort", timeline: "timelineShort", routine: "routineShort", watch: "watchNav" };
         document.querySelectorAll("#mobile-bottom-dock .mobile-dock-item").forEach((btn) => {
           const key = dockKeys[btn.dataset.dockPage];
           const labelEl = btn.querySelector(".mobile-dock-label");
@@ -400,10 +400,25 @@
               "'": "&#39;",
             })[c],
         );
-      const objectValue = (v) =>
-        v && typeof v === "object" && !Array.isArray(v) ? v : {};
+      const objectValue = (v) => {
+        if (!v || typeof v !== "object" || Array.isArray(v)) return {};
+        const clean = {};
+        for (const [k, val] of Object.entries(v)) {
+          if (k === "__proto__" || k === "constructor" || k === "prototype") continue;
+          clean[k] = val;
+        }
+        return clean;
+      };
       const stringValue = (v) =>
         typeof v === "string" || typeof v === "number" ? String(v) : "";
+      const isSafeRasterDataUrl = (value) =>
+        typeof value === "string" &&
+        /^data:image\/(?:png|jpeg|jpg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(value);
+      const isSafeFileDownloadUrl = (value) =>
+        typeof value === "string" &&
+        /^\/api\/files\/download\?(?:fileId|path)=[A-Za-z0-9._~%-]+$/.test(value);
+      const isStoredPhotoUrl = (value) =>
+        isSafeRasterDataUrl(value) || isSafeFileDownloadUrl(value);
       const ocrText = (v) => {
         const text = stringValue(v).trim();
         return [
@@ -516,12 +531,16 @@
           "cause",
           "injuryStartDate",
           "documentedSeverity",
+          "doctorSaid",
+          "pharmacistSaid",
+          "billFileId",
+          "routineCreatedAt",
         ])
           record[key] = stringValue(value[key]);
         if (!/^\d{4}-\d{2}-\d{2}$/.test(record.injuryStartDate)) record.injuryStartDate = "";
         if (!["low", "medium", "serious"].includes(record.documentedSeverity)) record.documentedSeverity = "";
         record.recordType ||= "Medical record";
-        record.importedFromFile = value.importedFromFile === true;
+        record.fileUrl = isSafeFileDownloadUrl(value.fileUrl) ? String(value.fileUrl) : "";
         for (const key of ["diagnoses", "selfCareTips", "doctorQuestions", "careGiven"])
           record[key] = strings(value[key]).slice(0, 12);
         record.keyFindings = keyFindingItems(value.keyFindings);
@@ -735,14 +754,9 @@
           "Saved data could not be read. Changes will stay in this session if browser storage is unavailable.";
       }
       const resolveStoredFileUrl = (value) => {
-        const raw = typeof value === "string" ? value : "";
-        if (!raw) return "";
-        return raw.startsWith("/api/files/download") ? apiUrl(raw) : raw;
-      };
-      const isStoredPhotoUrl = (value) => {
-        if (typeof value !== "string") return false;
-        const downloadBase = apiUrl("/api/files/download");
-        return value.startsWith("data:image/") || value.startsWith("/api/files/download") || (downloadBase !== "/api/files/download" && value.startsWith(downloadBase));
+        const raw = typeof value === "string" ? value.trim() : "";
+        if (!isSafeFileDownloadUrl(raw)) return "";
+        return apiUrl(raw);
       };
 
       const DISPLAY_DATE_FMT = new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" });
@@ -894,7 +908,7 @@
                 ...(Array.isArray(m.attachments) && m.attachments.length
                   ? {
                       attachments: m.attachments
-                        .filter((att) => att && typeof att.previewUrl === "string" && att.previewUrl.startsWith("data:image/"))
+                        .filter((att) => att && typeof att.previewUrl === "string" && isSafeRasterDataUrl(att.previewUrl))
                         .slice(0, 4)
                         .map((att) => ({
                           name: stringValue(att.name) || "photo",
@@ -930,6 +944,22 @@
         next.reminders = (Array.isArray(next.reminders) ? next.reminders : [])
           .filter((item) => item && typeof item.recordId === "string" && /^([01]\d|2[0-3]):[0-5]\d$/.test(item.time || "") && (item.type === "care" ? typeof item.message === "string" && item.message.trim() : Number.isInteger(item.medicineIndex) && item.medicineIndex >= 0))
           .map((item) => ({ id: stringValue(item.id) || crypto.randomUUID(), type: item.type === "care" ? "care" : "medicine", recordId: item.recordId, medicineIndex: Number.isInteger(item.medicineIndex) ? item.medicineIndex : -1, message: stringValue(item.message), days: Array.isArray(item.days) ? [...new Set(item.days.map(Number).filter((day) => Number.isInteger(day) && day >= 0 && day <= 6))] : [], startDate: /^\d{4}-\d{2}-\d{2}$/.test(item.startDate || "") ? item.startDate : "", endDate: /^\d{4}-\d{2}-\d{2}$/.test(item.endDate || "") ? item.endDate : "", time: item.time, scheduledAt: Number.isFinite(Date.parse(item.scheduledAt || "")) ? item.scheduledAt : "", firedAt: stringValue(item.firedAt), lastFired: stringValue(item.lastFired), takenDates: Array.isArray(item.takenDates) ? [...new Set(item.takenDates.filter((date) => typeof date === "string"))] : [] }));
+        next.doseEvents = (Array.isArray(next.doseEvents) ? next.doseEvents : [])
+          .filter((ev) => ev && typeof ev === "object" && typeof ev.id === "string" && ev.id)
+          .map((ev) => ({
+            id: stringValue(ev.id),
+            recordId: stringValue(ev.recordId || ev.record_id),
+            reminderId: stringValue(ev.reminderId || ev.reminder_id),
+            familyMemberId: stringValue(ev.familyMemberId || ev.family_member_id),
+            medicineName: stringValue(ev.medicineName || ev.medicine_name) || "Medicine",
+            strength: stringValue(ev.strength),
+            foodRule: stringValue(ev.foodRule || ev.food_rule),
+            slotLabel: ["morning", "afternoon", "evening", "night", "sos"].includes(String(ev.slotLabel || ev.slot_label || "").toLowerCase()) ? String(ev.slotLabel || ev.slot_label).toLowerCase() : "morning",
+            scheduledAt: stringValue(ev.scheduledAt || ev.scheduled_at),
+            status: ["due", "taken", "snoozed", "missed"].includes(String(ev.status || "").toLowerCase()) ? String(ev.status).toLowerCase() : "due",
+            markedAt: stringValue(ev.markedAt || ev.marked_at),
+            snoozedUntil: stringValue(ev.snoozedUntil || ev.snoozed_until),
+          }));
         if (!next.chats.some((c) => c.id === next.active))
           next.active = next.chats[0]?.id || null;
         if (!["en", "hi", "te", "ta"].includes(next.lang)) next.lang = "en";
@@ -1954,11 +1984,11 @@
         const detailsButton = document.createElement("button");
         detailsButton.type = "button";
         detailsButton.className = "btn-sm btn-sec chat-health-details-button";
-        detailsButton.textContent = ui.healthDetailsBtn;
+        detailsButton.textContent = "Open Routine";
         detailsButton.onclick = () => {
           S.curRecord = record.id;
           save();
-          switchPage("details");
+          switchPage("routine");
         };
         actions.append(detailsButton);
 
@@ -2293,6 +2323,25 @@
               openBtn.type = "button";
               openBtn.onclick = () => openUiCardRecord(card.recordId);
               foot.append(openBtn);
+              box.append(foot);
+            }
+            stack.append(box);
+          } else if (card.type === "safety_notice" && card.exactText) {
+            const sev = ["emergency", "caution", "verified"].includes(card.severity) ? card.severity : "verified";
+            const box = makeEl("div", `a2ui-card a2ui-card-safety a2ui-card-safety--${sev}`);
+            const head = makeEl("div", "a2ui-card-head");
+            head.append(makeEl("strong", "a2ui-card-title", card.title || "Trusted safety wording"));
+            const badgeText = sev === "emergency" ? "Emergency · 112" : sev === "caution" ? "Safety boundary" : "Reviewed source";
+            const pillTone = sev === "emergency" ? "high" : sev === "caution" ? "warn" : "normal";
+            head.append(makeEl("span", `a2ui-pill a2ui-pill-${pillTone}`, badgeText));
+            box.append(head);
+            const body = makeEl("div", "a2ui-safety-verbatim");
+            body.textContent = String(card.exactText).replace(/\*\*/g, "");
+            box.append(body);
+            const citationText = card.citation || [card.source, card.reviewedAt ? `Reviewed ${card.reviewedAt}` : ""].filter(Boolean).join(" · ");
+            if (citationText) {
+              const foot = makeEl("div", "a2ui-safety-source");
+              foot.textContent = citationText;
               box.append(foot);
             }
             stack.append(box);
@@ -2930,22 +2979,23 @@
       const pageHistoryStack = ["chat"];
       function getHashPage() {
         const match = /^#page=([a-z0-9-]+)$/i.exec(location.hash || "");
-        const candidate = match ? decodeURIComponent(match[1]) : "";
+        let candidate = match ? decodeURIComponent(match[1]) : "";
+        if (!candidate && new URLSearchParams(location.search || "").get("join")) {
+          candidate = "family-records";
+        }
+        if (candidate === "family") candidate = "family-records";
         if (!candidate || candidate === "prescription-demo") return "";
         return $(`#view-${candidate}`) ? candidate : "";
       }
-      function openHealthQr() {
-        const overlay = $("#health-qr-overlay");
-        const canvas = $("#health-qr-canvas");
-        if (!overlay || !canvas) return;
-        const shareId = `mrdoc://profile/${S.profileId}`;
-        $("#health-qr-name").textContent = S.profile.name || "Mr.Doc profile";
-        $("#health-qr-id").textContent = `Share ID: ${S.profileId.slice(0, 8).toUpperCase()}`;
+      let familyInlineEditorOpen = false;
+      function renderQrToCanvas(canvas, text) {
+        if (!canvas || !text) return;
         const context = canvas.getContext("2d");
+        if (!context) return;
         context.clearRect(0, 0, canvas.width, canvas.height);
         if (typeof window.qrcode === "function") {
           const qr = window.qrcode(0, "M");
-          qr.addData(shareId);
+          qr.addData(String(text));
           qr.make();
           const modules = qr.getModuleCount();
           const margin = 10;
@@ -2964,17 +3014,36 @@
             }
           }
         } else {
-          context.fillStyle = "#edf5f7"; context.fillRect(0, 0, 240, 240); context.fillStyle = "#23485b"; context.font = "15px sans-serif"; context.textAlign = "center"; context.fillText("QR generator unavailable", 120, 115); context.fillText("Share ID shown below", 120, 140);
+          context.fillStyle = "#edf5f7";
+          context.fillRect(0, 0, canvas.width, canvas.height);
+          context.fillStyle = "#23485b";
+          context.font = "14px sans-serif";
+          context.textAlign = "center";
+          context.fillText("QR unavailable", canvas.width / 2, canvas.height / 2 - 8);
+          context.fillText("Use code instead", canvas.width / 2, canvas.height / 2 + 16);
         }
+      }
+      function openHealthQr() {
+        const overlay = $("#health-qr-overlay");
+        const canvas = $("#health-qr-canvas");
+        if (!overlay || !canvas) return;
+        const shareId = `mrdoc://profile/${S.profileId}`;
+        $("#health-qr-name").textContent = S.profile.name || "Mr.Doc profile";
+        $("#health-qr-id").textContent = `Share ID: ${S.profileId.slice(0, 8).toUpperCase()}`;
+        renderQrToCanvas(canvas, shareId);
         overlay.hidden = false;
         $("#health-qr-close")?.focus();
       }
-      const PAGE_TRANSITION_ORDER = ["chat", "records", "timeline", "details", "watch", "family-records", "appointments", "guide", "me", "family", "prescription-demo"];
+      const PAGE_TRANSITION_ORDER = ["chat", "records", "timeline", "routine", "watch", "family-records", "appointments", "guide", "me", "family", "prescription-demo"];
       function syncReminderBadge() {
         const bell = $("#reminders-button");
         if (bell) bell.classList.toggle("has-reminders", Boolean((S.reminders || []).length));
       }
       function switchPage(page, options = {}) {
+        if (page === "family") {
+          familyInlineEditorOpen = true;
+          page = "family-records";
+        }
         if (!$(`#view-${page}`)) return;
         const prevPage = activePage;
         if (activePage === "prescription-demo" && page !== activePage) {
@@ -3144,7 +3213,7 @@
         el.innerHTML = "";
         if (!S.chats.length) {
           el.innerHTML =
-            '<div class="note" style="padding:6px 0">No chat history yet.</div>';
+            '<div class="note drawer-chats-empty">No chat history yet.</div>';
           return;
         }
         S.chats.forEach((c) => {
@@ -3218,7 +3287,7 @@
         else if (activePage === "family") renderFamilyPage();
         else if (activePage === "family-records") renderFamilyRecordsPage();
         else if (activePage === "guide") renderGuidePage();
-        else if (activePage === "details") renderHealthDetailsPage();
+        else if (activePage === "routine") renderRoutinePage();
         else if (activePage === "watch") renderWatchPage();
         else if (activePage === "prescription-demo" && prescriptionDemo && !options.skipPrescriptionDom) populatePrescriptionCardDom(prescriptionDemo);
         applyInterfaceLanguage();
@@ -3391,7 +3460,9 @@
           guidePages.push(pageData);
           const slide = document.createElement("div");
           slide.className = "guide-page-slide";
-          slide.innerHTML = `<section><h3>${esc(pageData.title || "Questions for this visit")}</h3><ul>${pageData.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ul></section>${pageData.prep?.length ? `<section><h3>Before you go</h3><ul>${pageData.prep.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></section>` : ""}`;
+          const prep = window.MrDocRoutineUI?.buildAppointmentRoutinePrep?.(personalRecords(), S.doseEvents || []);
+          const prepHtml = prep ? window.MrDocRoutineUI.renderAppointmentRoutinePrepHtml(prep) : "";
+          slide.innerHTML = `<section><h3>${esc(pageData.title || "Questions for this visit")}</h3><ul>${pageData.questions.map((q) => `<li>${esc(q)}</li>`).join("")}</ul></section>${pageData.prep?.length ? `<section><h3>Before you go</h3><ul>${pageData.prep.map((p) => `<li>${esc(p)}</li>`).join("")}</ul></section>` : ""}${idx === 0 || guidePages.length === 1 ? prepHtml : ""}`;
           viewport.appendChild(slide);
           syncGuidePager();
         };
@@ -3444,7 +3515,8 @@
             viewport.innerHTML = "";
             const guide = buildTailoredVisitGuide(item);
             guideOverlay.querySelector("#appointment-guide-context").textContent = guide.context;
-            appendGuidePage({ title: "Questions for this visit", questions: guide.questions, prep: guide.prep });
+            const prep = window.MrDocRoutineUI?.buildAppointmentRoutinePrep?.(personalRecords(), S.doseEvents || []);
+            appendGuidePage({ title: "Questions for this visit", questions: guide.questions, prep: guide.prep, routinePrep: prep });
             guideOverlay.hidden = false;
             viewport.scrollLeft = 0;
             guideOverlay.querySelector(".appointment-guide-close").focus();
@@ -3559,64 +3631,21 @@
         </nav>`;
       }
 
-      function renderFamilyPage() {
-        const el = $("#page-family-content");
+      function renderFamilyMemberEditorContent(el, options = {}) {
         if (!el) return;
-        const supportedMembers = S.familyMembers.filter((item) => item.relation !== S.familyRole && (familyRelations.some(([value]) => value === item.relation) || item.relation === "custom"));
+        const onSaved = typeof options.onSaved === "function" ? options.onSaved : () => { familyInlineEditorOpen = false; renderFamilyRecordsPage(); };
+        const onCancel = typeof options.onCancel === "function" ? options.onCancel : () => { familyInlineEditorOpen = false; renderFamilyRecordsPage(); };
         if (!S.familyRole) {
-          let selectedRole = "";
-          el.innerHTML = `<header class="feature-page-head family-setup-head">
-            <div>
-              ${renderFamilyStepsHtml(1)}
-              <h1>Your profile</h1>
-              <p>Choose your role so family records stay clearly separated from yours.</p>
-            </div>
-          </header>
-          <section class="family-section family-setup-step family-step-one-card">
-            <h2 class="family-step-subhead">Who are you?</h2>
-            <div class="family-role-chips">${familyRelations.map(([value, label]) => `<button class="family-role-card family-role-chip ${selectedRole === value ? "selected" : ""}" type="button" data-self-role="${value}" aria-pressed="${selectedRole === value}"><b>${label}</b></button>`).join("")}<button class="family-role-card family-role-chip family-custom-card ${selectedRole === "custom" ? "selected" : ""}" type="button" data-self-role="custom" aria-pressed="${selectedRole === "custom"}"><b>＋ Custom</b></button></div>
-            <label class="family-custom-name" id="family-self-name-wrap" hidden>Your name<input id="family-self-name" value="${esc(S.familyCustomName || "")}" maxlength="60" placeholder="Enter your name"></label>
-            <p class="family-role-feedback" id="family-role-feedback" aria-live="polite">Choose one role to continue.</p>
-            <div class="family-setup-footer">
-              <button class="btn-sm btn-sec" type="button" id="family-cancel-to-records">Back</button>
-              <button class="btn-sm btn-pri family-confirm" id="confirm-family-self" type="button" disabled>Continue to family</button>
-            </div>
-          </section>`;
-          const nameWrap = el.querySelector("#family-self-name-wrap");
-          const nameInput = el.querySelector("#family-self-name");
-          el.querySelector("#family-cancel-to-records")?.addEventListener("click", () => switchPage("family-records"));
-          el.querySelectorAll("[data-self-role]").forEach((button) => button.addEventListener("click", () => {
-            selectedRole = button.dataset.selfRole;
-            el.querySelectorAll("[data-self-role]").forEach((item) => { const isSelected = item === button; item.classList.toggle("selected", isSelected); item.setAttribute("aria-pressed", String(isSelected)); });
-            nameWrap.hidden = selectedRole !== "custom";
-            el.querySelector("#family-role-feedback").textContent = `Selected: ${selectedRole === "custom" ? "Custom profile" : familyRelations.find(([value]) => value === selectedRole)?.[1]}.`;
-            el.querySelector("#confirm-family-self").disabled = selectedRole === "custom" && !nameInput.value.trim();
-            if (selectedRole === "custom") nameInput.focus();
-          }));
-          nameInput.addEventListener("input", () => { el.querySelector("#confirm-family-self").disabled = selectedRole === "custom" && !nameInput.value.trim(); });
-          el.querySelector("#confirm-family-self").addEventListener("click", () => {
-            S.familyRole = selectedRole;
-            if (selectedRole === "custom") S.familyCustomName = nameInput.value.trim();
-            if (!save()) { S.familyRole = ""; return; }
-            renderFamilyPage();
-            document.dispatchEvent(new Event("mrdoc:family-self-saved"));
-            el.querySelector("#family-selection-step")?.scrollIntoView({ behavior: "smooth", block: "start" });
-          });
-          return;
+          S.familyRole = "custom";
+          if (!S.familyCustomName && S.profile?.name) S.familyCustomName = S.profile.name;
         }
+        const supportedMembers = S.familyMembers.filter((item) => item.relation !== S.familyRole && (familyRelations.some(([value]) => value === item.relation) || item.relation === "custom"));
         const selectedRelations = new Set(supportedMembers.filter((item) => item.relation !== "custom").map((item) => item.relation));
         const memberDrafts = new Map(supportedMembers.map((item) => [item.relation, { ...item }]));
         const customMembers = supportedMembers.filter((item) => item.relation === "custom").map((item) => ({ ...item }));
         const selfRoleName = familyRelations.find(([value]) => value === S.familyRole)?.[1] || "Custom";
         const selfDisplayName = S.familySelfName || (S.familyRole === "custom" ? S.familyCustomName : "") || selfRoleName;
-        el.innerHTML = `<header class="feature-page-head family-setup-head">
-            <div>
-              ${renderFamilyStepsHtml(2)}
-              <h1>Your family</h1>
-              <p>Add family members and edit their details below.</p>
-            </div>
-          </header>
-          <section class="family-section family-self-summary">
+        el.innerHTML = `<section class="family-section family-self-summary">
             <div class="family-self-summary-top">
               <div class="family-self-summary-id">
                 <span class="family-avatar family-avatar-sm">${renderMemberAvatarHtml(S.familySelfPhoto, selfDisplayName, selfRoleName)}</span>
@@ -3627,7 +3656,6 @@
               </div>
               <div class="family-self-summary-actions">
                 <button class="btn-sm btn-sec" id="toggle-self-details" type="button" aria-expanded="false">Edit</button>
-                <button class="btn-sm btn-sec" id="change-family-self" type="button">Change role</button>
               </div>
             </div>
             <div class="family-self-edit-drawer" id="family-self-edit-drawer" hidden>
@@ -3640,18 +3668,22 @@
           </section>
           <section class="family-section family-setup-step" id="family-selection-step">
             <div class="family-step-row-head">
-              <h2>Add family members</h2>
-              <div class="family-pick-chips">${familyRelations.filter(([value]) => value !== S.familyRole).map(([value, label]) => `<button class="family-role-chip family-pick-chip ${selectedRelations.has(value) ? "selected" : ""}" type="button" data-family-pick="${value}" aria-pressed="${selectedRelations.has(value)}"><b>${selectedRelations.has(value) ? `✓ ${label}` : `＋ ${label}`}</b></button>`).join("")}${S.familyRole !== "custom" ? `<button class="family-role-chip family-pick-chip family-custom-card ${customMembers.length ? "selected" : ""}" type="button" id="toggle-custom-family" aria-expanded="false"><b>${customMembers.length ? "Edit custom" : "＋ Custom"}</b></button>` : ""}</div>
+              <h2>Add or edit family members</h2>
+              <div class="family-pick-chips">${familyRelations.filter(([value]) => value !== S.familyRole).map(([value, label]) => `<button class="family-role-chip family-pick-chip ${selectedRelations.has(value) ? "selected" : ""}" type="button" data-family-pick="${value}" aria-pressed="${selectedRelations.has(value)}"><b>${selectedRelations.has(value) ? `✓ ${label}` : `＋ ${label}`}</b></button>`).join("")}${S.familyRole !== "custom" || true ? `<button class="family-role-chip family-pick-chip family-custom-card ${customMembers.length ? "selected" : ""}" type="button" id="toggle-custom-family" aria-expanded="false"><b>${customMembers.length ? "Edit custom" : "＋ Custom"}</b></button>` : ""}</div>
             </div>
-            <form class="family-custom-form" id="family-custom-form" hidden>
-              <label>Member name<input name="name" required maxlength="60" placeholder="Enter their name"></label>
+            <form class="family-custom-form" id="family-custom-form" novalidate hidden>
+              <label>Member name
+                <input name="name" maxlength="60" placeholder="Enter their name">
+                <span class="field-inline-error" id="family-custom-name-error" role="alert" hidden></span>
+              </label>
               <label>Age<input name="age" type="number" min="0" max="120" placeholder="Age"></label>
               <button class="btn-sm btn-sec" type="submit">Add member</button>
             </form>
             <div class="family-added-list" id="family-added-list" aria-live="polite"></div>
-            <div class="family-setup-footer family-setup-sticky-footer">
-              <button class="btn-sm btn-sec" id="family-step-back" type="button">Back</button>
+            <div class="family-setup-footer">
+              <button class="btn-sm btn-sec" id="family-step-back" type="button">Close</button>
               <div class="family-footer-save-group">
+                <span class="field-inline-error" id="family-save-error" role="alert" hidden></span>
                 <span class="family-save-status" id="family-save-status" aria-live="polite"></span>
                 <button class="btn-sm btn-pri family-confirm" id="confirm-family-selection" type="button">Save family</button>
               </div>
@@ -3666,18 +3698,15 @@
           toggleSelfBtn.textContent = open ? "Done" : "Edit";
           if (open) el.querySelector("#family-self-name")?.focus();
         });
-        const goBackToStepOne = () => {
-          S.familySelfName = el.querySelector("#family-self-name").value.trim();
-          S.familySelfAge = el.querySelector("#family-self-age").value;
-          if (S.familyRole === "custom" && S.familySelfName) S.familyCustomName = S.familySelfName;
-          S.familyRole = "";
-          save();
-          renderFamilyPage();
-          el.scrollIntoView({ behavior: "smooth", block: "start" });
-        };
-        el.querySelector("#change-family-self").addEventListener("click", goBackToStepOne);
-        el.querySelector("#family-step-back").addEventListener("click", goBackToStepOne);
+        el.querySelector("#family-step-back")?.addEventListener("click", onCancel);
         const details = el.querySelector("#family-added-list");
+        const saveErrorEl = el.querySelector("#family-save-error");
+        const clearGlobalSaveError = () => {
+          if (saveErrorEl) {
+            saveErrorEl.textContent = "";
+            saveErrorEl.hidden = true;
+          }
+        };
         const allDrafts = () => [...selectedRelations].map((relation) => {
           let member = memberDrafts.get(relation);
           if (!member) {
@@ -3688,6 +3717,7 @@
         }).concat(customMembers);
         const renderDrafts = () => {
           const draftsList = allDrafts();
+          clearGlobalSaveError();
           details.innerHTML = draftsList.map((member, idx) => {
             const relation = familyRelations.find(([value]) => value === member.relation);
             const relationLabel = relation?.[1] || "Custom";
@@ -3702,7 +3732,10 @@
               </summary>
               <div class="family-member-body">
                 <div class="family-member-edit-grid">
-                  <label>Full name<input data-family-name value="${esc(member.name || "")}" maxlength="60" placeholder="Enter ${esc(relationWord)}'s name"></label>
+                  <label>Full name
+                    <input data-family-name value="${esc(member.name || "")}" maxlength="60" placeholder="Enter ${esc(relationWord)}'s name">
+                    <span class="field-inline-error" data-family-name-error role="alert" hidden></span>
+                  </label>
                   <label>Age<input data-family-age type="number" min="0" max="120" value="${esc(member.age || "")}" placeholder="Age"></label>
                   <div class="family-photo-upload"><span class="family-photo-label">Photo (optional)</span><label class="btn-sm btn-sec family-photo-btn">Upload photo<input data-family-photo type="file" accept="image/*" hidden></label></div>
                 </div>
@@ -3717,9 +3750,17 @@
             const relation = row.dataset.familyDraft;
             const member = relation === "custom" ? customMembers[0] : memberDrafts.get(relation);
             const relationLabel = familyRelations.find(([value]) => value === relation)?.[1] || "Custom";
-            row.querySelector("[data-family-name]").addEventListener("input", (event) => {
+            const nameField = row.querySelector("[data-family-name]");
+            const nameErr = row.querySelector("[data-family-name-error]");
+            nameField.addEventListener("input", (event) => {
               member.name = event.target.value;
               row.querySelector("[data-family-live-name]").textContent = event.target.value.trim() || `New ${relationLabel.toLowerCase()}`;
+              if (event.target.value.trim()) {
+                nameField.classList.remove("is-invalid");
+                nameField.removeAttribute("aria-invalid");
+                if (nameErr) { nameErr.textContent = ""; nameErr.hidden = true; }
+                clearGlobalSaveError();
+              }
             });
             row.querySelector("[data-family-age]").addEventListener("input", (event) => {
               member.age = event.target.value;
@@ -3727,9 +3768,8 @@
             });
             row.querySelector("[data-rename-family]").addEventListener("click", () => {
               row.open = true;
-              const field = row.querySelector("[data-family-name]");
-              field.focus();
-              field.select();
+              nameField.focus();
+              nameField.select();
             });
             row.querySelector("[data-family-photo]").addEventListener("change", async (event) => {
               const file = event.target.files?.[0];
@@ -3787,6 +3827,7 @@
         }));
         const customToggle = el.querySelector("#toggle-custom-family");
         const customForm = el.querySelector("#family-custom-form");
+        const customErr = el.querySelector("#family-custom-name-error");
         customToggle?.addEventListener("click", () => {
           customForm.hidden = !customForm.hidden;
           customToggle.setAttribute("aria-expanded", String(!customForm.hidden));
@@ -3797,10 +3838,21 @@
           }
           if (!customForm.hidden) customForm.elements.name.focus();
         });
+        customForm.elements.name?.addEventListener("input", () => {
+          if (customForm.elements.name.value.trim()) {
+            customForm.elements.name.classList.remove("is-invalid");
+            if (customErr) { customErr.textContent = ""; customErr.hidden = true; }
+          }
+        });
         customForm.addEventListener("submit", (event) => {
           event.preventDefault();
           const name = customForm.elements.name.value.trim();
-          if (!name) return;
+          if (!name) {
+            customForm.elements.name.classList.add("is-invalid");
+            if (customErr) { customErr.textContent = "Enter the family member's name."; customErr.hidden = false; }
+            customForm.elements.name.focus();
+            return;
+          }
           if (customMembers.length) { customMembers[0].name = name; customMembers[0].age = customForm.elements.age.value; }
           else customMembers.push({ id: crypto.randomUUID(), relation: "custom", name, age: customForm.elements.age.value, photo: "", records: [] });
           customForm.hidden = true;
@@ -3816,7 +3868,6 @@
           const summaryName = el.querySelector("#family-self-summary-name");
           if (summaryName) summaryName.textContent = val;
         });
-        el.querySelector("#change-family-self").addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); goBackToStepOne(); } });
         const saveSelfPhoto = el.querySelector("#family-self-photo");
         saveSelfPhoto.addEventListener("change", async (event) => {
           const file = event.target.files?.[0]; if (!file) return;
@@ -3841,50 +3892,228 @@
           S.familySelfName = selfName.value.trim(); S.familySelfAge = selfAge.value;
           if (S.familyRole === "custom" && S.familySelfName) S.familyCustomName = S.familySelfName;
           const drafts = allDrafts();
-          const unnamed = drafts.find((member) => !member.name.trim());
-          if (unnamed) {
-            notify("Add a name for each selected family member before saving.", true);
-            const row = details.querySelector(`[data-family-draft="${unnamed.relation}"]`);
-            if (row) {
+          const unnamedMembers = drafts.filter((member) => !member.name.trim());
+          if (unnamedMembers.length) {
+            unnamedMembers.forEach((member) => {
+              const row = details.querySelector(`[data-family-draft="${member.relation}"]`);
+              if (!row) return;
               row.open = true;
-              row.querySelector("[data-family-name]")?.focus();
+              const field = row.querySelector("[data-family-name]");
+              const errEl = row.querySelector("[data-family-name-error]");
+              const relLabel = familyRelations.find(([value]) => value === member.relation)?.[1] || "member";
+              if (field) {
+                field.classList.add("is-invalid");
+                field.setAttribute("aria-invalid", "true");
+              }
+              if (errEl) {
+                errEl.textContent = `Enter ${relLabel.toLowerCase()}'s name before saving.`;
+                errEl.hidden = false;
+              }
+            });
+            const firstUnnamed = details.querySelector(`[data-family-draft="${unnamedMembers[0].relation}"] [data-family-name]`);
+            if (saveErrorEl) {
+              saveErrorEl.textContent = "Fill in the highlighted name field above to save.";
+              saveErrorEl.hidden = false;
             }
+            firstUnnamed?.scrollIntoView({ behavior: "smooth", block: "center" });
+            firstUnnamed?.focus();
             return;
           }
           const removedWithReports = S.familyMembers.filter((savedMember) => savedMember.records?.length && !drafts.some((draft) => draft.id === savedMember.id));
           if (removedWithReports.length && !window.confirm(`Removing ${removedWithReports.map((item) => item.name || "a family member").join(", ")} will also delete their saved health reports. Continue?`)) return;
           const saved = appActions.commit("family", { members: drafts.map((member) => ({ ...member, name: member.name.trim() })), familySelfName: S.familySelfName, familySelfAge: S.familySelfAge, familyCustomName: S.familyCustomName });
-          if (!saved.ok) { S.familySelfName = previousFamily.name; S.familySelfAge = previousFamily.age; S.familyCustomName = previousFamily.custom; notify(saved.message, true); return; }
+          if (!saved.ok) {
+            S.familySelfName = previousFamily.name; S.familySelfAge = previousFamily.age; S.familyCustomName = previousFamily.custom;
+            if (saveErrorEl) { saveErrorEl.textContent = saved.message || "Could not save family."; saveErrorEl.hidden = false; }
+            return;
+          }
+          clearGlobalSaveError();
           const saveStatus = el.querySelector("#family-save-status");
           if (saveStatus) saveStatus.textContent = "Saved";
           familyJustSavedBanner = drafts.length
             ? `Family saved (${drafts.length} member${drafts.length === 1 ? "" : "s"}).`
             : "Your profile is saved.";
           document.dispatchEvent(new Event("mrdoc:family-saved"));
-          switchPage("family-records");
+          onSaved();
           notify("Family saved.");
         });
+      }
+
+      function renderFamilyPage() {
+        familyInlineEditorOpen = true;
+        renderFamilyRecordsPage();
+      }
+
+      let familyCircleOverview = null;
+      let familyLatestInvite = null;
+      let familyPollTimer = null;
+      let familyInviteBusy = false;
+      let familyInviteError = "";
+      let familyInviteAutoRequested = false;
+      const seenMissedAlertIds = new Set();
+
+      async function createFamilyInviteCode(showToast = false) {
+        if (!cloudAuth?.user?.id || familyInviteBusy) return;
+        familyInviteBusy = true;
+        familyInviteError = "";
+        const slot = $("#family-circle-slot") || $("#page-family-records-content");
+        if (slot && activePage === "family-records") mountFamilyCircleSection(slot);
+        try {
+          const res = await requestJson("/api/family/invite", {
+            displayName: S.familySelfName || S.profile?.name || cloudAuth?.user?.username || "Owner",
+          }, undefined, 15000);
+          familyLatestInvite = res;
+          await fetchFamilyCircleOverview(true);
+          if (showToast) notify("24-hour single-use QR & invite code ready.");
+        } catch (err) {
+          familyInviteError = err?.message || "Could not create invite code.";
+          if (showToast) notify(familyInviteError, true);
+        } finally {
+          familyInviteBusy = false;
+          const refreshedSlot = $("#family-circle-slot") || $("#page-family-records-content");
+          if (refreshedSlot && activePage === "family-records") mountFamilyCircleSection(refreshedSlot);
+        }
+      }
+
+      async function fetchFamilyCircleOverview(forceRender = false) {
+        if (!cloudAuth?.user?.id) return;
+        try {
+          const res = await requestJson("/api/family/circle", undefined, undefined, 15000);
+          if (res?.success) {
+            familyCircleOverview = res;
+            for (const al of (res.alerts || [])) {
+              if (al?.id && !seenMissedAlertIds.has(al.id)) {
+                seenMissedAlertIds.add(al.id);
+                notify(al.message || `${al.displayName} missed a scheduled medicine.`);
+              }
+            }
+            if (forceRender || activePage === "family-records") {
+              const slot = $("#family-circle-slot") || $("#page-family-records-content");
+              if (slot) mountFamilyCircleSection(slot);
+            }
+            if (activePage === "routine") renderRoutinePage();
+          }
+        } catch (_) {}
+      }
+
+      function ensureFamilyCirclePolling() {
+        if (familyPollTimer) return;
+        const interval = window.MrDocRoutineUI?.FAMILY_POLL_INTERVAL_MS || 30000;
+        familyPollTimer = setInterval(() => {
+          if (cloudAuth?.user?.id && document.visibilityState !== "hidden") {
+            void fetchFamilyCircleOverview(false);
+          }
+        }, interval);
+      }
+
+      function mountFamilyCircleSection(container) {
+        const ui = window.MrDocRoutineUI;
+        if (!container || !ui?.renderFamilyCirclePanelHtml) return;
+        const slot = container.id === "family-circle-slot"
+          ? container
+          : (container.querySelector("#family-circle-slot") || container);
+        slot.querySelector("#family-circle-section")?.remove();
+        const wrap = document.createElement("div");
+        wrap.innerHTML = ui.renderFamilyCirclePanelHtml({
+          overview: familyCircleOverview,
+          latestInvite: familyLatestInvite,
+          signedIn: Boolean(cloudAuth?.user?.id),
+          inviteBusy: familyInviteBusy,
+          inviteError: familyInviteError,
+        });
+        const card = wrap.firstElementChild;
+        if (!card) return;
+        slot.appendChild(card);
+
+        if (familyLatestInvite?.inviteCode) {
+          const qrCanvas = card.querySelector("#family-invite-qr");
+          const joinUrl = `${window.location.origin}${window.location.pathname}?join=${encodeURIComponent(familyLatestInvite.inviteCode)}#page=family-records`;
+          if (qrCanvas) renderQrToCanvas(qrCanvas, joinUrl);
+        }
+
+        const joinCodeInput = card.querySelector("#family-join-code");
+        const joinCodeError = card.querySelector("#family-join-code-error");
+        const joinFormError = card.querySelector("#family-join-form-error");
+        const urlJoinCode = new URLSearchParams(window.location.search).get("join")?.trim().toUpperCase();
+        if (urlJoinCode && joinCodeInput && !joinCodeInput.value) {
+          joinCodeInput.value = urlJoinCode;
+        }
+        joinCodeInput?.addEventListener("input", () => {
+          if (joinCodeInput.value.trim()) {
+            joinCodeInput.classList.remove("is-invalid");
+            if (joinCodeError) { joinCodeError.textContent = ""; joinCodeError.hidden = true; }
+            if (joinFormError) { joinFormError.textContent = ""; joinFormError.hidden = true; }
+          }
+        });
+
+        card.querySelector("#btn-family-signin-prompt")?.addEventListener("click", () => {
+          window.location.href = "/entry/index.html";
+        });
+        card.querySelector("#btn-create-family-invite")?.addEventListener("click", () => {
+          void createFamilyInviteCode(true);
+        });
+        card.querySelector("#btn-copy-family-invite")?.addEventListener("click", async () => {
+          const code = familyLatestInvite?.inviteCode || "";
+          if (!code) return;
+          try { await navigator.clipboard.writeText(code); notify("Invite code copied."); } catch (_) { notify(`Code: ${code}`); }
+        });
+        card.querySelector("#family-join-form")?.addEventListener("submit", async (ev) => {
+          ev.preventDefault();
+          const code = joinCodeInput?.value.trim().toUpperCase() || "";
+          const name = card.querySelector("#family-join-name")?.value.trim() || S.profile?.name || "Member";
+          if (!cloudAuth?.user?.id) {
+            if (joinFormError) { joinFormError.textContent = "Sign in with your account first to join a family circle."; joinFormError.hidden = false; }
+            return;
+          }
+          if (!code) {
+            joinCodeInput?.classList.add("is-invalid");
+            if (joinCodeError) { joinCodeError.textContent = "Enter the 8-character invite code."; joinCodeError.hidden = false; }
+            joinCodeInput?.focus();
+            return;
+          }
+          try {
+            await requestJson("/api/family/join", { code, displayName: name }, undefined, 15000);
+            familyLatestInvite = null;
+            familyInviteAutoRequested = false;
+            await fetchFamilyCircleOverview(true);
+            notify("Joined family circle.");
+          } catch (err) {
+            const msg = err?.message || "Could not join family circle.";
+            if (joinFormError) { joinFormError.textContent = msg; joinFormError.hidden = false; }
+          }
+        });
+        card.querySelectorAll("[data-family-revoke]").forEach((btn) => {
+          btn.addEventListener("click", async () => {
+            const memberUserId = btn.dataset.familyRevoke;
+            if (!memberUserId) return;
+            try {
+              await requestJson("/api/family/revoke", { memberUserId }, undefined, 15000);
+              await fetchFamilyCircleOverview(true);
+              notify("Member access revoked immediately.");
+            } catch (err) {
+              notify(err?.message || "Could not revoke access.", true);
+            }
+          });
+        });
+        if (cloudAuth?.user?.id) {
+          ensureFamilyCirclePolling();
+          if (!familyCircleOverview) void fetchFamilyCircleOverview(true);
+          if (!familyLatestInvite?.inviteCode && !familyInviteAutoRequested && !familyInviteBusy) {
+            familyInviteAutoRequested = true;
+            void createFamilyInviteCode(false);
+          }
+        }
       }
 
       function renderFamilyRecordsPage() {
         const el = $("#page-family-records-content");
         if (!el) return;
         const members = S.familyMembers || [];
-        if (!S.familyRole || !members.length) {
-          el.innerHTML = `<header class="feature-page-head"><div><h1>Family health records</h1><p>Each family member has their own records, separate from yours.</p></div></header>
-            <section class="family-section family-records-empty">
-              <h2>Set up family profiles</h2>
-              <p>Add your family members once so everyone’s prescriptions and lab reports stay in their own workspace.</p>
-              <button class="btn-sm btn-pri" type="button" id="family-records-setup">Set up family</button>
-            </section>`;
-          el.querySelector("#family-records-setup").onclick = () => switchPage("family");
-          return;
-        }
-        let member = members.find((item) => item.id === S.familySelectedMemberId) || members[0];
-        S.familySelectedMemberId = member.id;
-        const relationLabel = familyRelations.find(([value]) => value === member.relation)?.[1] || "Family member";
-        const memberName = member.name || relationLabel;
-        const allRecords = [...(member.records || [])].sort((a, b) => (b.date || "").localeCompare(a.date || ""));
+        let member = members.find((item) => item.id === S.familySelectedMemberId) || members[0] || null;
+        if (member) S.familySelectedMemberId = member.id;
+        const relationLabel = member ? (familyRelations.find(([value]) => value === member.relation)?.[1] || "Family member") : "";
+        const memberName = member ? (member.name || relationLabel) : "";
+        const allRecords = member ? [...(member.records || [])].sort((a, b) => (b.date || "").localeCompare(a.date || "")) : [];
         const query = familyRecordQuery.trim().toLocaleLowerCase();
         const filteredRecords = query
           ? allRecords.filter((r) => [r.title, r.facility, r.date, r.recordType].join(" ").toLocaleLowerCase().includes(query))
@@ -3894,78 +4123,121 @@
         const savedNoticeHtml = familyJustSavedBanner
           ? `<div class="family-saved-banner" role="status"><span>✓ ${esc(familyJustSavedBanner)}</span><button type="button" class="family-saved-dismiss" aria-label="Dismiss saved confirmation">×</button></div>`
           : "";
-        el.innerHTML = `<header class="feature-page-head family-records-head">
-            <div>
-              <h1>Family health records</h1>
-              <p>Each person’s reports stay separate from your medical records.</p>
-            </div>
-            <button class="btn-sm btn-sec" type="button" id="edit-family-profiles">Edit family</button>
-          </header>
-          ${savedNoticeHtml}
-          <nav class="family-switcher" aria-label="Switch family member">${members.map((item) => {
-            const itemRelation = familyRelations.find(([value]) => value === item.relation)?.[1] || "Member";
-            const itemName = item.name || itemRelation;
-            const count = (item.records || []).length;
-            return `<button type="button" class="family-switcher-pill${item.id === member.id ? " selected" : ""}" data-family-record-member="${esc(item.id)}" aria-pressed="${item.id === member.id}"><span class="family-avatar family-avatar-sm">${renderMemberAvatarHtml(item.photo, itemName, itemRelation)}</span><span class="family-switcher-copy"><b>${esc(itemName)}</b><small>${count} report${count === 1 ? "" : "s"}</small></span></button>`;
-          }).join("")}</nav>
-          <section class="family-section family-records-panel">
-            <div class="family-records-panel-head">
-              <div class="family-records-person">
-                <span class="family-avatar">${renderMemberAvatarHtml(member.photo, memberName, relationLabel)}</span>
-                <div>
-                  <h2>${esc(memberName)}’s records</h2>
-                  <p>${esc(relationLabel)}${member.age ? ` · Age ${esc(member.age)}` : ""}</p>
-                </div>
-              </div>
-              <label class="btn-sm btn-pri family-report-upload" for="family-report-file">＋ Add report for ${esc(memberName)}</label>
-              <input id="family-report-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
-            </div>
-            ${allRecords.length === 0 ? `
-              <div class="family-health-record-empty">
-                <b>No reports for ${esc(memberName)} yet</b>
-                <p>Add a prescription, lab report, or health document to keep it under ${esc(memberName)}’s profile.</p>
-              </div>
-            ` : `
-              <div class="records-workspace family-records-workspace" data-mobile-detail="${familyMobileDetailOpen ? "true" : "false"}">
-                <div class="records-list-pane">
-                  <div class="record-library">
-                    <label class="sr-only" for="family-record-search">Search ${esc(memberName)}’s records</label>
-                    <input id="family-record-search" type="search" placeholder="Search ${esc(memberName)}’s reports" value="${esc(familyRecordQuery)}">
-                    <div class="record-results" id="family-record-results">
-                      ${filteredRecords.length ? filteredRecords.map((record) => {
-                        const needsReview = Boolean(record.reviewRequired || (record.medicines || []).some((m) => isMedicineLowConfidence(m)));
-                        const metaText = [record.facility, record.date ? formatDisplayDate(record.date) : ""].filter(Boolean).join(" · ") || record.recordType || "Health report";
-                        return `<button type="button" class="record-choice" data-family-record-id="${esc(record.id)}" aria-pressed="${selectedRecord?.id === record.id}"><span class="record-choice-title">${esc(record.title || record.recordType || "Health report")}</span><span class="record-choice-meta">${esc(metaText)}</span>${needsReview ? `<span class="needs-review-pill record-choice-status">Needs review</span>` : ""}</button>`;
-                      }).join("") : `<p class="note">No matching reports for ${esc(memberName)}.</p>`}
-                    </div>
+        const foldersSectionHtml = members.length
+          ? `<nav class="family-switcher" aria-label="Switch family member">${members.map((item) => {
+              const itemRelation = familyRelations.find(([value]) => value === item.relation)?.[1] || "Member";
+              const itemName = item.name || itemRelation;
+              const count = (item.records || []).length;
+              return `<button type="button" class="family-switcher-pill${item.id === member.id ? " selected" : ""}" data-family-record-member="${esc(item.id)}" aria-pressed="${item.id === member.id}"><span class="family-avatar family-avatar-sm">${renderMemberAvatarHtml(item.photo, itemName, itemRelation)}</span><span class="family-switcher-copy"><b>${esc(itemName)}</b><small>${count} report${count === 1 ? "" : "s"}</small></span></button>`;
+            }).join("")}</nav>
+            <section class="family-section family-records-panel">
+              <div class="family-records-panel-head">
+                <div class="family-records-person">
+                  <span class="family-avatar">${renderMemberAvatarHtml(member.photo, memberName, relationLabel)}</span>
+                  <div>
+                    <h2>${esc(memberName)}’s records</h2>
+                    <p>${esc(relationLabel)}${member.age ? ` · Age ${esc(member.age)}` : ""}</p>
                   </div>
                 </div>
-                <div class="records-detail-pane">
-                  <button class="btn-sm btn-sec records-mobile-back" id="family-mobile-back" type="button">← ${esc(memberName)}’s reports</button>
-                  ${selectedRecord ? `<article class="family-health-record rec-card">
-                    <div class="family-health-record-meta"><span>${esc(selectedRecord.recordType || "Medical report")}</span><time>${esc(selectedRecord.date ? formatDisplayDate(selectedRecord.date) : "Date not shown")}</time></div>
-                    <h3>${esc(selectedRecord.title || selectedRecord.recordType || "Health report")}</h3>
-                    ${selectedRecord.facility ? `<p class="family-record-source">${esc(selectedRecord.facility)}${selectedRecord.doctorName ? ` · ${esc(selectedRecord.doctorName)}` : ""}</p>` : ""}
-                    ${selectedRecord.summary ? `<p>${esc(selectedRecord.summary)}</p>` : ""}
-                    ${selectedRecord.diagnoses?.length ? `<p><b>Conditions written in report:</b> ${esc(dedupeConditions(selectedRecord.diagnoses).join(" · "))}</p>` : ""}
-                    ${selectedRecord.bodySite ? `<p><b>Body area:</b> ${esc(selectedRecord.bodySite)}</p>` : ""}
-                    ${selectedRecord.injuryDescription ? `<p><b>Injury:</b> ${esc(selectedRecord.injuryDescription)}</p>` : ""}
-                    ${selectedRecord.labTests?.length ? `<details open><summary>Recorded lab results (${selectedRecord.labTests.length})</summary><ul>${selectedRecord.labTests.map((test) => `<li><b>${esc(test.test || "Test")}:</b> ${esc([test.value, test.unit].filter(Boolean).join(" "))}${test.status ? ` · ${esc(test.status)}` : ""}</li>`).join("")}</ul></details>` : ""}
-                    ${selectedRecord.medicines?.length ? `<details open><summary>Medicines listed (${selectedRecord.medicines.length})</summary><ul>${selectedRecord.medicines.map((medicine) => `<li><b>${esc(medicine.name || "Medicine")}</b>${medicine.dosage ? ` · ${esc(medicine.dosage)}` : ""}${medicine.frequency ? ` · ${esc(formatScheduleFreq(medicine.frequency))}` : ""}</li>`).join("")}</ul></details>` : ""}
-                    ${selectedRecord.verbatimTranscription ? `<details><summary>View extracted report text</summary><pre>${esc(selectedRecord.verbatimTranscription)}</pre></details>` : ""}
-                    ${selectedRecord.selfCareTips?.length ? `<details><summary>Care suggestions from this report</summary><ul>${[...new Set(selectedRecord.selfCareTips)].map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul></details>` : ""}
-                    ${selectedRecord.fileUrl ? `<p><a class="btn-sm btn-sec" href="${esc(resolveStoredFileUrl(selectedRecord.fileUrl))}&download=1" download="${esc(selectedRecord.fileName || "family-record")}">Download original file</a></p>` : ""}
-                    <small>Report details are extracted from the uploaded document. Confirm medical instructions with ${esc(memberName)}’s clinician.</small>
-                  </article>` : ""}
-                </div>
+                <label class="btn-sm btn-pri family-report-upload" for="family-report-file">＋ Add report for ${esc(memberName)}</label>
+                <input id="family-report-file" type="file" accept="application/pdf,image/png,image/jpeg,image/webp" hidden>
               </div>
-            `}
-          </section>`;
+              ${allRecords.length === 0 ? `
+                <div class="family-health-record-empty">
+                  <b>No reports for ${esc(memberName)} yet</b>
+                  <p>Add a prescription, lab report, or health document to keep it under ${esc(memberName)}’s profile.</p>
+                </div>
+              ` : `
+                <div class="records-workspace family-records-workspace" data-mobile-detail="${familyMobileDetailOpen ? "true" : "false"}">
+                  <div class="records-list-pane">
+                    <div class="record-library">
+                      <label class="sr-only" for="family-record-search">Search ${esc(memberName)}’s records</label>
+                      <input id="family-record-search" type="search" placeholder="Search ${esc(memberName)}’s reports" value="${esc(familyRecordQuery)}">
+                      <div class="record-results" id="family-record-results">
+                        ${filteredRecords.length ? filteredRecords.map((record) => {
+                          const needsReview = Boolean(record.reviewRequired || (record.medicines || []).some((m) => isMedicineLowConfidence(m)));
+                          const metaText = [record.facility, record.date ? formatDisplayDate(record.date) : ""].filter(Boolean).join(" · ") || record.recordType || "Health report";
+                          return `<button type="button" class="record-choice" data-family-record-id="${esc(record.id)}" aria-pressed="${selectedRecord?.id === record.id}"><span class="record-choice-title">${esc(record.title || record.recordType || "Health report")}</span><span class="record-choice-meta">${esc(metaText)}</span>${needsReview ? `<span class="needs-review-pill record-choice-status">Needs review</span>` : ""}</button>`;
+                        }).join("") : `<p class="note">No matching reports for ${esc(memberName)}.</p>`}
+                      </div>
+                    </div>
+                  </div>
+                  <div class="records-detail-pane">
+                    <button class="btn-sm btn-sec records-mobile-back" id="family-mobile-back" type="button">← ${esc(memberName)}’s reports</button>
+                    ${selectedRecord ? `<article class="family-health-record rec-card">
+                      <div class="family-health-record-meta"><span>${esc(selectedRecord.recordType || "Medical report")}</span><time>${esc(selectedRecord.date ? formatDisplayDate(selectedRecord.date) : "Date not shown")}</time></div>
+                      <h3>${esc(selectedRecord.title || selectedRecord.recordType || "Health report")}</h3>
+                      ${selectedRecord.facility ? `<p class="family-record-source">${esc(selectedRecord.facility)}${selectedRecord.doctorName ? ` · ${esc(selectedRecord.doctorName)}` : ""}</p>` : ""}
+                      ${selectedRecord.summary ? `<p>${esc(selectedRecord.summary)}</p>` : ""}
+                      ${selectedRecord.diagnoses?.length ? `<p><b>Conditions written in report:</b> ${esc(dedupeConditions(selectedRecord.diagnoses).join(" · "))}</p>` : ""}
+                      ${selectedRecord.bodySite ? `<p><b>Body area:</b> ${esc(selectedRecord.bodySite)}</p>` : ""}
+                      ${selectedRecord.injuryDescription ? `<p><b>Injury:</b> ${esc(selectedRecord.injuryDescription)}</p>` : ""}
+                      ${selectedRecord.labTests?.length ? `<details open><summary>Recorded lab results (${selectedRecord.labTests.length})</summary><ul>${selectedRecord.labTests.map((test) => `<li><b>${esc(test.test || "Test")}:</b> ${esc([test.value, test.unit].filter(Boolean).join(" "))}${test.status ? ` · ${esc(test.status)}` : ""}</li>`).join("")}</ul></details>` : ""}
+                      ${selectedRecord.medicines?.length ? `<details open><summary>Medicines listed (${selectedRecord.medicines.length})</summary><ul>${selectedRecord.medicines.map((medicine) => `<li><b>${esc(medicine.name || "Medicine")}</b>${medicine.dosage ? ` · ${esc(medicine.dosage)}` : ""}${medicine.frequency ? ` · ${esc(formatScheduleFreq(medicine.frequency))}` : ""}</li>`).join("")}</ul></details>` : ""}
+                      ${selectedRecord.verbatimTranscription ? `<details><summary>View extracted report text</summary><pre>${esc(selectedRecord.verbatimTranscription)}</pre></details>` : ""}
+                      ${selectedRecord.selfCareTips?.length ? `<details><summary>Care suggestions from this report</summary><ul>${[...new Set(selectedRecord.selfCareTips)].map((tip) => `<li>${esc(tip)}</li>`).join("")}</ul></details>` : ""}
+                      ${isSafeFileDownloadUrl(selectedRecord.fileUrl) ? `<p><a class="btn-sm btn-sec" href="${esc(resolveStoredFileUrl(selectedRecord.fileUrl))}&download=1" download="${esc(selectedRecord.fileName || "family-record")}">Download original file</a></p>` : ""}
+                      <small>Report details are extracted from the uploaded document. Confirm medical instructions with ${esc(memberName)}’s clinician.</small>
+                    </article>` : ""}
+                  </div>
+                </div>
+              `}
+            </section>`
+          : `<section class="family-section family-records-panel family-records-quiet">
+              <div class="family-records-quiet-row">
+                <div>
+                  <h2>Separate family reports (on this device)</h2>
+                  <p>Keep another family member’s prescriptions and lab reports organized separately from yours.</p>
+                </div>
+                <button class="btn-sm btn-sec" type="button" id="family-records-add-btn">＋ Add family member</button>
+              </div>
+            </section>`;
+
+        el.innerHTML = `<header class="feature-page-head family-records-head">
+            <div>
+              <h1>Family</h1>
+              <p>Connect by QR or code for dose-status alerts, and keep separate family health reports below.</p>
+            </div>
+            <button class="btn-sm btn-sec" type="button" id="edit-family-profiles" aria-expanded="${familyInlineEditorOpen ? "true" : "false"}">${familyInlineEditorOpen ? "Hide member editor" : "Manage members"}</button>
+          </header>
+          ${savedNoticeHtml}
+          <div id="family-circle-slot"></div>
+          <div class="family-inline-editor-wrap" id="family-inline-editor" ${familyInlineEditorOpen ? "" : "hidden"}></div>
+          ${foldersSectionHtml}`;
+
         familyJustSavedBanner = "";
+        mountFamilyCircleSection(el);
+
+        const editorHost = el.querySelector("#family-inline-editor");
+        if (familyInlineEditorOpen && editorHost) {
+          renderFamilyMemberEditorContent(editorHost, {
+            onSaved: () => {
+              familyInlineEditorOpen = false;
+              renderFamilyRecordsPage();
+            },
+            onCancel: () => {
+              familyInlineEditorOpen = false;
+              renderFamilyRecordsPage();
+            },
+          });
+        }
+
         el.querySelector(".family-saved-dismiss")?.addEventListener("click", () => {
           el.querySelector(".family-saved-banner")?.remove();
         });
-        el.querySelector("#edit-family-profiles").onclick = () => switchPage("family");
+        const toggleEditor = () => {
+          familyInlineEditorOpen = !familyInlineEditorOpen;
+          renderFamilyRecordsPage();
+          if (familyInlineEditorOpen) {
+            el.querySelector("#family-inline-editor")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+          }
+        };
+        el.querySelector("#edit-family-profiles")?.addEventListener("click", toggleEditor);
+        el.querySelector("#family-records-add-btn")?.addEventListener("click", () => {
+          familyInlineEditorOpen = true;
+          renderFamilyRecordsPage();
+          el.querySelector("#family-inline-editor")?.scrollIntoView({ behavior: "smooth", block: "nearest" });
+        });
         el.querySelectorAll("[data-family-record-member]").forEach((button) => button.addEventListener("click", () => {
           S.familySelectedMemberId = button.dataset.familyRecordMember;
           familyRecordQuery = "";
@@ -3993,10 +4265,10 @@
           familyMobileDetailOpen = false;
           renderFamilyRecordsPage();
         });
-        el.querySelector("#family-report-file").addEventListener("change", (event) => {
+        el.querySelector("#family-report-file")?.addEventListener("change", (event) => {
           const file = event.target.files?.[0];
           event.target.value = "";
-          if (file) confirmUploadFile(file, member.id, () => el.querySelector("#family-report-file")?.click());
+          if (file && member) confirmUploadFile(file, member.id, () => el.querySelector("#family-report-file")?.click());
         });
         const famView = $("#view-family-records");
         if (famView && !famView.dataset.dropBound) {
@@ -4834,78 +5106,742 @@
         refreshWatchHealthConnectState();
       }
 
-      function renderHealthDetailsPage() {
-        const el = $("#page-details-content");
-        if (!el) return;
-        const record = S.records.find((r) => r.id === S.curRecord && !isDemo(r));
-        const localToday = new Date(Date.now() - new Date().getTimezoneOffset() * 60000).toISOString().slice(0, 10);
-        const daysSince = (date) => {
-          const start = new Date(`${date}T12:00:00`);
-          return Number.isNaN(start.getTime()) ? null : Math.max(0, Math.floor((Date.now() - start.getTime()) / 86400000));
-        };
-        const footSvg = (site) => {
-          const [x, y] = /toe|front/.test(site) ? [99, 53] : /heel|back/.test(site) ? [65, 163] : /sole|bottom|plantar/.test(site) ? [78, 145] : [91, 119];
-          return `<svg class="body-map-foot" viewBox="0 0 140 190" role="img" aria-label="Simple foot diagram with the selected body area highlighted"><path d="M61 174c-12-6-15-17-12-31l10-45c2-11 2-25 3-38l2-30c1-10 8-12 12-3l5 28 3-35c1-9 9-11 12-2l3 33 5-26c2-9 10-9 12 0l-2 40c10-1 17 6 15 17l-9 54c-4 23-17 38-38 43-8 2-15 0-21-5z" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round"/><path d="M64 103l14 15 20-3 23-4M62 119l15 13 20-3 19-4M58 139l17 10 19-3 15-5M65 98l1-35m13 48 1-51m17 48 2-46m17 43 3-34" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="8" class="body-map-injury"/><path d="M${x-4} ${y}h8m-4-4v8" stroke="white" stroke-width="2"/></svg>`;
-        };
-        const trackingRecords = personalRecords().filter((r) => r.injuryDescription || r.diagnoses.length || r.bodySite);
-        const itemCards = trackingRecords.map((recordItem) => {
-          const progress = S.healthItems.find((item) => item.recordId === recordItem.id);
-          const label = recordItem.injuryDescription || dedupeConditions(recordItem.diagnoses).join(" · ");
-          const map = hasDocumentedBodySite(recordItem) ? anatomyImage(recordItem) : "";
-          const severity = recordItem.documentedSeverity;
-          const started = recordItem.injuryStartDate;
-          const days = started ? daysSince(started) : null;
-          const isInjury = Boolean(recordItem.injuryDescription);
-          return `<article class="health-item-card ${progress?.healed ? "is-healed" : ""}">
-            ${map ? `<div class="health-item-visual">${map}${severity ? `<span class="severity-pill severity-${severity}">${severity === "serious" ? "Serious" : severity === "medium" ? "Medium" : "Low"} · stated in record</span>` : ""}</div>` : ""}
-            <div class="health-item-copy"><span class="health-source-tag">From uploaded record · ${esc(recordItem.date ? formatDisplayDate(recordItem.date) : "date not shown")}</span><h3>${esc(label || "Health concern")}</h3>${recordItem.bodySite ? `<p><b>Area:</b> ${esc(recordItem.bodySite)}</p>` : ""}${recordItem.cause ? `<p><b>Cause stated:</b> ${esc(recordItem.cause)}</p>` : ""}${severity ? `<p><b>Severity stated:</b> ${esc(severity)}</p>` : ""}<p><b>Started:</b> ${started ? `${esc(formatDisplayDate(started))}${days === null ? "" : ` · ${days} day${days === 1 ? "" : "s"} tracked`}` : "Not stated in this upload"}</p>${isInjury ? `<div class="healing-status">${progress?.healed ? "Marked healed by you" : "In progress · based on your update"}</div><button class="btn-sm ${progress?.healed ? "btn-sec" : "btn-pri"}" type="button" data-healed="${esc(recordItem.id)}">${progress?.healed ? "Mark in progress" : "Mark as healed"}</button>` : ""}<button class="btn-sm btn-sec" type="button" data-record-open="${esc(recordItem.id)}">View full result</button></div>
-          </article>`;
-        }).join("");
-        const visitRecords = personalRecords()
-          .slice()
-          .sort((a, b) => (b.date || "").localeCompare(a.date || ""));
-        const visitRecordRows = visitRecords.slice(0, 8).map((r) =>
-          `<li><b>${esc(r.date ? formatDisplayDate(r.date) : "Date not shown")}</b> · ${esc(r.recordType || "Medical record")}: ${esc(r.title || "Untitled record")}${r.facility ? ` · ${esc(r.facility)}` : ""}${r.diagnoses?.length ? `<br><span>Conditions written in record: ${esc(dedupeConditions(r.diagnoses).join(", "))}</span>` : ""}</li>`,
-        ).join("");
-        const visitLabs = visitRecords.flatMap((r) =>
-          (r.labTests || []).filter((t) => !t.needsReview).map((t) => ({ record: r, test: t })),
-        ).slice(0, 16).map(({ record: r, test: t }) =>
-          `<li><b>${esc(t.test || "Test")}</b>: ${esc([t.value, t.unit].filter(Boolean).join(" ") || "Value not available")}${t.status && t.status !== "UNKNOWN" ? ` · ${esc(t.status)} as recorded` : ""}<br><span>${esc(r.date ? formatDisplayDate(r.date) : "Date not shown")} · ${esc(r.title || r.recordType || "Uploaded record")}${t.referenceRange ? ` · Reference range as printed: ${esc(t.referenceRange)}` : ""}</span></li>`,
-        ).join("");
-        const visitSummaryHtml = `<section class="doctor-visit-summary" id="doctor-visit-summary" aria-labelledby="doctor-visit-summary-title">
-          <div class="doctor-visit-summary-toolbar"><div><h2 id="doctor-visit-summary-title">Doctor visit summary</h2><p>Prepared from your uploaded records. Check it before sharing.</p></div><button class="btn-sm btn-pri" type="button" id="print-visit-summary" ${visitRecords.length ? "" : "disabled"}>Print summary</button></div>
-          <div class="doctor-visit-summary-sheet"><header><h2>Health record summary</h2><p>Generated ${esc(formatDisplayDate(localToday))}</p></header>
-            ${S.profile?.name ? `<p><b>Profile name:</b> ${esc(S.profile.name)}</p>` : ""}
-            ${S.profile?.abhaNumber ? `<p><b>ABHA number (saved locally, unverified):</b> ${esc(S.profile.abhaNumber)}</p>` : ""}
-            <h3>Recent uploaded records</h3>${visitRecordRows ? `<ul>${visitRecordRows}</ul>` : `<p>No uploaded records yet.</p>`}
-            <h3>Recorded lab results</h3>${visitLabs ? `<ul>${visitLabs}</ul>` : `<p>No lab results are available in the uploaded records.</p>`}
-            <p class="doctor-visit-summary-note">This is an automatically assembled record summary, not a diagnosis or treatment plan. Confirm important details with your clinician.</p>
-          </div>
-        </section>`;
-        el.innerHTML = `<header class="health-details-header"><h1 class="page-title">Health details &amp; progress</h1><p class="page-desc">A place to understand what your records say and keep your own progress notes. Document findings are shown separately from details you add.</p></header>
-          ${record ? `<section class="health-record-summary"><div><span class="health-source-tag">From your selected record · ${esc(record.date ? formatDisplayDate(record.date) : "date not shown")}</span><h2>${esc(record.title || record.recordType)}</h2><p>${esc(record.summary || "No plain-language summary was extracted.")}</p>${record.diagnoses?.length ? `<p><b>Condition or diagnosis written in record:</b> ${esc(dedupeConditions(record.diagnoses).join(" · "))}</p>` : `<p><b>No diagnosis was clearly extracted.</b> This app will not guess the condition from an unclear document.</p>`}${record.bodySite ? `<p><b>Body area stated in the document:</b> ${esc(record.bodySite)}</p>` : ""}${record.injuryDescription ? `<p><b>Symptom or area described in the document:</b> ${esc(record.injuryDescription)}</p>` : ""}${record.cause ? `<p><b>Cause stated in the document:</b> ${esc(record.cause)}</p>` : ""}${record.abnormalExplanation ? `<details><summary>What the report says about results</summary><p>${esc(record.abnormalExplanation)}</p><small>Lab reference ranges can vary and results need your clinician’s context.</small></details>` : ""}<button class="btn-sm btn-pri" type="button" id="ask-record-guidance">Help me understand this</button></div><button class="btn-sm btn-sec" type="button" id="details-view-record">View original record</button></section>` : `<section class="health-record-summary"><div><h2>Choose a report for its details</h2><p>Upload or open a medical record to see the extracted information here.</p></div><button class="btn-sm btn-pri" type="button" id="details-go-records">Open records</button></section>`}
-          <section class="health-tracker-section"><div class="health-section-head"><div><h2>Conditions &amp; findings from your uploads</h2><p>This tracker uses details explicitly stated in your records. Missing dates, areas, and severity stay blank rather than being guessed or requested again.</p></div></div>
-            <div class="health-items-list">${itemCards || renderEmptyStateHtml({ title: "No documented conditions yet", description: "Upload a medical report or prescription in Records to track stated conditions and progress.", iconSvg: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><path d="M19.5 8.5c0 5-7.5 10.5-7.5 10.5S4.5 13.5 4.5 8.5A4.2 4.2 0 0 1 12 6a4.2 4.2 0 0 1 7.5 2.5Z"/><path d="M8.5 11.5h2l1.2-2.5 1.6 4.2 1.2-1.7h1.5"/></svg>' })}</div>
-          </section>
-          ${visitSummaryHtml}
-          <p class="health-safety-note">Mr.Doc helps organize information; it cannot confirm a diagnosis, judge injury severity, or replace your clinician. For urgent symptoms or a serious injury, contact local medical services.</p>`;
-        $("#details-view-record")?.addEventListener("click", () => switchPage("records"));
-        $("#details-go-records")?.addEventListener("click", () => switchPage("records"));
-        $("#ask-record-guidance")?.addEventListener("click", () => {
-          const context = [record.title, record.summary, record.diagnoses.join("; "), record.abnormalExplanation].filter(Boolean).join(". ").slice(0, 1800);
-          const prompt = `Help me understand this health record in simple terms. First say what the record explicitly states, then explain what it may mean in general, safe next steps, and relevant day-to-day or food considerations if they apply. Do not infer an organ problem, diagnosis, or severity that is not written here. Explain when personal advice needs my clinician to tailor it. Record text: ${context}`;
-          newChat(); switchPage("chat"); send(prompt);
+      let routineSelectedDate = "";
+      let routineServerSynced = false;
+      let routinePendingSyncCount = 0;
+      const routineOfflineStore = window.MrDocRoutineUI?.createOfflineStore?.() || null;
+
+      async function cacheRoutineScheduleOffline() {
+        if (!routineOfflineStore) return;
+        await routineOfflineStore.cacheTodaySchedule(S.doseEvents || [], Date.now());
+      }
+
+      async function flushOfflineTakenQueue() {
+        if (!routineOfflineStore || !cloudAuth?.user?.id || navigator.onLine === false) return;
+        const result = await routineOfflineStore.flushPendingTakenMarks(async (item) => {
+          const res = await requestJson("/api/routine/dose", {
+            eventId: item.id,
+            action: "taken",
+            markedAt: item.timestamp,
+          }, undefined, 15000);
+          if (res?.doseEvent?.id) {
+            const target = (S.doseEvents || []).find((e) => e.id === item.id);
+            if (target) Object.assign(target, res.doseEvent);
+          }
         });
-        el.querySelectorAll("[data-healed]").forEach((button) => button.addEventListener("click", () => {
-          let item = S.healthItems.find((x) => x.recordId === button.dataset.healed);
-          if (!item) { item = { id: button.dataset.healed, recordId: button.dataset.healed, healed: false }; S.healthItems.push(item); }
-          item.healed = !item.healed; item.healedAt = item.healed ? new Date().toISOString() : ""; save(); renderHealthDetailsPage();
+        routinePendingSyncCount = result.remaining;
+        if (result.synced > 0) {
+          save();
+          if (activePage === "routine") renderRoutinePage();
+        }
+      }
+
+      window.addEventListener("online", () => {
+        void flushOfflineTakenQueue().then(() => syncRoutineDosesFromServer(true));
+      });
+      window.addEventListener("offline", () => {
+        if (activePage === "routine") renderRoutinePage();
+      });
+
+      async function syncRoutineDosesFromServer(force = false) {
+        if (!cloudAuth?.user?.id) {
+          if (routineOfflineStore && !(S.doseEvents || []).length) {
+            const cached = await routineOfflineStore.readTodaySchedule();
+            if (cached.length) {
+              S.doseEvents = cached;
+              save();
+              if (activePage === "routine") renderRoutinePage();
+            }
+          }
+          return;
+        }
+        if (routineServerSynced && !force) return;
+        routineServerSynced = true;
+        await flushOfflineTakenQueue();
+        try {
+          const res = await requestJson("/api/routine/doses", undefined, undefined, 15000);
+          if (Array.isArray(res?.doseEvents)) {
+            const byId = new Map((S.doseEvents || []).map((e) => [e.id, e]));
+            for (const ev of res.doseEvents) {
+              if (!ev || !ev.id) continue;
+              const prev = byId.get(ev.id);
+              if (prev && prev.status === "taken" && ev.status === "taken" && window.MrDocRoutineUI?.mergeTakenTimestamp) {
+                ev.markedAt = window.MrDocRoutineUI.mergeTakenTimestamp(prev.markedAt, ev.markedAt);
+              }
+              byId.set(ev.id, ev);
+            }
+            S.doseEvents = [...byId.values()];
+            save();
+            await cacheRoutineScheduleOffline();
+            if (activePage === "routine") renderRoutinePage();
+          }
+        } catch (_) {
+          if (routineOfflineStore && !(S.doseEvents || []).length) {
+            const cached = await routineOfflineStore.readTodaySchedule();
+            if (cached.length) {
+              S.doseEvents = cached;
+              save();
+              if (activePage === "routine") renderRoutinePage();
+            }
+          }
+        }
+      }
+
+      async function markRoutineDoseEvent(eventId, action) {
+        const target = (S.doseEvents || []).find((ev) => ev.id === eventId);
+        if (!target) return;
+        const nowIso = new Date().toISOString();
+        const rStrings = window.MrDocRoutineUI?.getRoutineStrings?.(S.lang) || {};
+        if (action === "taken") {
+          target.status = "taken";
+          target.markedAt = window.MrDocRoutineUI?.mergeTakenTimestamp
+            ? window.MrDocRoutineUI.mergeTakenTimestamp(target.markedAt, nowIso)
+            : (target.markedAt || nowIso);
+          target.snoozedUntil = "";
+          const rem = (S.reminders || []).find((r) => r.id === target.reminderId);
+          if (rem) {
+            const dateKey = window.MrDocRoutineUI?.localDateKey?.(target.scheduledAt) || new Date().toLocaleDateString("en-CA");
+            rem.takenDates = [...new Set([...(rem.takenDates || []), dateKey])];
+          }
+          notify(`${target.medicineName}: ${rStrings.markedTaken || "Marked taken"}`);
+        } else if (action === "snooze") {
+          target.status = "snoozed";
+          target.snoozedUntil = new Date(Date.now() + 15 * 60 * 1000).toISOString();
+          notify(`${target.medicineName}: ${rStrings.snoozed || "Snoozed"}`);
+        }
+        save();
+        await cacheRoutineScheduleOffline();
+        syncReminderBadge();
+        if (activePage === "routine") renderRoutinePage();
+        if (cloudAuth?.user?.id) {
+          const isOfflineNow = navigator.onLine === false;
+          if (isOfflineNow && action === "taken" && routineOfflineStore) {
+            await routineOfflineStore.queueTakenMark(eventId, target.markedAt);
+            const q = await routineOfflineStore.listPendingTakenMarks();
+            routinePendingSyncCount = q.length;
+            if (activePage === "routine") renderRoutinePage();
+            return;
+          }
+          try {
+            const res = await requestJson("/api/routine/dose", {
+              eventId,
+              action,
+              snoozeMinutes: 15,
+              ...(action === "taken" ? { markedAt: target.markedAt } : {}),
+            }, undefined, 15000);
+            if (res?.doseEvent?.id) {
+              Object.assign(target, res.doseEvent);
+              save();
+              await cacheRoutineScheduleOffline();
+              if (activePage === "routine") renderRoutinePage();
+            }
+          } catch (_) {
+            if (action === "taken" && routineOfflineStore) {
+              await routineOfflineStore.queueTakenMark(eventId, target.markedAt);
+              const q = await routineOfflineStore.listPendingTakenMarks();
+              routinePendingSyncCount = q.length;
+              if (activePage === "routine") renderRoutinePage();
+            }
+          }
+        }
+      }
+
+      function renderRoutinePage() {
+        const el = $("#page-routine-content");
+        if (!el || !window.MrDocRoutineUI) return;
+        const recs = personalRecords();
+        const uiLang = activeVoiceLang?.() || S.lang || "en";
+        el.innerHTML = (window.MrDocRoutineUI.renderMissedDoseAlertsHtml?.(familyCircleOverview?.alerts) || "") + window.MrDocRoutineUI.renderRoutineDashboardHtml({
+          doseEvents: S.doseEvents || [],
+          records: recs,
+          profileName: S.profile?.name || "",
+          selectedDate: routineSelectedDate,
+          nowMs: Date.now(),
+          canCreateFromRecord: recs.length > 0,
+          lang: S.lang || "en",
+          isOffline: typeof navigator !== "undefined" && navigator.onLine === false,
+          pendingSyncCount: routinePendingSyncCount,
+        });
+        ensureFamilyCirclePolling();
+        el.querySelectorAll("[data-bar-pct]").forEach((bar) => {
+          bar.style.height = `${bar.dataset.barPct || 0}%`;
+        });
+        void cacheRoutineScheduleOffline();
+        el.querySelectorAll("[data-routine-date]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            routineSelectedDate = btn.dataset.routineDate || "";
+            renderRoutinePage();
+          });
+        });
+        el.querySelectorAll("[data-dose-action]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const id = btn.dataset.doseId;
+            const action = btn.dataset.doseAction;
+            if (id && action) void markRoutineDoseEvent(id, action);
+          });
+        });
+        el.querySelectorAll("[data-dose-listen]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            const dose = (S.doseEvents || []).find((e) => e.id === btn.dataset.doseListen);
+            if (!dose) return;
+            const rec = recs.find((r) => r.id === dose.recordId);
+            const speechStr = window.MrDocRoutineUI.buildDoseSpeechText
+              ? window.MrDocRoutineUI.buildDoseSpeechText(dose, rec, uiLang)
+              : `${dose.medicineName}`;
+            speakText(speechStr, "", true);
+          });
+        });
+        const openStart = () => {
+          const picked = recs.find((r) => r.id === S.curRecord) || recs[0];
+          if (picked) openRoutineWizard(picked);
+          else switchPage("records");
+        };
+        el.querySelector("#routine-new-btn")?.addEventListener("click", openStart);
+        el.querySelector("#routine-start-from-records")?.addEventListener("click", openStart);
+        if (cloudAuth?.user?.id && !routineServerSynced) {
+          void syncRoutineDosesFromServer(false);
+        }
+      }
+
+      async function captureSpokenNote(onTranscript, statusEl) {
+        if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+          const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+          if (!SR) {
+            notify("Microphone recording is not available in this browser.", true);
+            return;
+          }
+          const rec = new SR();
+          rec.lang = speechLanguage();
+          rec.interimResults = false;
+          if (statusEl) statusEl.textContent = "Listening… speak clearly";
+          rec.onresult = (e) => {
+            const txt = e.results?.[0]?.[0]?.transcript?.trim() || "";
+            if (txt) onTranscript(txt);
+            if (statusEl) statusEl.textContent = txt ? "Voice note captured." : "No speech detected.";
+          };
+          rec.onerror = () => {
+            if (statusEl) statusEl.textContent = "Could not capture voice note.";
+          };
+          rec.start();
+          return;
+        }
+        let stream;
+        try {
+          stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+        } catch (_) {
+          notify("Please allow microphone permission to record what was said.", true);
+          return;
+        }
+        const mimeType = ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((t) => MediaRecorder.isTypeSupported(t)) || "";
+        const chunks = [];
+        const recorder = mimeType ? new MediaRecorder(stream, { mimeType }) : new MediaRecorder(stream);
+        if (statusEl) statusEl.textContent = "Recording up to 10s… speak now";
+        recorder.ondataavailable = (e) => { if (e.data?.size) chunks.push(e.data); };
+        const stopAll = () => {
+          stream.getTracks().forEach((tr) => tr.stop());
+        };
+        const donePromise = new Promise((resolve) => {
+          recorder.onstop = async () => {
+            stopAll();
+            const blob = new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" });
+            if (!blob.size) {
+              if (statusEl) statusEl.textContent = "No audio recorded.";
+              resolve();
+              return;
+            }
+            if (statusEl) statusEl.textContent = "Transcribing your voice note…";
+            try {
+              const bytes = new Uint8Array(await blob.arrayBuffer());
+              let binary = "";
+              for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+                binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+              }
+              const res = await requestJson(CONFIG.transcribeEndpoint, {
+                audio: btoa(binary),
+                mimeType: (blob.type || mimeType || "audio/webm").split(";")[0],
+                language: speechLanguage().slice(0, 2),
+              }, undefined, 25000);
+              const txt = String(res?.text || "").trim();
+              if (txt) {
+                onTranscript(txt);
+                if (statusEl) statusEl.textContent = "Saved verbatim as your note.";
+              } else {
+                if (statusEl) statusEl.textContent = "Could not hear clear words. Try typing or speaking closer.";
+              }
+            } catch (err) {
+              if (statusEl) statusEl.textContent = err?.message || "Transcription unavailable; please type your note.";
+            }
+            resolve();
+          };
+        });
+        recorder.start(200);
+        setTimeout(() => {
+          if (recorder.state !== "inactive") recorder.stop();
+        }, 8000);
+        return donePromise;
+      }
+
+      function openRoutineWizard(record) {
+        const ui = window.MrDocRoutineUI;
+        if (!record || !ui) return;
+        let overlay = document.getElementById("routine-wizard-overlay");
+        if (!overlay) {
+          overlay = document.createElement("div");
+          overlay.id = "routine-wizard-overlay";
+          overlay.className = "modal-backdrop routine-wizard-backdrop";
+          overlay.hidden = true;
+          overlay.setAttribute("role", "dialog");
+          overlay.setAttribute("aria-modal", "true");
+          overlay.setAttribute("aria-labelledby", "routine-wizard-title");
+          document.body.appendChild(overlay);
+        }
+        const planMeds = (record.medicines || []).map((m, idx) => ({
+          medicineIndex: idx,
+          name: m.name || "",
+          strength: m.strength || m.dosage || "",
+          foodRule: /empty/i.test(m.timing || "") ? "Empty stomach" : /before/i.test(m.timing || "") ? "Before food" : "After food",
+          slots: ui.defaultSlotsFromFrequency(m.frequency || m.timing || ""),
+          durationDays: (() => { const d = String(m.duration || "").match(/(\d+)/); const n = d ? Number(d[1]) : null; return n && n <= 365 ? n : 7; })(),
+          confirmed: Boolean(m.userVerified && !m.needsReview && !isMedicineLowConfidence(m)),
+          included: true,
+          get userVerified() { return Boolean(record.medicines?.[idx]?.userVerified); },
+          get needsReview() { return Boolean(record.medicines?.[idx]?.needsReview || isMedicineLowConfidence(record.medicines?.[idx])); },
         }));
-        el.querySelectorAll("[data-record-open]").forEach((button) => button.addEventListener("click", () => { S.curRecord = button.dataset.recordOpen; save(); switchPage("records"); }));
-        $("#print-visit-summary")?.addEventListener("click", () => {
-          document.body.classList.add("printing-visit-summary");
-          window.print();
-        });
+        const wiz = {
+          step: 1,
+          recordId: record.id,
+          billName: "",
+          billFileId: record.billFileId || "",
+          doctorSaid: record.doctorSaid || "",
+          pharmacistSaid: record.pharmacistSaid || "",
+          planMeds,
+          saving: false,
+        };
+        const overlayClose = () => {
+          overlay.hidden = true;
+          overlay.innerHTML = "";
+        };
+        const closeWizard = overlayClose;
+        overlay.onclick = (e) => { if (e.target === overlay) closeWizard(); };
+
+        async function readFileAsBase64Upload(file) {
+          const buf = await file.arrayBuffer();
+          const bytes = new Uint8Array(buf);
+          let binary = "";
+          for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+            binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+          }
+          return btoa(binary);
+        }
+
+        async function runWizardBillCheck(file) {
+          if (!file || !cloudAuth?.user?.id) return;
+          wiz.billChecking = true;
+          renderWiz();
+          try {
+            const b64 = await readFileAsBase64Upload(file);
+            const res = await requestJson("/api/bill-check", {
+              image: b64,
+              mimeType: file.type || "image/jpeg",
+              medicines: record.medicines || [],
+            }, undefined, 30000);
+            record.billComparison = res;
+            wiz.billComparison = res;
+            save();
+          } catch (err) {
+            notify(err?.message || "Could not compare bill right now.", true);
+          } finally {
+            wiz.billChecking = false;
+            renderWiz();
+          }
+        }
+
+        async function runWizardStripCheck(medIdx, file) {
+          if (!file) return;
+          if (!cloudAuth?.user?.id) {
+            notify("Sign in to run medicine strip verification.", true);
+            return;
+          }
+          wiz.stripBusyIdx = medIdx;
+          renderWiz();
+          try {
+            const b64 = await readFileAsBase64Upload(file);
+            const res = await requestJson("/api/strip-check", {
+              image: b64,
+              mimeType: file.type || "image/jpeg",
+              targetMedIndex: medIdx,
+              medicines: record.medicines || [],
+            }, undefined, 30000);
+            const med = record.medicines?.[medIdx];
+            if (med) {
+              med.stripCheck = { ...res, userConfirmed: false, checkedAt: new Date().toISOString() };
+            }
+            if (wiz.planMeds[medIdx]) {
+              wiz.planMeds[medIdx].confirmed = false;
+            }
+            save();
+          } catch (err) {
+            notify(err?.message || "Strip verification failed. Try a clearer photo.", true);
+          } finally {
+            wiz.stripBusyIdx = -1;
+            renderWiz();
+          }
+        }
+
+        const renderWiz = () => {
+          const stepNames = [
+            "Prescription & bill",
+            "What the doctor said",
+            "What the pharmacist said",
+            "Review the plan",
+            "Save routine",
+          ];
+          const blockedStep1 = ui.step1HasBlockedMedicines(record, isMedicineLowConfidence);
+          const hasConfirmedMed = wiz.planMeds.some((m, idx) => m.included && m.confirmed && !m.needsReview && m.userVerified && !ui.stripBlocksReminder(record.medicines?.[idx]?.stripCheck));
+          let bodyHtml = "";
+          if (wiz.step === 1) {
+            const medRows = (record.medicines || []).map((m, idx) => {
+              const needsFix = ui.medicineNeedsReview(m, isMedicineLowConfidence);
+              return `<div class="rw-med-check ${needsFix ? "is-flagged" : "is-ready"}" data-rw-med-idx="${idx}">
+                <div class="rw-med-check-head">
+                  <b>${esc(m.name && m.name.toLowerCase() !== "illegible" ? m.name : `Medicine ${idx + 1}`)}</b>
+                  <span class="rw-med-flag">${needsFix ? "! Needs fix & confirm" : "✓ Verified"}</span>
+                </div>
+                ${needsFix ? `<div class="rw-fix-grid">
+                  <label>Medicine name<input type="text" data-rw-fix-name="${idx}" value="${esc(m.name === "illegible" ? "" : (m.name || ""))}"></label>
+                  <label>Strength<input type="text" data-rw-fix-strength="${idx}" value="${esc(m.strength || m.dosage || "")}" placeholder="e.g. 500 mg"></label>
+                  <button type="button" class="btn-sm btn-pri" data-rw-verify-med="${idx}">✓ Confirm medicine</button>
+                </div>` : `<p class="rw-med-sub">${esc([m.strength || m.dosage, m.frequency, m.timing].filter(Boolean).join(" · ") || "Ready")}</p>`}
+              </div>`;
+            }).join("");
+            bodyHtml = `
+              <div class="rw-card">
+                <h3>Prescription selected</h3>
+                <p><b>${esc(record.title || record.recordType || "Uploaded prescription")}</b>${record.date ? ` · ${esc(formatDisplayDate(record.date))}` : ""}</p>
+                <div class="rw-inline-actions">
+                  <button type="button" class="btn-sm btn-sec" id="rw-upload-new-rx">Upload new prescription</button>
+                  <label class="btn-sm btn-sec rw-bill-btn">＋ Optional pharmacy bill<input type="file" id="rw-bill-input" accept="image/*,.pdf" hidden></label>
+                </div>
+                ${wiz.billName || wiz.billFileId ? `<p class="rw-bill-tag">✓ Pharmacy bill attached: ${esc(wiz.billName || wiz.billFileId)}</p>` : `<p class="rw-hint">Adding the pharmacy bill is optional — you can attach it now or skip.</p>`}
+                ${wiz.billChecking ? `<p class="rw-hint">Comparing pharmacy bill to prescription…</p>` : ""}
+                ${wiz.billComparison || record.billComparison ? ui.renderBillComparisonCardHtml(wiz.billComparison || record.billComparison) : ""}
+              </div>
+              <div class="rw-card">
+                <h3>Check medicines (${(record.medicines || []).length})</h3>
+                ${(record.medicines || []).length ? medRows : `<p class="rw-blocked-note">No medicines were found on this record yet. Upload a clearer prescription photo first.</p>`}
+                ${blockedStep1 ? `<p class="rw-blocked-note" role="alert">Please fix and confirm every flagged medicine above before moving to the next step.</p>` : ""}
+              </div>`;
+          } else if (wiz.step === 2) {
+            bodyHtml = `
+              <div class="rw-card">
+                <h3>What the doctor said</h3>
+                <p class="rw-verbatim-notice">Saved verbatim as <strong>your own note</strong>. Mr.Doc will never rewrite it into instructions.</p>
+                <div class="rw-voice-row">
+                  <button type="button" class="btn-sm btn-pri" id="rw-speak-doctor">🎤 Speak what the doctor said</button>
+                  <span id="rw-doctor-voice-status" class="rw-voice-status" role="status"></span>
+                </div>
+                <label class="rw-textarea-label" for="rw-doctor-said">Doctor said (your note)</label>
+                <textarea id="rw-doctor-said" class="rw-textarea" rows="4" placeholder="Example: Take the night tablet after dinner and drink warm water">${esc(wiz.doctorSaid)}</textarea>
+              </div>`;
+          } else if (wiz.step === 3) {
+            bodyHtml = `
+              <div class="rw-card">
+                <h3>What the pharmacist said</h3>
+                <p class="rw-verbatim-notice">Saved verbatim as <strong>your own note</strong>. Mr.Doc will never rewrite it into instructions.</p>
+                <div class="rw-voice-row">
+                  <button type="button" class="btn-sm btn-pri" id="rw-speak-pharmacist">🎤 Speak what the pharmacist said</button>
+                  <span id="rw-pharmacist-voice-status" class="rw-voice-status" role="status"></span>
+                </div>
+                <label class="rw-textarea-label" for="rw-pharmacist-said">Pharmacist said (your note)</label>
+                <textarea id="rw-pharmacist-said" class="rw-textarea" rows="4" placeholder="Example: Keep strips in a cool, dry place away from sunlight">${esc(wiz.pharmacistSaid)}</textarea>
+              </div>`;
+          } else if (wiz.step === 4) {
+            bodyHtml = `
+              <p class="routine-safety-banner" role="note">${esc(ui.SAFETY_NOTICE)}</p>
+              <div class="rw-plan-list">
+                ${wiz.planMeds.map((pm, i) => {
+                  const slotChips = ui.SLOT_ORDER.map((sKey) => {
+                    const sm = ui.SLOT_META[sKey];
+                    const active = pm.slots.includes(sKey);
+                    return `<button type="button" class="rw-chip ${active ? "is-selected" : ""}" data-rw-slot="${i}:${sKey}" aria-pressed="${active ? "true" : "false"}">${sm.icon} ${esc(sm.label)}</button>`;
+                  }).join("");
+                  const foodChips = ui.FOOD_RULES.map((fr) => {
+                    const active = pm.foodRule === fr;
+                    return `<button type="button" class="rw-chip ${active ? "is-selected" : ""}" data-rw-food="${i}:${esc(fr)}" aria-pressed="${active ? "true" : "false"}">${esc(fr)}</button>`;
+                  }).join("");
+                  const durChips = ui.DURATION_CHOICES.map((d) => {
+                    const active = pm.durationDays === d;
+                    return `<button type="button" class="rw-chip ${active ? "is-selected" : ""}" data-rw-dur="${i}:${d === null ? "ongoing" : d}" aria-pressed="${active ? "true" : "false"}">${d === null ? "Ongoing" : `${d} days`}</button>`;
+                  }).join("");
+                  const slotSummary = pm.slots.map((s) => ui.SLOT_META[s]?.label || s).join(", ");
+                  const stripCheck = record.medicines?.[pm.medicineIndex]?.stripCheck;
+                  const stripGuard = ui.canConfirmMedicineWithStrip(pm, stripCheck);
+                  return `<article class="rw-card rw-plan-card ${pm.confirmed ? "is-confirmed" : ""}">
+                    <div class="rw-plan-head">
+                      <h3>${esc(pm.name)}${pm.strength ? ` <span>${esc(pm.strength)}</span>` : ""}</h3>
+                      <span class="rw-readback">Will remind: ${esc(slotSummary)} · ${esc(pm.foodRule)} · ${pm.durationDays ? `${pm.durationDays} days` : "Ongoing"}</span>
+                    </div>
+                    <div class="rw-chip-group"><span>When?</span><div class="rw-chip-row">${slotChips}</div></div>
+                    <div class="rw-chip-group"><span>With food?</span><div class="rw-chip-row">${foodChips}</div></div>
+                    <div class="rw-chip-group"><span>For how long?</span><div class="rw-chip-row">${durChips}</div></div>
+                    <div class="rw-strip-row">
+                      <label class="btn-sm btn-sec rw-bill-btn">${wiz.stripBusyIdx === pm.medicineIndex ? "Checking strip…" : "📷 Check strip / box"}<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-rw-strip-file="${pm.medicineIndex}"></label>
+                    </div>
+                    ${stripCheck ? ui.renderStripCheckCardHtml(stripCheck, pm.medicineIndex) : ""}
+                    <div class="rw-plan-confirm-row">
+                      <button type="button" class="btn-sm ${pm.confirmed ? "btn-pri" : "btn-sec"}" data-rw-confirm="${i}" aria-pressed="${pm.confirmed ? "true" : "false"}" ${!stripGuard.allowed ? "disabled" : ""}>${pm.confirmed ? "✓ Confirmed" : "Confirm this medicine"}</button>
+                      <button type="button" class="btn-sm btn-sec" data-rw-skip="${i}">${pm.included ? "Leave out" : "Include again"}</button>
+                    </div>
+                    ${!stripGuard.allowed ? `<p class="rw-blocked-note">${esc(stripGuard.reason)}</p>` : ""}
+                  </article>`;
+                }).join("")}
+              </div>
+              ${!hasConfirmedMed ? `<p class="rw-blocked-note">Please confirm at least one medicine above before saving your routine.</p>` : ""}`;
+          } else {
+            const payload = ui.buildRoutinePayload(wiz);
+            bodyHtml = `
+              <p class="routine-safety-banner" role="note">${esc(ui.SAFETY_NOTICE)}</p>
+              <div class="rw-card">
+                <h3>Ready to save your routine</h3>
+                <ul class="rw-summary-list">
+                  ${payload.medicines.map((m) => `<li><b>${esc(m.name)}${m.strength ? ` (${esc(m.strength)})` : ""}</b> — ${esc(m.slots.map((s) => ui.SLOT_META[s]?.label || s).join(", "))} · ${esc(m.foodRule)} · ${m.durationDays ? `${m.durationDays} days` : "Ongoing"}</li>`).join("")}
+                </ul>
+                ${wiz.doctorSaid ? `<p class="rw-note-preview"><b>Your note · Doctor said:</b> “${esc(wiz.doctorSaid)}”</p>` : ""}
+                ${wiz.pharmacistSaid ? `<p class="rw-note-preview"><b>Your note · Pharmacist said:</b> “${esc(wiz.pharmacistSaid)}”</p>` : ""}
+              </div>`;
+          }
+
+          const nextDisabled = (wiz.step === 1 && blockedStep1) || (wiz.step === 4 && !hasConfirmedMed) || wiz.saving;
+          overlay.innerHTML = `<div class="modal-card routine-wizard-card">
+            <header class="rw-header">
+              <div>
+                <span class="rw-step-kicker">Step ${wiz.step} of 5 · ${esc(stepNames[wiz.step - 1])}</span>
+                <h2 id="routine-wizard-title">Make this a routine</h2>
+              </div>
+              <button type="button" class="btn-sm btn-sec" id="rw-close" aria-label="Close routine guide">✕</button>
+            </header>
+            <div class="rw-progress" aria-hidden="true">
+              ${[1, 2, 3, 4, 5].map((n) => `<span class="${n <= wiz.step ? "is-active" : ""}"></span>`).join("")}
+            </div>
+            <div class="rw-body">${bodyHtml}</div>
+            <footer class="rw-footer">
+              ${wiz.step > 1 ? `<button type="button" class="btn-sm btn-sec" id="rw-back">← Back</button>` : `<span></span>`}
+              ${wiz.step < 5
+                ? `<button type="button" class="btn-sm btn-pri" id="rw-next" ${nextDisabled ? "disabled" : ""}>Next: ${esc(stepNames[wiz.step])} →</button>`
+                : `<button type="button" class="btn-sm btn-pri" id="rw-save" ${wiz.saving ? "disabled" : ""}>${wiz.saving ? "Saving…" : "Save medicine routine"}</button>`}
+            </footer>
+          </div>`;
+
+          overlay.querySelector("#rw-close")?.addEventListener("click", closeWizard);
+          overlay.querySelector("#rw-back")?.addEventListener("click", () => {
+            if (wiz.step === 2) wiz.doctorSaid = overlay.querySelector("#rw-doctor-said")?.value || "";
+            if (wiz.step === 3) wiz.pharmacistSaid = overlay.querySelector("#rw-pharmacist-said")?.value || "";
+            wiz.step = ui.normalizeWizardStep(wiz.step - 1);
+            renderWiz();
+          });
+          overlay.querySelector("#rw-next")?.addEventListener("click", () => {
+            if (wiz.step === 2) wiz.doctorSaid = (overlay.querySelector("#rw-doctor-said")?.value || "").trim();
+            if (wiz.step === 3) wiz.pharmacistSaid = (overlay.querySelector("#rw-pharmacist-said")?.value || "").trim();
+            wiz.step = ui.normalizeWizardStep(wiz.step + 1);
+            renderWiz();
+          });
+          overlay.querySelector("#rw-upload-new-rx")?.addEventListener("click", () => { closeWizard(); $("#file-inp")?.click(); });
+          overlay.querySelector("#rw-bill-input")?.addEventListener("change", (ev) => {
+            const f = ev.target?.files?.[0];
+            if (!f) return;
+            wiz.billName = f.name;
+            wiz.billFileId = `bill-${Date.now()}-${f.name.slice(0, 40)}`;
+            renderWiz();
+            void runWizardBillCheck(f);
+          });
+          overlay.querySelectorAll("[data-rw-strip-file]").forEach((inp) => {
+            inp.addEventListener("change", (ev) => {
+              const f = ev.target?.files?.[0];
+              const medIdx = Number(inp.dataset.rwStripFile);
+              if (f && Number.isInteger(medIdx)) void runWizardStripCheck(medIdx, f);
+            });
+          });
+          overlay.querySelectorAll("[data-strip-confirm-idx]").forEach((chk) => {
+            chk.addEventListener("change", () => {
+              const medIdx = Number(chk.dataset.stripConfirmIdx);
+              const med = record.medicines?.[medIdx];
+              if (med?.stripCheck) {
+                med.stripCheck.userConfirmed = chk.checked;
+                save();
+                renderWiz();
+              }
+            });
+          });
+          overlay.querySelectorAll("[data-rw-verify-med]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const idx = Number(btn.dataset.rwVerifyMed);
+              const target = record.medicines?.[idx];
+              if (!target) return;
+              const nameVal = (overlay.querySelector(`[data-rw-fix-name="${idx}"]`)?.value || "").trim();
+              const strengthVal = (overlay.querySelector(`[data-rw-fix-strength="${idx}"]`)?.value || "").trim();
+              if (!nameVal || nameVal.toLowerCase() === "illegible") {
+                notify("Please enter a clear medicine name first.", true);
+                return;
+              }
+              target.name = nameVal;
+              if (strengthVal) target.strength = strengthVal;
+              target.needsReview = false;
+              target.userVerified = true;
+              if (wiz.planMeds[idx]) {
+                wiz.planMeds[idx].name = nameVal;
+                wiz.planMeds[idx].strength = strengthVal || wiz.planMeds[idx].strength;
+              }
+              record.reviewRequired = record.medicines.some((mm) => ui.medicineNeedsReview(mm, isMedicineLowConfidence));
+              if (!record.reviewRequired) record.medicinesConfirmed = true;
+              save();
+              renderWiz();
+            });
+          });
+          overlay.querySelector("#rw-speak-doctor")?.addEventListener("click", () => {
+            const area = overlay.querySelector("#rw-doctor-said");
+            const st = overlay.querySelector("#rw-doctor-voice-status");
+            void captureSpokenNote((txt) => {
+              wiz.doctorSaid = area?.value ? `${area.value.trim()} ${txt}`.trim() : txt;
+              if (area) area.value = wiz.doctorSaid;
+            }, st);
+          });
+          overlay.querySelector("#rw-doctor-said")?.addEventListener("input", (e) => { wiz.doctorSaid = e.target.value; });
+          overlay.querySelector("#rw-speak-pharmacist")?.addEventListener("click", () => {
+            const area = overlay.querySelector("#rw-pharmacist-said");
+            const st = overlay.querySelector("#rw-pharmacist-voice-status");
+            void captureSpokenNote((txt) => {
+              wiz.pharmacistSaid = area?.value ? `${area.value.trim()} ${txt}`.trim() : txt;
+              if (area) area.value = wiz.pharmacistSaid;
+            }, st);
+          });
+          overlay.querySelector("#rw-pharmacist-said")?.addEventListener("input", (e) => { wiz.pharmacistSaid = e.target.value; });
+          overlay.querySelectorAll("[data-rw-slot]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const [idxStr, slotKey] = btn.dataset.rwSlot.split(":");
+              const pm = wiz.planMeds[Number(idxStr)];
+              if (!pm) return;
+              if (slotKey === "sos") {
+                pm.slots = ["sos"];
+              } else {
+                const rest = pm.slots.filter((s) => s !== "sos");
+                pm.slots = rest.includes(slotKey) ? (rest.length > 1 ? rest.filter((s) => s !== slotKey) : rest) : [...rest, slotKey];
+              }
+              renderWiz();
+            });
+          });
+          overlay.querySelectorAll("[data-rw-food]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const [idxStr, rule] = btn.dataset.rwFood.split(":");
+              const pm = wiz.planMeds[Number(idxStr)];
+              if (pm) { pm.foodRule = rule; renderWiz(); }
+            });
+          });
+          overlay.querySelectorAll("[data-rw-dur]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const [idxStr, val] = btn.dataset.rwDur.split(":");
+              const pm = wiz.planMeds[Number(idxStr)];
+              if (pm) { pm.durationDays = val === "ongoing" ? null : Number(val); renderWiz(); }
+            });
+          });
+          overlay.querySelectorAll("[data-rw-confirm]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const pm = wiz.planMeds[Number(btn.dataset.rwConfirm)];
+              if (pm) { pm.included = true; pm.confirmed = !pm.confirmed; renderWiz(); }
+            });
+          });
+          overlay.querySelectorAll("[data-rw-skip]").forEach((btn) => {
+            btn.addEventListener("click", () => {
+              const pm = wiz.planMeds[Number(btn.dataset.rwSkip)];
+              if (pm) { pm.included = !pm.included; if (!pm.included) pm.confirmed = false; renderWiz(); }
+            });
+          });
+          overlay.querySelector("#rw-save")?.addEventListener("click", async () => {
+            const payload = ui.buildRoutinePayload(wiz);
+            if (!payload.medicines.length) {
+              notify("Confirm at least one medicine before saving.", true);
+              return;
+            }
+            wiz.saving = true;
+            renderWiz();
+            record.doctorSaid = payload.doctorSaid;
+            record.pharmacistSaid = payload.pharmacistSaid;
+            record.billFileId = payload.billFileId;
+            record.routineCreatedAt = new Date().toISOString();
+            record.medicinesConfirmed = true;
+            let savedFromServer = false;
+            if (cloudAuth?.user?.id) {
+              try {
+                const res = await requestJson("/api/routine/create", payload, undefined, 20000);
+                if (Array.isArray(res?.reminders)) {
+                  S.reminders = [...(S.reminders || []), ...res.reminders];
+                }
+                if (Array.isArray(res?.doseEvents)) {
+                  const byId = new Map((S.doseEvents || []).map((e) => [e.id, e]));
+                  res.doseEvents.forEach((ev) => byId.set(ev.id, ev));
+                  S.doseEvents = [...byId.values()];
+                }
+                savedFromServer = true;
+              } catch (err) {
+                notify(err?.message || "Saved locally. Cloud routine sync failed.", true);
+              }
+            }
+            if (!savedFromServer) {
+              const todayKey = ui.localDateKey(Date.now());
+              const newReminders = [];
+              const newEvents = [];
+              for (const med of payload.medicines) {
+                const schedDays = Math.min(med.durationDays || 7, 14);
+                const startDate = todayKey;
+                const endDate = med.durationDays ? ui.addDaysToDateKey(todayKey, med.durationDays - 1) : "";
+                for (const slot of med.slots) {
+                  if (slot === "sos") continue;
+                  const hhmm = ui.SLOT_META[slot]?.time || "08:00";
+                  const remId = `rem-${crypto.randomUUID().slice(0, 12)}`;
+                  newReminders.push({
+                    id: remId,
+                    type: "medicine",
+                    recordId: record.id,
+                    medicineIndex: med.medicineIndex,
+                    days: [0, 1, 2, 3, 4, 5, 6],
+                    startDate,
+                    endDate,
+                    time: hhmm,
+                    takenDates: [],
+                  });
+                  for (let offset = 0; offset < schedDays; offset += 1) {
+                    const dKey = ui.addDaysToDateKey(todayKey, offset);
+                    const [hh, mm] = hhmm.split(":").map(Number);
+                    const [yy, mo, dd] = dKey.split("-").map(Number);
+                    const schedIso = new Date(yy, mo - 1, dd, hh, mm, 0, 0).toISOString();
+                    newEvents.push({
+                      id: `dose-${crypto.randomUUID().slice(0, 12)}`,
+                      recordId: record.id,
+                      reminderId: remId,
+                      familyMemberId: "",
+                      medicineName: med.name,
+                      strength: med.strength,
+                      foodRule: med.foodRule,
+                      slotLabel: slot,
+                      scheduledAt: schedIso,
+                      status: "due",
+                      markedAt: "",
+                      snoozedUntil: "",
+                    });
+                  }
+                }
+              }
+              S.reminders = [...(S.reminders || []), ...newReminders];
+              S.doseEvents = [...(S.doseEvents || []), ...newEvents];
+            }
+            save();
+            syncReminderBadge();
+            closeWizard();
+            notify("Medicine routine saved!");
+            switchPage("routine");
+          });
+        };
+        overlay.hidden = false;
+        renderWiz();
       }
 
       function hasDocumentedBodySite(record) {
@@ -5026,7 +5962,7 @@
         reminder.takenDates = [...new Set([...(reminder.takenDates || []), key])];
         save();
         renderReminderCenter();
-        if (activePage === "details") renderHealthDetailsPage();
+        if (activePage === "routine") renderRoutinePage();
         if (activePage === "records") renderRecordsPage();
         notify("Marked as taken.");
       }
@@ -5065,14 +6001,16 @@
           else reminder.lastFired = day;
           save();
           const medicineName = med?.name || "Confirmed medicine";
+          const reminderLang = activeVoiceLang?.() || S.lang || "en";
           const message = reminder.type === "care"
             ? `Care suggestion from your report: ${reminder.message}`
-            : ({
+            : (window.MrDocRoutineUI?.getRoutineStrings?.(reminderLang)?.reminderSay?.(medicineName, med?.timing || "") ||
+              ({
                 en: `It’s time for your scheduled medicine reminder: ${medicineName}. Follow the prescription instructions.`,
                 hi: `आपकी दवा की तय याद दिलाने का समय है: ${medicineName}। पर्चे के निर्देशों का पालन करें।`,
                 te: `మీరు నిర్ణయించిన మందు గుర్తు సమయం: ${medicineName}. ప్రిస్క్రిప్షన్ సూచనలను పాటించండి.`,
                 ta: `நீங்கள் திட்டமிட்ட மருந்து நினைவூட்டல் நேரம்: ${medicineName}. மருந்துச் சீட்டு வழிமுறைகளைப் பின்பற்றுங்கள்.`,
-              })[S.lang];
+              })[reminderLang] || `It’s time for your scheduled medicine reminder: ${medicineName}. Follow the prescription instructions.`);
           notify(message);
           queueReminderPopup(reminder, message, med);
           if ("Notification" in window && Notification.permission === "granted") {
@@ -5091,8 +6029,12 @@
         overlay.dataset.medicineIndex = alert.medicine ? String(alert.medicineIndex) : "";
         overlay.dataset.type = alert.type;
         overlay.dataset.reminderId = alert.reminderId || "";
-        $("#medicine-alert-title").textContent = alert.type === "appointment" ? "Appointment reminder" : alert.type === "care" ? "Care suggestion reminder" : "It’s time for your medicine";
+        const rStrings = window.MrDocRoutineUI?.getRoutineStrings?.(S.lang || "en");
+        const medPopupTitle = rStrings?.nextDoseBadge?.replace(/^•\s*/, "") || "It’s time for your medicine";
+        $("#medicine-alert-title").textContent = alert.type === "appointment" ? "Appointment reminder" : alert.type === "care" ? "Care suggestion reminder" : medPopupTitle;
         $(".medicine-alert-safety").hidden = alert.type === "appointment";
+        if (rStrings?.safetyNotice) $(".medicine-alert-safety").textContent = rStrings.safetyNotice;
+        if (rStrings?.takenBtn) $("#medicine-alert-taken").textContent = rStrings.takenBtn;
         $("#medicine-alert-message").textContent = alert.body;
         const prescription = $("#medicine-alert-prescription");
         const written = alert.medicine ? [alert.medicine.sourceText || alert.medicine.rawText, medicineInstruction(alert.medicine)].filter(Boolean) : [];
@@ -5127,6 +6069,10 @@
         const medicine = record?.medicines?.[medicineIndex];
         if (!record?.medicinesConfirmed || !medicine?.userVerified || medicine.needsReview || !medicine.name || medicine.name.toLowerCase() === "illegible") {
           notify("Review and confirm this prescription before setting a reminder.", true);
+          return;
+        }
+        if (window.MrDocRoutineUI?.stripBlocksReminder?.(medicine.stripCheck)) {
+          notify("Ask your pharmacist and confirm the strip check result before creating a reminder.", true);
           return;
         }
         const setup = $("#medicine-reminder-setup");
@@ -5239,7 +6185,7 @@
           indices.forEach((index) => { if (index >= 0 && index < S.reminders.length) S.reminders.splice(index, 1); });
           save();
           renderReminderCenter();
-          renderHealthDetailsPage();
+          if (activePage === "routine") renderRoutinePage();
           if (activePage === "me") renderProfilePage();
           notify(`Reminder removed for ${name}.`);
         }));
@@ -5264,7 +6210,7 @@
         if (!awaiting.length) return 0;
         checkingReplies = true;
         try {
-          const data = await requestJson(CONFIG.checkAppointmentRepliesEndpoint, { appointments: awaiting }, null, 15000);
+          const data = await requestJson(CONFIG.checkAppointmentRepliesEndpoint, {}, null, 15000);
           if (!data?.configured) {
             if (manual) notify("IMAP reply checking is not configured on the server yet. Add SMTP/IMAP settings in .env.");
             return 0;
@@ -5273,15 +6219,14 @@
           for (const match of matches) {
             const appt = S.appointments.find((a) => a.id === match.appointmentId);
             if (!appt) continue;
-            appt.emailStatus = "confirmed";
+            appt.emailStatus = match.status || "confirmed";
             if (match.date) appt.date = match.date;
             if (match.time) appt.time = match.time;
-            if (match.note) appt.confirmationNote = match.note;
             appt.reminderMinutes = appt.reminderMinutes || 60;
             const summary = `Appointment confirmed${appt.facility ? ` at ${appt.facility}` : ""}${appt.date ? ` on ${formatDisplayDate(appt.date, { includeWeekday: true })}` : ""}${appt.time ? ` at ${formatDisplayTime(appt.time)}` : ""}!`;
             notify(summary);
             if ("Notification" in window && Notification.permission === "granted") {
-              new Notification("Mr.Doc · Appointment Confirmed!", { body: summary + (match.note ? `\n${match.note}` : ""), tag: `appt-confirmed-${appt.id}` });
+              new Notification("Mr.Doc · Appointment Confirmed!", { body: summary, tag: `appt-confirmed-${appt.id}` });
             }
             if (voice && !document.body.classList.contains("voice-active")) speakText(summary);
           }
@@ -5419,9 +6364,9 @@
         const userRecords = personalRecords();
         const selected =
           userRecords.find((r) => r.id === S.curRecord) || userRecords[0];
-        const curR = selected ? htmlData(selected) : null;
+        const curR = selected;
         const translation = currentRecordTranslation(selected, S.lang);
-        const t = translation ? htmlData(translation) : {};
+        const t = translation || {};
         const rawSum =
           translation?.summary ||
           selected?.summary ||
@@ -5450,7 +6395,6 @@
         const injuryDaysTracked = Number.isFinite(injuryStartTime) ? Math.max(0, Math.floor((Date.now() - injuryStartTime) / 86400000)) : null;
         const recordInjuryOverview = selected && (curR.injuryDescription || curR.diagnoses?.length || curR.bodySite) ? `
           <section class="record-injury-overview" aria-label="Injury or condition details from this record">
-            ${hasDocumentedBodySite(curR) ? `<div class="record-injury-visual">${anatomyImage(curR)}</div>` : ""}
             <div class="record-injury-copy"><span class="health-source-tag">From uploaded record · ${esc(curR.date ? formatDisplayDate(curR.date) : "date not shown")}</span>
               <h3>${esc(curR.injuryDescription || dedupeConditions(curR.diagnoses).join(" · ") || curR.bodySite || "Health concern")}</h3>
               ${curR.bodySite ? `<p><b>Area:</b> ${esc(curR.bodySite)}</p>` : ""}
@@ -5493,9 +6437,6 @@
         <h1 class="page-title">Medical records</h1>
         <p class="records-page-sub">Prescriptions, lab reports, and uploaded documents stay organized here.</p>
       </div>
-      <div class="records-head-actions">
-        <button class="btn-sm btn-pri" id="add-record-btn" type="button">＋ Add record</button>
-      </div>
     </header>
     <section class="records-empty-library">
       <div class="records-empty-icon" aria-hidden="true">
@@ -5520,7 +6461,6 @@
         <p class="records-page-sub">${userRecords.length} saved document${userRecords.length === 1 ? "" : "s"} in your library.</p>
       </div>
       <div class="records-head-actions">
-        <button class="btn-sm btn-pri" id="add-record-btn" type="button">＋ Add record</button>
         <div class="dropzone records-upload-strip" id="records-dropzone">
           <div class="upload-file-actions">
             <button class="btn-sm btn-sec" id="browse-record" data-guide-id="btn-upload-record" type="button">Choose file</button>
@@ -5561,7 +6501,7 @@
               <div class="ocr-review-layout">
                 ${previewUrl ? `<figure class="ocr-original"><figcaption>Uploaded document</figcaption><img src="${esc(previewUrl)}" alt="Uploaded prescription or report"></figure>` : ""}
                 <div class="ocr-transcription-copy">
-                  <pre>${curR.verbatimTranscription || (selected.importedFromFile ? "Imported as structured clinical data. A source document image was not included in this file." : "No readable text was returned. Please try a clearer, well-lit image.")}</pre>
+                  <pre>${esc(curR.verbatimTranscription || (selected.importedFromFile ? "Imported as structured clinical data. A source document image was not included in this file." : "No readable text was returned. Please try a clearer, well-lit image."))}</pre>
                   <p>Handwriting and image quality can affect OCR. Confirm important details with the original document.</p>
                 </div>
               </div>
@@ -5581,7 +6521,7 @@
           <section class="medicine-review" aria-labelledby="medicine-review-title">
             <div class="medicine-review-heading">
               <div><h3 id="medicine-review-title">${reviewText("Check details against the prescription", "అసలు చీటీతో వివరాలను పోల్చండి")}</h3><p>${reviewText("Check each field you verified. Leave unclear fields unchecked. A checked blank means that detail was not written.", "మీరు చూసిన ప్రతి వివరానికి టిక్ పెట్టండి. స్పష్టంగా లేనివాటికి టిక్ పెట్టవద్దు. ఖాళీకి టిక్ పెడితే ఆ వివరాన్ని చీటీలో రాయలేదని అర్థం.")}</p></div>
-              ${curR.imageQuality && curR.imageQuality !== "unknown" ? `<span class="quality-pill quality-${curR.imageQuality}">Image: ${curR.imageQuality}</span>` : ""}
+              ${curR.imageQuality && curR.imageQuality !== "unknown" ? `<span class="quality-pill quality-${esc(curR.imageQuality)}">Image: ${esc(curR.imageQuality)}</span>` : ""}
             </div>
             ${previewUrl ? `<figure class="medicine-review-original"><figcaption>${reviewText("Original image for comparison", "పోల్చడానికి అసలు చిత్రం")}</figcaption><img src="${esc(previewUrl)}" alt="Original uploaded medical document"></figure>` : ""}
             <section class="document-facts-review"><h4>${reviewText("Condition and injury details", "పరిస్థితి, గాయం వివరాలు")}</h4><label>${reviewText("Condition(s) written in the document", "చీటీలో రాసిన పరిస్థితులు")}<input id="review-diagnoses" value="${(curR.diagnoses || []).join(", ")}" autocomplete="off"></label><label>${reviewText("Body area", "శరీర భాగం")}<input id="review-body-site" value="${curR.bodySite || ""}" autocomplete="off"></label><label>${reviewText("Injury description", "గాయం వివరాలు")}<input id="review-injury-description" value="${curR.injuryDescription || ""}" autocomplete="off"></label><label>${reviewText("Cause stated in the document", "చీటీలో రాసిన కారణం")}<input id="review-cause" value="${curR.cause || ""}" autocomplete="off"></label></section>
@@ -5604,11 +6544,11 @@
                       : `Model estimate ${confidence}%`;
                   return `
                   <article class="medicine-review-row" data-med-review="${index}">
-                    <div class="medicine-review-row-head"><b>${m.name && m.name.toLowerCase() !== "illegible" ? m.name : `Medicine ${index + 1}`}</b>${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}<span class="confidence-badge ${confidenceClass}">${confidenceLabel}</span></div>
+                    <div class="medicine-review-row-head"><b>${esc(m.name && m.name.toLowerCase() !== "illegible" ? m.name : `Medicine ${index + 1}`)}</b>${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}<span class="confidence-badge ${confidenceClass}">${confidenceLabel}</span></div>
                     <div class="medicine-review-fields">${renderMedicineReviewFields(selected.medicines[index])}</div>
-                    ${m.sourceText || m.rawText ? `<p class="medicine-source"><b>As written:</b> ${m.sourceText || m.rawText}</p>` : ""}
-                    ${m.reviewReason ? `<p class="ocr-field-review">${m.reviewReason}</p>` : ""}
-                    ${m.alternatives?.length ? `<div class="medicine-alternatives"><span>Possible readings — choose only if the original supports it:</span>${m.alternatives.map((option) => `<button type="button" class="medicine-alternative" data-value="${option}">${option}</button>`).join("")}</div>` : ""}
+                    ${m.sourceText || m.rawText ? `<p class="medicine-source"><b>As written:</b> ${esc(m.sourceText || m.rawText)}</p>` : ""}
+                    ${m.reviewReason ? `<p class="ocr-field-review">${esc(m.reviewReason)}</p>` : ""}
+                    ${m.alternatives?.length ? `<div class="medicine-alternatives"><span>Possible readings — choose only if the original supports it:</span>${m.alternatives.map((option) => `<button type="button" class="medicine-alternative" data-value="${esc(option)}">${esc(option)}</button>`).join("")}</div>` : ""}
                     <small class="model-confidence-note">Confidence is the model’s estimate, not a validated accuracy score.</small>
                   </article>`;
                 })
@@ -5626,19 +6566,19 @@
         ${needsDocumentReview ? `<button class="btn-sm btn-sec" type="button" id="review-flagged-record">${reviewText("Review flagged details", "గుర్తించిన వివరాలను పరిశీలించండి")}</button>` : ""}
         <div class="rec-head">
           <div>
-            <span class="rec-tag">${curR.recordType}</span>${hasDuplicatePeer ? ` <span class="dup-pill">Possible duplicate</span>` : ""}
-            <div class="rec-title">${curR.title || curR.recordType}</div>
-            <div class="rec-meta">${[curR.facility, curR.doctorName, curR.date ? formatDisplayDate(curR.date) : "", [curR.patientName, curR.patientAge, curR.patientGender].filter(Boolean).join(" · ")].filter(Boolean).join(" • ")}</div>
-            ${curR.vitalsOrMetrics ? `<div class="rec-meta rec-vitals-line"><b>Recorded details:</b> ${curR.vitalsOrMetrics}</div>` : ""}
-            ${(t.followUp || curR.followUp) ? `<div class="rec-meta rec-followup-line"><b>Follow-up:</b> ${t.followUp || curR.followUp}</div>` : ""}
+            <span class="rec-tag">${esc(curR.recordType)}</span>${hasDuplicatePeer ? ` <span class="dup-pill">Possible duplicate</span>` : ""}
+            <div class="rec-title">${esc(curR.title || curR.recordType)}</div>
+            <div class="rec-meta">${esc([curR.facility, curR.doctorName, curR.date ? formatDisplayDate(curR.date) : "", [curR.patientName, curR.patientAge, curR.patientGender].filter(Boolean).join(" · ")].filter(Boolean).join(" • "))}</div>
+            ${curR.vitalsOrMetrics ? `<div class="rec-meta rec-vitals-line"><b>Recorded details:</b> ${esc(curR.vitalsOrMetrics)}</div>` : ""}
+            ${(t.followUp || curR.followUp) ? `<div class="rec-meta rec-followup-line"><b>Follow-up:</b> ${esc(t.followUp || curR.followUp)}</div>` : ""}
           </div>
-          <div class="record-actions">${selected && !isDemo(selected) ? `<button class="btn-sm btn-pri" id="open-uploaded-prescription-view" type="button">Guided view</button>` : ""}<button class="btn-listen-summary" id="btn-listen-summary" type="button" title="Listen to summary" aria-label="Listen to summary"><span class="mic-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="listen-label">Listen Summary</span></button>${storedFileUrl ? `<a class="btn-sm btn-sec" href="${esc(storedFileUrl)}&download=1" download="${esc(selected.fileName || "medical-record")}">Download original</a>` : ""}<button class="btn-sm btn-sec" id="print-record" data-guide-id="btn-download-record">Print / PDF</button></div>
+          <div class="record-actions">${selected && !isDemo(selected) ? `<button class="btn-sm btn-pri" id="open-uploaded-prescription-view" type="button">Guided view</button><button class="btn-sm btn-sec" id="make-routine-from-record" type="button">Make this a routine</button>` : ""}<button class="btn-listen-summary" id="btn-listen-summary" type="button" title="Listen to summary" aria-label="Listen to summary"><span class="mic-orb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0"/><path d="M12 18v3"/></svg></span><span class="listen-label">Listen Summary</span></button>${storedFileUrl ? `<a class="btn-sm btn-sec" href="${esc(storedFileUrl)}&download=1" download="${esc(selected.fileName || "medical-record")}">Download original</a>` : ""}<button class="btn-sm btn-sec" id="print-record" data-guide-id="btn-download-record">Print / PDF</button></div>
         </div>
 
         <div class="rec-summary">
           <b class="author">Mr.Doc says:</b>
           <div>${sumHtml}</div>
-          ${(t.abnormalExplanation || curR.abnormalExplanation) && (t.abnormalExplanation || curR.abnormalExplanation) !== rawSum ? `<p class="rec-abnormal-note">${t.abnormalExplanation || curR.abnormalExplanation}</p>` : ""}
+          ${(t.abnormalExplanation || curR.abnormalExplanation) && (t.abnormalExplanation || curR.abnormalExplanation) !== rawSum ? `<p class="rec-abnormal-note">${esc(t.abnormalExplanation || curR.abnormalExplanation)}</p>` : ""}
         </div>
 
         ${(() => {
@@ -5664,7 +6604,7 @@
             ? `
           <div class="abnormal-box">
             <b>To Watch:</b>
-            <div class="watch-items">${abnormalItems.join(" &bull; ")}</div>
+            <div class="watch-items">${abnormalItems.map((item) => esc(item)).join(" &bull; ")}</div>
             <div class="doctor-note">Please do not take or modify any medication without a doctor's consultation. Make sure all prescribed medicines are suitable for your age, condition, and symptoms.</div>
           </div>
         `
@@ -5678,23 +6618,29 @@
           (!isOcrRecord || selected.medicinesConfirmed || isDemo(selected))
             ? `
           <div style="margin-top:4px">
-            <b style="font-size:13.5px;display:block;margin-bottom:4px">Prescribed medicines (${curR.medicines.length})</b>
+            <div class="med-section-head-row">
+              <b style="font-size:13.5px;display:block;margin-bottom:4px">Prescribed medicines (${curR.medicines.length})</b>
+              ${selected && !isDemo(selected) ? `<label class="btn-sm btn-sec rw-bill-btn">🧾 Compare pharmacy bill<input type="file" accept="image/png,image/jpeg,image/webp,.pdf" hidden id="record-bill-check-input"></label>` : ""}
+            </div>
+            ${curR.billComparison && window.MrDocRoutineUI?.renderBillComparisonCardHtml ? window.MrDocRoutineUI.renderBillComparisonCardHtml(curR.billComparison) : ""}
             <div class="med-row">
               ${curR.medicines
                 .map(
                   (m, medicineIndex) => {
                     const reviewedForReminder = selected.medicinesConfirmed && m.userVerified && !m.needsReview && m.name && m.name.toLowerCase() !== "illegible";
                     const existingReminders = reviewedForReminder ? S.reminders.filter((reminder) => reminder.recordId === selected.id && reminder.medicineIndex === medicineIndex) : [];
+                    const stripBlocked = Boolean(window.MrDocRoutineUI?.stripBlocksReminder?.(m.stripCheck));
                     return `
                 <div class="med-pill">
-                  <div class="mh-med-title"><b>${m.name || "Medicine text unclear"}</b>${m.strength || m.dosage ? `<span>(${m.strength || m.dosage})</span>` : ""}${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}</div>
+                  <div class="mh-med-title"><b>${esc(m.name || "Medicine text unclear")}</b>${m.strength || m.dosage ? `<span>(${esc(m.strength || m.dosage)})</span>` : ""}${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}</div>
                   <div class="med-detail-list">
-                    <div class="med-detail-row"><span class="med-detail-label">Schedule</span><span class="med-detail-val">${[formatScheduleFreq(m.frequency) || "Not clear in image", m.timing, m.duration].filter(Boolean).join(" · ")}</span></div>
-                    ${m.instructions ? `<div class="med-detail-row"><span class="med-detail-label">Advice</span><span class="med-detail-val">${m.instructions}</span></div>` : ""}
+                    <div class="med-detail-row"><span class="med-detail-label">Schedule</span><span class="med-detail-val">${esc([formatScheduleFreq(m.frequency) || "Not clear in image", m.timing, m.duration].filter(Boolean).join(" · "))}</span></div>
+                    ${m.instructions ? `<div class="med-detail-row"><span class="med-detail-label">Advice</span><span class="med-detail-val">${esc(m.instructions)}</span></div>` : ""}
                   </div>
-                  ${m.sourceText ? `<div class="ocr-source-line"><b>As written:</b> ${m.sourceText}</div>` : ""}
+                  ${m.sourceText ? `<div class="ocr-source-line"><b>As written:</b> ${esc(m.sourceText)}</div>` : ""}
                   ${m.needsReview ? '<small class="ocr-field-review">Please verify this entry from the original.</small>' : ""}
-                  ${reviewedForReminder ? `<div class="medicine-reminder-actions"><button class="btn-sm btn-sec" type="button" data-open-med-reminder="${esc(selected.id)}:${medicineIndex}">${existingReminders.length ? "Add or change reminder" : "＋ Add reminder"}</button>${existingReminders.length ? `<span>${existingReminders.length} reminder${existingReminders.length === 1 ? "" : "s"} saved</span>` : ""}</div>` : `<small class="reminder-caveat">Review and confirm medicine details before adding a reminder.</small>`}
+                  ${m.stripCheck && window.MrDocRoutineUI?.renderStripCheckCardHtml ? window.MrDocRoutineUI.renderStripCheckCardHtml(m.stripCheck, medicineIndex) : ""}
+                  ${reviewedForReminder ? `<div class="medicine-reminder-actions"><button class="btn-sm btn-sec" type="button" data-open-med-reminder="${esc(selected.id)}:${medicineIndex}" ${stripBlocked ? "disabled" : ""}>${existingReminders.length ? "Add or change reminder" : "＋ Add reminder"}</button><label class="btn-sm btn-sec rw-bill-btn">📷 Check strip<input type="file" accept="image/png,image/jpeg,image/webp" hidden data-record-strip-file="${esc(selected.id)}:${medicineIndex}"></label>${existingReminders.length ? `<span>${existingReminders.length} reminder${existingReminders.length === 1 ? "" : "s"} saved</span>` : ""}</div>${stripBlocked ? `<small class="reminder-caveat">Confirm the strip check result above before creating a reminder.</small>` : ""}` : `<small class="reminder-caveat">Review and confirm medicine details before adding a reminder.</small>`}
                 </div>
               `;
                   },
@@ -5740,9 +6686,9 @@
                   .map(
                     (ts) => `
                   <tr>
-                    <td><b>${ts.test}</b></td>
-                    <td>${ts.value} ${ts.unit}</td>
-                    <td>${ts.needsReview ? `<span class="ocr-field-review">Needs confirmation</span>` : `<span class="badge ${ts.status}">${ts.status}</span>`}</td>
+                    <td><b>${esc(ts.test)}</b></td>
+                    <td>${esc(ts.value)} ${esc(ts.unit)}</td>
+                    <td>${ts.needsReview ? `<span class="ocr-field-review">Needs confirmation</span>` : `<span class="badge ${esc(ts.status)}">${esc(ts.status)}</span>`}</td>
                   </tr>
                 `,
                   )
@@ -5753,6 +6699,11 @@
         `
             : ""
         }
+
+        ${(curR.doctorSaid || curR.pharmacistSaid) ? `<section class="record-spoken-notes" aria-label="Your saved spoken and typed notes">
+          ${curR.doctorSaid ? `<div class="record-spoken-note"><b>Your note · Doctor said</b><p>“${esc(curR.doctorSaid)}”</p></div>` : ""}
+          ${curR.pharmacistSaid ? `<div class="record-spoken-note"><b>Your note · Pharmacist said</b><p>“${esc(curR.pharmacistSaid)}”</p></div>` : ""}
+        </section>` : ""}
 
         <!-- Self-Care Guidance & Doctor Questions -->
         ${
@@ -5781,6 +6732,69 @@
           const [recordId, medicineIndexText] = button.dataset.openMedReminder.split(":");
           openMedicineReminderSetup(recordId, Number(medicineIndexText));
         }));
+        el.querySelectorAll("[data-record-strip-file]").forEach((inp) => inp.addEventListener("change", async () => {
+          const file = inp.files?.[0];
+          if (!file || !selected) return;
+          if (!cloudAuth?.user?.id) {
+            notify("Sign in to verify a medicine strip photo.", true);
+            return;
+          }
+          const [, idxText] = inp.dataset.recordStripFile.split(":");
+          const medIdx = Number(idxText);
+          try {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            let binary = "";
+            for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+              binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+            }
+            const res = await requestJson("/api/strip-check", {
+              image: btoa(binary),
+              mimeType: file.type || "image/jpeg",
+              targetMedIndex: medIdx,
+              medicines: selected.medicines || [],
+            }, undefined, 30000);
+            if (selected.medicines?.[medIdx]) {
+              selected.medicines[medIdx].stripCheck = { ...res, userConfirmed: false, checkedAt: new Date().toISOString() };
+              save();
+              renderRecordsPage();
+            }
+          } catch (err) {
+            notify(err?.message || "Could not verify strip photo.", true);
+          }
+        }));
+        el.querySelectorAll("[data-strip-confirm-idx]").forEach((chk) => chk.addEventListener("change", () => {
+          const medIdx = Number(chk.dataset.stripConfirmIdx);
+          if (selected?.medicines?.[medIdx]?.stripCheck) {
+            selected.medicines[medIdx].stripCheck.userConfirmed = chk.checked;
+            save();
+            renderRecordsPage();
+          }
+        }));
+        el.querySelector("#record-bill-check-input")?.addEventListener("change", async (ev) => {
+          const file = ev.target?.files?.[0];
+          if (!file || !selected) return;
+          if (!cloudAuth?.user?.id) {
+            notify("Sign in to compare a pharmacy bill.", true);
+            return;
+          }
+          try {
+            const bytes = new Uint8Array(await file.arrayBuffer());
+            let binary = "";
+            for (let offset = 0; offset < bytes.length; offset += 0x8000) {
+              binary += String.fromCharCode(...bytes.subarray(offset, offset + 0x8000));
+            }
+            const res = await requestJson("/api/bill-check", {
+              image: btoa(binary),
+              mimeType: file.type || "image/jpeg",
+              medicines: selected.medicines || [],
+            }, undefined, 30000);
+            selected.billComparison = res;
+            save();
+            renderRecordsPage();
+          } catch (err) {
+            notify(err?.message || "Could not compare pharmacy bill.", true);
+          }
+        });
         el.querySelector("[data-record-healed]")?.addEventListener("click", (event) => {
           const recordId = event.currentTarget.dataset.recordHealed;
           let item = S.healthItems.find((entry) => entry.recordId === recordId);
@@ -5790,7 +6804,6 @@
           if (!save()) return;
           renderRecordsPage();
         });
-        $("#add-record-btn")?.addEventListener("click", () => $("#file-inp")?.click());
         $("#browse-record")?.addEventListener("click", () => $("#file-inp")?.click());
         $("#take-record")?.addEventListener("click", () => $("#file-take")?.click());
         $("#records-mobile-back")?.addEventListener("click", () => {
@@ -5847,6 +6860,9 @@
         });
         $("#open-uploaded-prescription-view")?.addEventListener("click", () => {
           if (selected) openUploadedPrescriptionView(selected);
+        });
+        $("#make-routine-from-record")?.addEventListener("click", () => {
+          if (selected) openRoutineWizard(selected);
         });
         updateUploadUI();
         $("#review-flagged-record")?.addEventListener("click", () => openOcrReview(selected));
@@ -6080,7 +7096,7 @@
         const el = $("#page-timeline-content");
         if (!el) return;
 
-        let recs = htmlData(S.records).sort((a, b) =>
+        let recs = [...S.records].sort((a, b) =>
           (b.date || "").localeCompare(a.date || ""),
         );
         if (timelineFilter === "rx")
@@ -6108,10 +7124,10 @@
 
     <!-- Segmented Control Tab Bar -->
     <div class="timeline-segmented-bar">
-      <button class="timeline-segment ${timelineFilter === "all" ? "active" : ""}" onclick="timelineFilter='all';renderTimelinePage();">All Records</button>
-      <button class="timeline-segment ${timelineFilter === "rx" ? "active" : ""}" onclick="timelineFilter='rx';renderTimelinePage();">Prescriptions</button>
-      <button class="timeline-segment ${timelineFilter === "lab" ? "active" : ""}" onclick="timelineFilter='lab';renderTimelinePage();">Lab Reports</button>
-      <button class="timeline-segment ${timelineFilter === "abnormal" ? "active" : ""}" onclick="timelineFilter='abnormal';renderTimelinePage();">Abnormalities</button>
+      <button type="button" class="timeline-segment ${timelineFilter === "all" ? "active" : ""}" data-timeline-filter="all">All Records</button>
+      <button type="button" class="timeline-segment ${timelineFilter === "rx" ? "active" : ""}" data-timeline-filter="rx">Prescriptions</button>
+      <button type="button" class="timeline-segment ${timelineFilter === "lab" ? "active" : ""}" data-timeline-filter="lab">Lab Reports</button>
+      <button type="button" class="timeline-segment ${timelineFilter === "abnormal" ? "active" : ""}" data-timeline-filter="abnormal">Abnormalities</button>
     </div>
 
     ${
@@ -6151,8 +7167,8 @@
             <div class="clinical-timeline-item">
               <!-- Left Date Column -->
               <div class="clinical-timeline-date">
-                <span class="timeline-day-month">${dateObj.dayMonth}</span>
-                <span class="timeline-year">${dateObj.year}</span>
+                <span class="timeline-day-month">${esc(dateObj.dayMonth)}</span>
+                <span class="timeline-year">${esc(dateObj.year)}</span>
               </div>
 
               <!-- Connecting Node & Line -->
@@ -6162,13 +7178,13 @@
               </div>
 
               <!-- Timeline Card -->
-              <div class="clinical-timeline-card" role="button" tabindex="0" data-record-id="${r.id}" aria-label="Open ${r.title || r.recordType}">
+              <div class="clinical-timeline-card" role="button" tabindex="0" data-record-id="${esc(r.id)}" aria-label="Open ${esc(r.title || r.recordType)}">
                 <div class="clinical-card-header">
                   <div class="clinical-card-title-group">
-                    <h4 class="clinical-card-title">${r.title || r.recordType}</h4>
-                    ${providerText ? `<div class="clinical-card-provider">${providerText}</div>` : ""}
+                    <h4 class="clinical-card-title">${esc(r.title || r.recordType)}</h4>
+                    ${providerText ? `<div class="clinical-card-provider">${esc(providerText)}</div>` : ""}
                   </div>
-                  <span class="clinical-type-badge">${isDemo(r) ? "Demo · " : ""}${r.recordType}</span>
+                  <span class="clinical-type-badge">${isDemo(r) ? "Demo · " : ""}${esc(r.recordType)}</span>
                 </div>
 
                 ${
@@ -6176,7 +7192,7 @@
                     ? `
                   <div class="clinical-card-body">
                     <span class="clinical-label">Diagnoses:</span>
-                    <span class="clinical-value">${dedupeConditions(r.diagnoses).join(", ")}</span>
+                    <span class="clinical-value">${esc(dedupeConditions(r.diagnoses).join(", "))}</span>
                   </div>
                 `
                     : ""
@@ -6226,6 +7242,12 @@
     `
     }
   `;
+        el.querySelectorAll("[data-timeline-filter]").forEach((btn) => {
+          btn.addEventListener("click", () => {
+            timelineFilter = btn.dataset.timelineFilter || "all";
+            renderTimelinePage();
+          });
+        });
         el.querySelectorAll("[data-record-id]").forEach((card) => {
           const open = () => {
             S.curRecord = card.dataset.recordId;
@@ -6263,7 +7285,7 @@
         ];
 
         // Pre-escaped personal records sorted newest first
-        const recs = [...htmlData(personalRecords())].sort((x, y) =>
+        const recs = [...personalRecords()].sort((x, y) =>
           String(y.date || "").localeCompare(String(x.date || "")),
         );
         const medRecords = recs.filter((r) => (r.medicinesConfirmed || isDemo(r)) && (r.medicines || []).length);
@@ -6317,8 +7339,8 @@
               const medDetails = [formatScheduleFreq(m.frequency), m.timing, m.duration].filter(Boolean).join(" · ");
               const dose = m.strength || m.dosage || "";
               return `<div class="mh-med">
-                <div class="mh-med-title"><b>${m.name}</b>${dose ? `<span>${dose}</span>` : ""}<span class="${m._isCurrent ? "mh-tag-current" : "mh-tag-past"}">${m._isCurrent ? "Current" : "Past"}</span>${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}</div>
-                ${medDetails ? `<small>${medDetails}</small>` : ""}
+                <div class="mh-med-title"><b>${esc(m.name)}</b>${dose ? `<span>${esc(dose)}</span>` : ""}<span class="${m._isCurrent ? "mh-tag-current" : "mh-tag-past"}">${m._isCurrent ? "Current" : "Past"}</span>${isMedicineLowConfidence(m) ? `<span class="needs-review-pill">Needs review</span>` : ""}</div>
+                ${medDetails ? `<small>${esc(medDetails)}</small>` : ""}
               </div>`;
             }).join("");
             return `<div class="mh-med-group${extraHidden ? " mh-med-extra" : ""}"${extraHidden ? " hidden" : ""}>${groupHead}${itemsHtml}</div>`;
@@ -6466,10 +7488,10 @@
                   .slice(0, 6)
                   .map(
                     (t) => `
-            <button type="button" class="mh-flag" data-record-id="${t.rid}">
-              <span class="mh-flag-name">${t.test}</span>
-              <span class="mh-flag-val">${t.value} ${t.unit}</span>
-              <span class="badge ${t.status}">${t.status}</span>
+            <button type="button" class="mh-flag" data-record-id="${esc(t.rid)}">
+              <span class="mh-flag-name">${esc(t.test)}</span>
+              <span class="mh-flag-val">${esc(t.value)} ${esc(t.unit)}</span>
+              <span class="badge ${esc(t.status)}">${esc(t.status)}</span>
             </button>`,
                   )
                   .join(
@@ -6495,10 +7517,10 @@
               ? `<div class="mh-recent">${recent
                   .map(
                     (r) => `
-            <button type="button" class="mh-rec" data-record-id="${r.id}">
-              <span class="rec-tag">${r.recordType}</span>
-              <b>${r.title || r.recordType}</b>
-              <small>${[r.date ? formatDisplayDate(r.date) : "", r.facility].filter(Boolean).join(" · ")}</small>
+            <button type="button" class="mh-rec" data-record-id="${esc(r.id)}">
+              <span class="rec-tag">${esc(r.recordType)}</span>
+              <b>${esc(r.title || r.recordType)}</b>
+              <small>${esc([r.date ? formatDisplayDate(r.date) : "", r.facility].filter(Boolean).join(" · "))}</small>
             </button>`,
                   )
                   .join("")}</div>`
@@ -6799,9 +7821,10 @@
           },
         ];
 
+        const packMetaText = window.MrDocKnowledgePack?.PACK_SOURCE_CITATION || "Source: Mr.Doc Health Pack v1.2.0 · Reviewed Dec 2026";
         el.innerHTML = `
     <h1 class="page-title">Health guidance</h1>
-    <div class="page-desc">Simple everyday health tips, not a diagnosis. Tap a card to read quickly or ask Mr.Doc.</div>
+    <div class="page-desc">Simple everyday health tips, not a diagnosis. Tap a card to read quickly or ask Mr.Doc. <span class="guide-pack-source">${esc(packMetaText)}</span></div>
     <section id="guide-answer-panel" class="guide-answer-panel" hidden></section>
     <div class="sample-grid">
       ${topics.map((t) => `
@@ -8569,7 +9592,7 @@
           document.dispatchEvent(new Event("mrdoc:record-reviewed"));
           overlay.hidden = true;
           renderChat();
-          if (activePage === "details") renderHealthDetailsPage();
+          if (activePage === "routine") renderRoutinePage();
           if (activePage === "records") renderRecordsPage();
           notify(record.reviewRequired ? "Saved. Any unresolved fields remain marked so they won’t be used as confirmed information." : "Corrections saved to your record.");
         };
@@ -9911,14 +10934,9 @@
         }, 380);
       }
       function applyVoiceFamilyDraft(v) {
-        switchPage("family");
-        if (!S.familyRole) {
-          document.querySelector(`[data-self-role="${v.selfRole || "custom"}"]`)?.click();
-          if (v.selfName) voiceField("#family-self-name", v.selfName);
-          pendingVoiceFamily = v;
-          guideVoiceControl("#confirm-family-self", "Review your own profile choice, then tap Continue to family. I will then fill your family member's details.", "mrdoc:family-self-saved");
-          return;
-        }
+        familyInlineEditorOpen = true;
+        if (!S.familyRole) S.familyRole = v.selfRole || "custom";
+        switchPage("family-records");
         if (v.relation === "custom") {
           document.querySelector("#toggle-custom-family")?.click();
           const form = document.querySelector("#family-custom-form");
@@ -10110,7 +11128,7 @@
         if (!draft) return;
         visibleAssistantDraftId = draft.id;
         const v = draft.values;
-        let page = { appointment: "appointments", profile: "me", family_member: "family", abha: "me", progress: "details", reminder: "records" }[draft.type];
+        let page = { appointment: "appointments", profile: "me", family_member: "family-records", abha: "me", progress: "routine", reminder: "records" }[draft.type];
         if (draft.type === "progress" && v.recordId) S.curRecord = v.recordId;
         if (draft.type === "reminder" && v.recordId) {
           const member = S.familyMembers.find(item => (item.records || []).some(rec => rec.id === v.recordId));
@@ -10159,10 +11177,22 @@
           draft.values = values; draft.missing = []; draft.issues = []; save(); previewAssistantDraft(draft, false);
         },
         discard: id => { finishAssistantDraft(id, { message: "Draft discarded. Saved information was not changed." }); },
-        commit: id => {
+        commit: async (id, meta = {}) => {
           const draft = currentAssistantState().drafts.find(draft => draft.id === id);
           if (!draft) return { ok: false, message: "This draft is no longer available." };
-          const result = appActions.commit(draft.type, draft.values, { operationId: id });
+          let commitOptions = { operationId: id };
+          if (draft.type === "delete") {
+            if (!meta?.userConfirmed) return { ok: false, message: "Explicit user confirmation is required before deleting." };
+            const approved = await confirmAction({
+              title: "Confirm removal?",
+              message: describeAssistantDraft(draft),
+              confirmLabel: "Delete",
+              cancelLabel: "Keep item",
+            });
+            if (!approved) return { ok: false, message: "Removal cancelled. Nothing was deleted." };
+            commitOptions = { ...commitOptions, userConfirmed: true };
+          }
+          const result = appActions.commit(draft.type, draft.values, commitOptions);
           if (result.ok) {
             if (draft.type === "appointment") lastSavedAppointmentId = result.id;
             finishAssistantDraft(id, result);
@@ -10218,6 +11248,9 @@
             pendingGuideOptions = gOpts;
           }
           return { status: "awaiting_user", message: "Follow the on-screen highlights to find the control you requested." };
+        }
+        if (action.type === "delete") {
+          throw new Error("Deletions cannot run automatically without an explicit user confirmation click.");
         }
         if (action.type === "prepare_draft") {
           const draft = state.drafts.find(draft => draft.id === action.draftId);
@@ -10311,7 +11344,7 @@
       window.MrDocAssistant = { ...(window.MrDocAssistant || {}), send, render: renderAssistantWorkspace, getMessages: () => cur()?.msgs || [],
         cancel: () => assistantController.cancel(),
         getDrafts: () => currentAssistantState().drafts, isBusy: () => busy,
-        previewPage: page => { const draft = currentAssistantState().drafts.find(draft => ({ appointment: "appointments", profile: "me", abha: "me", family_member: "family", progress: "details", reminder: "records" })[draft.type] === page); if (draft) previewAssistantDraft(draft, false); } };
+        previewPage: page => { const draft = currentAssistantState().drafts.find(draft => ({ appointment: "appointments", profile: "me", abha: "me", family_member: "family-records", progress: "routine", reminder: "records" })[draft.type] === page); if (draft) previewAssistantDraft(draft, false); } };
       window.MrDocHandleCommand = text => send(text, { source: "helper", speak: false });
       document.addEventListener("change", event => {
         if (event.target.closest(".assistant-workbench")) return;
@@ -10418,17 +11451,19 @@
             })
           : null;
         if (localFact && localFact.matched) {
-          const uiCards = localFact.targetPage || localFact.actionKind
-            ? [{
-                type: "quick_actions",
-                actions: [{
-                  label: localFact.actionLabel || "View",
-                  kind: localFact.actionKind || "navigate",
-                  target: localFact.targetPage,
-                  ...(localFact.focusField ? { focusField: localFact.focusField } : {}),
-                }],
-              }]
-            : [];
+          const uiCards = [];
+          if (localFact.safetyCard) uiCards.push(localFact.safetyCard);
+          if (localFact.targetPage || localFact.actionKind) {
+            uiCards.push({
+              type: "quick_actions",
+              actions: [{
+                label: localFact.actionLabel || "View",
+                kind: localFact.actionKind || "navigate",
+                target: localFact.targetPage,
+                ...(localFact.focusField ? { focusField: localFact.focusField } : {}),
+              }],
+            });
+          }
           chat.msgs.push({ role: "assistant", text: localFact.reply, ...(uiCards.length ? { uiCards } : {}) });
           save();
           if (pendingChat === request) pendingChat = null;
@@ -10531,6 +11566,7 @@
           let streamedText = "";
           let finalReply = "";
           let replyLang = "";
+          let doneUiCards = [];
           let started = false;
           let rafPending = false;
           const paintStream = () => {
@@ -10581,6 +11617,7 @@
                 } else if (evName === "done") {
                   finalReply = String(parsed.reply || streamedText || "").trim();
                   replyLang = String(parsed.replyLanguage || "");
+                  doneUiCards = Array.isArray(parsed.uiCards) ? parsed.uiCards : [];
                 }
               }
             }
@@ -10595,9 +11632,10 @@
           bubbleEl.classList.remove("is-thinking");
           bubbleEl.innerHTML = "";
           renderAssistantReply(bubbleEl, finalText);
-          attachAssistantExtras(bubbleEl, finalText, { uiCards: [] });
+          if (doneUiCards.length) renderUiCards(bubbleEl, doneUiCards);
+          attachAssistantExtras(bubbleEl, finalText, { uiCards: doneUiCards });
           if (isMsgsNearBottom()) scrollMsgsToBottom(true);
-          return { reply: finalText, replyLanguage: replyLang, uiCards: [], outcomes: [], choices: [], handoff: false, bubbleEl };
+          return { reply: finalText, replyLanguage: replyLang, uiCards: doneUiCards, outcomes: [], choices: [], handoff: false, bubbleEl };
         }
 
         if (activePage === "chat") showThinkingBubble();
@@ -10614,7 +11652,8 @@
           if (streamedResult) {
             if (pendingChat !== request || S.active !== chat.id) return null;
             assistantSpeechLanguage = streamedResult.replyLanguage || "";
-            chat.msgs.push({ role: "assistant", text: streamedResult.reply });
+            const streamedCards = Array.isArray(streamedResult.uiCards) ? streamedResult.uiCards : [];
+            chat.msgs.push({ role: "assistant", text: streamedResult.reply, ...(streamedCards.length ? { uiCards: streamedCards } : {}) });
             save(); setChatBusy(false);
             renderAssistantWorkspace();
             window.dispatchEvent(new Event("mrdoc:conversation-updated"));
@@ -10678,6 +11717,39 @@
         } catch (error) {
           removeThinkingBubble();
           if (request.controller.signal.aborted) return null;
+          const isOfflineOrNetwork = (typeof navigator !== "undefined" && navigator.onLine === false) ||
+            (error instanceof TypeError) ||
+            /failed to fetch|networkerror|network request failed|load failed|could not reach/i.test(String(error?.message || ""));
+          const offlineFallback = (isOfflineOrNetwork && !hasAttachments && window.MrDocLocalResolver?.resolveOfflineFallback)
+            ? window.MrDocLocalResolver.resolveOfflineFallback(effectivePromptText, S, {
+                accountName: typeof accountDisplayName === "function" ? accountDisplayName() : "",
+                formatDate: formatDisplayDate,
+                formatTime: formatDisplayTime,
+                formatFreq: formatScheduleFreq,
+              })
+            : null;
+          if (offlineFallback && offlineFallback.matched) {
+            const offCards = [];
+            if (offlineFallback.safetyCard) offCards.push(offlineFallback.safetyCard);
+            if (offlineFallback.targetPage || offlineFallback.actionKind) {
+              offCards.push({
+                type: "quick_actions",
+                actions: [{
+                  label: offlineFallback.actionLabel || "Open",
+                  kind: offlineFallback.actionKind || "navigate",
+                  target: offlineFallback.targetPage,
+                }],
+              });
+            }
+            chat.msgs.push({ role: "assistant", text: offlineFallback.reply, ...(offCards.length ? { uiCards: offCards } : {}) });
+            save();
+            if (activePage === "chat") {
+              removeEmptyAndChipsForLiveChat();
+              bubble("assistant", offlineFallback.reply, undefined, { live: true, uiCards: offCards });
+            }
+            renderAssistantWorkspace();
+            return { reply: offlineFallback.reply, uiCards: offCards, offlineFallback: true, handoff: false };
+          }
           const reply = (error.name === "AbortError" ? "The request timed out before finishing. Please try again." : error.message)
             || "The assistant could not respond just now. Your request and existing drafts are preserved. Please try again.";
           chat.msgs.push({ role: "assistant", text: reply }); save();
@@ -11079,7 +12151,7 @@
         closeReminderSetup();
         notify(type === "care" ? "Care suggestion reminder saved." : `Reminder saved for ${medicine.name}.`);
         if (activePage === "records") renderRecordsPage();
-        if (activePage === "details") renderHealthDetailsPage();
+        if (activePage === "routine") renderRoutinePage();
         if ("Notification" in window && Notification.permission === "default") Notification.requestPermission().catch(() => {});
       });
       document.addEventListener("click", (event) => { if (!profileMenuWrap.contains(event.target)) setProfileMenu(false); });
@@ -12498,10 +13570,6 @@
           "url",
         ]);
         const calm = matchMedia("(prefers-reduced-motion: reduce)");
-        const st = document.createElement("style");
-        st.textContent =
-          ".sc-caret{position:fixed;left:0;top:0;width:2px;border-radius:2px;background:var(--acc,#2aa7a0);pointer-events:none;z-index:2147483000;visibility:hidden;will-change:transform;animation:scBlink 1.1s step-end infinite}.sc-caret.on{visibility:visible}@keyframes scBlink{50%{opacity:0}}@media(prefers-reduced-motion:reduce){.sc-caret{animation:none}}input.sc-hide{caret-color:transparent!important}";
-        document.head.appendChild(st);
         const caret = document.createElement("div");
         caret.className = "sc-caret";
         document.body.appendChild(caret);

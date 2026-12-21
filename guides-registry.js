@@ -144,14 +144,14 @@
         final: true,
       },
     ],
-    openHealthDetails: [
+    openRoutine: [
       {
-        targetId: "nav-details",
-        route: "details",
-        say: "Tap Health details to review your summary and findings.",
-        afterOpenSay: "This is Health Details. Here you can see your conditions, active medicines, and key health findings in one place.",
+        targetId: "nav-routine",
+        route: "routine",
+        say: "Tap Routine to check today's medicines and mark doses taken.",
+        afterOpenSay: "This is your Medicine Routine. You can see what is due now, mark doses taken or snoozed, review your weekly adherence, and read your saved notes.",
         micHandoff: true,
-        micHandoffSay: "Tell me what you want to check or update here using your voice.",
+        micHandoffSay: "Tell me which medicine or dose you want to check using your voice.",
         final: true,
       },
     ],
@@ -179,14 +179,10 @@
     ],
     manageFamily: [
       {
-        targetId: "nav-my-health",
-        say: "Tap My Health to open your profile menu.",
-      },
-      {
-        targetId: "menu-my-family",
-        route: "family",
-        say: "Tap My family to manage your family members.",
-        afterOpenSay: "This is My Family. Here you can add or update family members so their health records stay organized.",
+        targetId: "nav-family-records",
+        route: "family-records",
+        say: "Tap Family to view family dose sharing, invite QR codes, and family health records.",
+        afterOpenSay: "This is Family. Here you can share your 24-hour invite code or QR, view shared dose status, and manage family members.",
         micHandoff: true,
         micHandoffSay: "Tell me who you want to add or update using your voice.",
         final: true,

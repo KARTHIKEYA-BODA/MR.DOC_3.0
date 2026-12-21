@@ -37,6 +37,7 @@ test("sample view, read-along word underline, bottom-right companion, consent ch
   const css = fs.readFileSync(path.join(__dirname, "../styles.css"), "utf8");
   const app = fs.readFileSync(path.join(__dirname, "../app.js"), "utf8");
   const floatingDoc = fs.readFileSync(path.join(__dirname, "../entry/floating-doctor.js"), "utf8");
+  const floatingCss = fs.readFileSync(path.join(__dirname, "../entry/floating-doctor.css"), "utf8");
   const registry = fs.readFileSync(path.join(__dirname, "../guides-registry.js"), "utf8");
 
   assert.match(html, /id="listen-prescription-demo"/);
@@ -54,8 +55,8 @@ test("sample view, read-along word underline, bottom-right companion, consent ch
   assert.match(css, /\.demo-word::after/);
   assert.match(css, /\.demo-word\.is-spoken-word::after/);
   assert.match(css, /\.m\.a > p strong, \.m\.a > ul strong[\s\S]*border-bottom:\s*2px solid/);
-  assert.match(floatingDoc, /\.mda\s*\{\s*position:fixed;\s*left:auto;\s*right:16px;\s*bottom:16px/);
-  assert.doesNotMatch(floatingDoc, /\.mda\.mda-guiding\s+\.mda-voice-btn\s*\{\s*display:\s*none/);
+  assert.match(floatingCss, /\.mda\s*\{\s*position:fixed;\s*left:auto;\s*right:16px;\s*bottom:16px/);
+  assert.doesNotMatch(floatingCss, /\.mda\.mda-guiding\s+\.mda-voice-btn\s*\{\s*display:\s*none/);
   assert.match(floatingDoc, /targetInsideSelf/);
   assert.match(floatingDoc, /if\(!landing && typeof window\.MrDocStartVoiceChat==='function'\)\{openVoiceFromAssistant\(\);return;\}/);
   assert.match(floatingDoc, /setVoiceState\(/);

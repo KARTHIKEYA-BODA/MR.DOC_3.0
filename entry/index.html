@@ -23,72 +23,17 @@
       as="image"
       href="assets/b_b_down.png"
     />
-    <script>
-      (() => {
-        try {
-          document.documentElement.dataset.theme =
-            localStorage.getItem("mrdoc-theme") === "dark" ? "dark" : "light";
-        } catch (_) {
-          document.documentElement.dataset.theme = "light";
-        }
-        if (/[?&](oauth=success|recovery=1)\b/.test(window.location.search)) {
-          document.documentElement.classList.add("oauth-resuming");
-        } else if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
-          document.documentElement.classList.add("mrdoc-pre");
-          const release = () => document.documentElement.classList.remove("mrdoc-pre");
-          window.addEventListener("load", () => { if (!window.__mrdocIntro) release(); }, { once: true });
-          setTimeout(release, 9000);
-        }
-      })();
-    </script>
-    <style>
-      html.mrdoc-pre body { visibility: hidden; }
-      html.oauth-resuming body .copilot-intro { opacity: 0 !important; pointer-events: none !important; }
-      html.oauth-resuming body::before {
-        content: "Completing sign-in…";
-        position: fixed;
-        inset: 0;
-        z-index: 9999;
-        display: grid;
-        place-items: center;
-        background: #f6f9fb;
-        color: #14232d;
-        font: 600 16px/1.4 Inter, system-ui, sans-serif;
-      }
-      html[data-theme="dark"].oauth-resuming body::before {
-        background: #0f171e;
-        color: #e6eef4;
-      }
-    </style>
-        <link data-entry-style href="assets/intro/css/ovo-credix.webflow.shared.984ff156b.css" rel="stylesheet" type="text/css" />
+    <script src="intro-head.js"></script>
+    <link data-entry-style href="assets/intro/css/ovo-credix.webflow.shared.984ff156b.css" rel="stylesheet" type="text/css" />
     <link href="https://fonts.googleapis.com" rel="preconnect" />
     <link href="https://fonts.gstatic.com" rel="preconnect" crossorigin="anonymous" />
-    <script src="assets/intro/js/webfont.js" type="text/javascript"></script>
-    <script type="text/javascript">
-      WebFont.load({
-        google: {
-          families: [
-            "Manrope:200,300,regular,500,600,700,800",
-            "Inter:100,200,300,regular,500,600,700,800,900,100italic,200italic,300italic,italic,500italic,600italic,700italic,800italic,900italic"
-          ]
-        }
-      });
-    </script>
-    <script type="text/javascript">
-      !function(o,c){var n=c.documentElement,t=" w-mod-";n.className+=t+"js",("ontouchstart"in o||o.DocumentTouch&&c instanceof DocumentTouch)&&(n.className+=t+"touch")}(window,document);
-    </script>
     <link data-entry-style rel="stylesheet" href="styles.css?v=paper-crease-v1" />
-    <link id="workspace-style" rel="stylesheet" href="workspace.css?v=restore-workspace-20261106" media="not all" />
+    <link rel="stylesheet" href="mrdoc-intro.css?v=20261221" />
+    <link rel="stylesheet" href="entry-layout.css?v=20261221" />
     <link rel="stylesheet" href="onboarding.css?v=20261122" />
-      <script>
-      if ('scrollRestoration' in history) {
-        history.scrollRestoration = 'manual';
-      }
-      window.scrollTo(0, 0);
-      window.addEventListener('beforeunload', function() { window.scrollTo(0, 0); });
-    </script>
     <script src="assets/intro/js/paper-crease.js?v=paper-crease-v1" defer></script>
   <link rel="stylesheet" href="/entry/navigation-motion.css?v=20261129f">
+  <link rel="stylesheet" href="/entry/floating-doctor.css?v=20261221-csp">
 <script src="/entry/navigation-motion.js?v=20261129f"></script>
 </head>
   <body class="intro-active">
@@ -102,9 +47,9 @@
           <div class="container navbar-container">
             <div class="navbar-holder">
               <div class="navbar-container">
-                <a href="#Hero" class="brand w-nav-brand" style="display: flex; align-items: center; gap: 10px; text-decoration: none;">
-                  <img src="assets/mrdoc-health-logo.png" loading="lazy" alt="Mr.Doc" class="brand-image" style="width: 32px; height: 32px; filter: drop-shadow(0 2px 8px rgba(14, 165, 233, 0.4));" />
-                  <span class="brand-text" style="font-size: 21px; font-weight: 800; letter-spacing: -0.02em;">Mr.Doc</span>
+                <a href="#Hero" class="brand w-nav-brand ed-001">
+                  <img src="assets/mrdoc-health-logo.png" loading="lazy" alt="Mr.Doc" class="brand-image ed-002" />
+                  <span class="brand-text ed-003">Mr.Doc</span>
                 </a>
                 <nav role="navigation" class="nav-menu w-nav-menu">
                   <div class="nav-menu-link-holder">
@@ -119,7 +64,7 @@
                       </div>
                     </div>
                     <div class="nav-button-holder">
-                      <a href="#" class="button w-button open-auth-btn" data-trigger="start-intro" style="cursor: pointer;">Get Started</a>
+                      <a href="#" class="button w-button open-auth-btn ed-004" data-trigger="start-intro">Get Started</a>
                     </div>
                   </div>
                 </nav>
@@ -140,7 +85,7 @@
               <div class="hero">
                 <div class="content-holder">
                   <div class="animate-on-load-01">
-                    <div class="tag" style="background: rgba(15, 23, 30, 0.36); border: 1px solid rgba(255, 255, 255, 0.38); color: #ffffff; display: inline-block; padding: 7px 18px; border-radius: 999px; margin-bottom: 18px; font-weight: 600; font-size: 13.5px; backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);">
+                    <div class="tag ed-005">
                       <div>✦ A LITTLE MORE ROOM TO CARE</div>
                     </div>
                     <div class="hero-heading-holder">
@@ -150,20 +95,20 @@
 
                   <div class="animate-on-load-02">
                     <div class="paragraph-holder awards-holder">
-                      <p class="white-text" style="font-size: 19px; max-width: 680px; margin: 0 auto; line-height: 1.6; color: rgba(255, 255, 255, 0.95); text-shadow: 0 1px 8px rgba(0,0,0,0.15);">
+                      <p class="white-text ed-006">
                         Understand prescriptions and lab reports with multimodal vision OCR, organize family health records, and discuss everyday health questions with friendly, private guidance from Mr.Doc.
                       </p>
                     </div>
                   </div>
 
                   <div class="animate-on-load-03">
-                    <div class="button-holder _100width" style="display: flex; flex-direction: column; align-items: center; gap: 16px; margin-top: 14px;">
-                      <div style="display: flex; flex-wrap: wrap; gap: 14px; justify-content: center; align-items: center;">
-                        <button class="button w-button intro-start-btn" id="start-intro" type="button" style="padding: 16px 36px; font-size: 16px; font-weight: 700; background: #176eac; border: none; box-shadow: 0 12px 30px -5px rgba(23, 110, 172, 0.55); cursor: pointer; border-radius: 999px; color: #fff;">
+                    <div class="button-holder _100width ed-007">
+                      <div class="ed-008">
+                        <button class="button w-button intro-start-btn ed-009" id="start-intro" type="button">
                           <span id="intro-start-label">GET STARTED</span>
-                          <span class="intro-arrow" aria-hidden="true" style="margin-left: 8px;">→</span>
+                          <span class="intro-arrow ed-010" aria-hidden="true">→</span>
                         </button>
-                        <button class="button accent w-button intro-tutorial-btn" id="intro-tutorial-btn" type="button" style="padding: 16px 28px; font-size: 15px; font-weight: 600; cursor: pointer; border-radius: 999px; background: rgba(15, 23, 30, 0.4); border: 1px solid rgba(255, 255, 255, 0.45); color: #fff; backdrop-filter: blur(8px);">
+                        <button class="button accent w-button intro-tutorial-btn ed-011" id="intro-tutorial-btn" type="button">
                           ✦ Take Interactive Tutorial
                         </button>
                       </div>
@@ -189,7 +134,7 @@
             <!-- Full Edge-to-Edge Ambient Video Background (Direct Child of hero-section-wrapper) -->
             <div class="bg-holder">
               <div data-poster-url="assets/intro/images/hero_poster.jpg" data-video-urls="assets/intro/videos/hero_bg.mp4,assets/intro/videos/hero_bg.webm" data-autoplay="true" data-loop="true" data-wf-ignore="true" class="bg-video w-background-video w-background-video-atom">
-                <video autoplay loop muted playsinline style="background-image:url('assets/intro/images/hero_poster.jpg'); object-fit: cover; width: 100%; height: 100%;">
+                <video class="ed-012" autoplay loop muted playsinline>
                   <source src="assets/intro/videos/hero_bg.mp4" type="video/mp4" />
                   <source src="assets/intro/videos/hero_bg.webm" type="video/webm" />
                 </video>
@@ -221,96 +166,96 @@
                 </div>
 
               <!-- 4-Pillar Health Capabilities Highlights -->
-              <div class="hero-pillars-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 20px; width: 100%; max-width: 1140px; margin-top: 42px;">
-                <div class="hero-pillar-card" style="background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(205, 208, 229, 0.65); border-radius: 20px; padding: 26px 24px; box-shadow: 0 10px 24px -6px rgba(46, 51, 91, 0.05); text-align: left; transition: transform 0.2s ease, box-shadow 0.2s ease;">
-                  <div style="width: 44px; height: 44px; border-radius: 12px; background: #e0f2fe; border: 1px solid #bae6fd; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; color: #0284c7;">
+              <div class="hero-pillars-grid ed-013">
+                <div class="hero-pillar-card ed-014">
+                  <div class="ed-015">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                   </div>
-                  <h4 style="font-size: 16.5px; font-weight: 700; color: #0f172a; margin: 0 0 8px;">Private account storage</h4>
-                  <p style="font-size: 13.5px; line-height: 1.55; color: #475569; margin: 0;">Your workspace saves in this browser and can sync to your account. Synced workspace data is encrypted at rest on the app server.</p>
+                  <h4 class="ed-016">Private account storage</h4>
+                  <p class="ed-017">Your workspace saves in this browser and can sync to your account. Synced workspace data is encrypted at rest on the app server.</p>
                 </div>
-                <div class="hero-pillar-card" style="background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(205, 208, 229, 0.65); border-radius: 20px; padding: 26px 24px; box-shadow: 0 10px 24px -6px rgba(46, 51, 91, 0.05); text-align: left; transition: transform 0.2s ease, box-shadow 0.2s ease;">
-                  <div style="width: 44px; height: 44px; border-radius: 12px; background: #eef2ff; border: 1px solid #c7d2fe; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; color: #4f46e5;">
+                <div class="hero-pillar-card ed-014">
+                  <div class="ed-018">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><circle cx="12" cy="12" r="3"/><path d="m16 16-1.5-1.5"/></svg>
                   </div>
-                  <h4 style="font-size: 16.5px; font-weight: 700; color: #0f172a; margin: 0 0 8px;">Multimodal Vision OCR</h4>
-                  <p style="font-size: 13.5px; line-height: 1.55; color: #475569; margin: 0;">Extract details from prescriptions and lab reports, then review any medicine or result that needs confirmation.</p>
+                  <h4 class="ed-016">Multimodal Vision OCR</h4>
+                  <p class="ed-017">Extract details from prescriptions and lab reports, then review any medicine or result that needs confirmation.</p>
                 </div>
-                <div class="hero-pillar-card" style="background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(205, 208, 229, 0.65); border-radius: 20px; padding: 26px 24px; box-shadow: 0 10px 24px -6px rgba(46, 51, 91, 0.05); text-align: left; transition: transform 0.2s ease, box-shadow 0.2s ease;">
-                  <div style="width: 44px; height: 44px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; color: #059669;">
+                <div class="hero-pillar-card ed-014">
+                  <div class="ed-019">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/><path d="M12 8a4 4 0 0 0 0 8"/></svg>
                   </div>
-                  <h4 style="font-size: 16.5px; font-weight: 700; color: #0f172a; margin: 0 0 8px;">Multilingual Voice AI</h4>
-                  <p style="font-size: 13.5px; line-height: 1.55; color: #475569; margin: 0;">Ask questions in English, Hindi, Telugu, or Tamil, and use voice features where your browser and configured provider support them.</p>
+                  <h4 class="ed-016">Multilingual Voice AI</h4>
+                  <p class="ed-017">Ask questions in English, Hindi, Telugu, or Tamil, and use voice features where your browser and configured provider support them.</p>
                 </div>
-                <div class="hero-pillar-card" style="background: rgba(255, 255, 255, 0.88); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(205, 208, 229, 0.65); border-radius: 20px; padding: 26px 24px; box-shadow: 0 10px 24px -6px rgba(46, 51, 91, 0.05); text-align: left; transition: transform 0.2s ease, box-shadow 0.2s ease;">
-                  <div style="width: 44px; height: 44px; border-radius: 12px; background: #f5f3ff; border: 1px solid #ddd6fe; display: flex; align-items: center; justify-content: center; margin-bottom: 14px; color: #7c3aed;">
+                <div class="hero-pillar-card ed-014">
+                  <div class="ed-020">
                     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/><polyline points="10 9 9 9 8 9"/></svg>
                   </div>
-                  <h4 style="font-size: 16.5px; font-weight: 700; color: #0f172a; margin: 0 0 8px;">Portable health records</h4>
-                  <p style="font-size: 13.5px; line-height: 1.55; color: #475569; margin: 0;">Export supported records as FHIR-style JSON. Health QR codes identify a local profile; they do not send records to a clinic.</p>
+                  <h4 class="ed-016">Portable health records</h4>
+                  <p class="ed-017">Export supported records as FHIR-style JSON. Health QR codes identify a local profile; they do not send records to a clinic.</p>
                 </div>
               </div>
               </div>
               <!-- 3-Step Care Journey & Live Metrics (Fills the space seamlessly) -->
-              <div class="mrdoc-journey-wrapper" style="width: 100%; max-width: 1140px; margin-top: 48px;">
-                <div style="text-align: center; margin-bottom: 28px;">
-                  <span style="display: inline-block; font-size: 11.5px; font-weight: 700; color: #0284c7; background: #e0f2fe; border: 1px solid #bae6fd; padding: 4px 14px; border-radius: 999px; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px;">SEAMLESS CARE JOURNEY</span>
-                  <h3 style="font-size: 26px; font-weight: 800; color: #0f172a; margin: 0 0 8px; letter-spacing: -0.02em;">How Mr.Doc Works in 3 Simple Steps</h3>
-                  <p style="font-size: 15px; color: #64748b; max-width: 620px; margin: 0 auto; line-height: 1.6;">Keep uploaded records, reviewed details, and personal reminders together in one workspace.</p>
+              <div class="mrdoc-journey-wrapper ed-021">
+                <div class="ed-022">
+                  <span class="ed-023">SEAMLESS CARE JOURNEY</span>
+                  <h3 class="ed-024">How Mr.Doc Works in 3 Simple Steps</h3>
+                  <p class="ed-025">Keep uploaded records, reviewed details, and personal reminders together in one workspace.</p>
                 </div>
 
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px;">
+                <div class="ed-026">
                   <!-- Step 1 -->
-                  <div style="background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(205, 208, 229, 0.7); border-radius: 20px; padding: 26px; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05); text-align: left;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                      <div style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #eff6ff; border-radius: 12px; border: 1px solid #bfdbfe; color: #0284c7;">
+                  <div class="ed-027">
+                    <div class="ed-028">
+                      <div class="ed-029">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
                       </div>
-                      <span style="font-size: 12px; font-weight: 800; color: #0284c7; background: #f0f9ff; padding: 4px 10px; border-radius: 999px; border: 1px solid #bae6fd;">STEP 01</span>
+                      <span class="ed-030">STEP 01</span>
                     </div>
-                    <h4 style="font-size: 17.5px; font-weight: 700; color: #0f172a; margin: 0 0 8px;">Upload &amp; review</h4>
-                    <p style="font-size: 13.5px; color: #64748b; line-height: 1.6; margin: 0;">Upload a report, prescription, or ABHA card image. The configured AI provider extracts details; check them against the original before relying on them.</p>
+                    <h4 class="ed-031">Upload &amp; review</h4>
+                    <p class="ed-032">Upload a report, prescription, or ABHA card image. The configured AI provider extracts details; check them against the original before relying on them.</p>
                   </div>
 
                   <!-- Step 2 -->
-                  <div style="background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(205, 208, 229, 0.7); border-radius: 20px; padding: 26px; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05); text-align: left;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                      <div style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #f0fdf4; border-radius: 12px; border: 1px solid #bbf7d0; color: #16a34a;">
+                  <div class="ed-027">
+                    <div class="ed-028">
+                      <div class="ed-033">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                       </div>
-                      <span style="font-size: 12px; font-weight: 800; color: #16a34a; background: #f0fdf4; padding: 4px 10px; border-radius: 999px; border: 1px solid #bbf7d0;">STEP 02</span>
+                      <span class="ed-034">STEP 02</span>
                     </div>
-                    <h4 style="font-size: 17.5px; font-weight: 700; color: #0f172a; margin: 0 0 8px;">Plain-language guidance</h4>
-                    <p style="font-size: 13.5px; color: #64748b; line-height: 1.6; margin: 0;">Ask everyday health questions or request an explanation of a record in English, Hindi, Telugu, or Tamil.</p>
+                    <h4 class="ed-031">Plain-language guidance</h4>
+                    <p class="ed-032">Ask everyday health questions or request an explanation of a record in English, Hindi, Telugu, or Tamil.</p>
                   </div>
 
                   <!-- Step 3 -->
-                  <div style="background: rgba(255, 255, 255, 0.9); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1px solid rgba(205, 208, 229, 0.7); border-radius: 20px; padding: 26px; box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.05); text-align: left;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px;">
-                      <div style="width: 44px; height: 44px; display: flex; align-items: center; justify-content: center; background: #fffbeb; border-radius: 12px; border: 1px solid #fde68a; color: #d97706;">
+                  <div class="ed-027">
+                    <div class="ed-028">
+                      <div class="ed-035">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                       </div>
-                      <span style="font-size: 12px; font-weight: 800; color: #d97706; background: #fffbeb; padding: 4px 10px; border-radius: 999px; border: 1px solid #fde68a;">STEP 03</span>
+                      <span class="ed-036">STEP 03</span>
                     </div>
-                    <h4 style="font-size: 17.5px; font-weight: 700; color: #0f172a; margin: 0 0 8px;">Records &amp; reminders</h4>
-                    <p style="font-size: 13.5px; color: #64748b; line-height: 1.6; margin: 0;">Organize records, set personal reminders, and export supported health data in FHIR-style JSON. Reminders require the app to stay open.</p>
+                    <h4 class="ed-031">Records &amp; reminders</h4>
+                    <p class="ed-032">Organize records, set personal reminders, and export supported health data in FHIR-style JSON. Reminders require the app to stay open.</p>
                   </div>
                 </div>
 
                 <!-- Balanced 3-column stats without 10MB card -->
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 16px; margin-top: 24px;">
-                  <div style="background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(226, 232, 240, 0.9); border-radius: 16px; padding: 20px 22px; text-align: center; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);">
-                    <div style="font-size: 20px; font-weight: 800; color: #0284c7; margin-bottom: 4px;">4 Languages</div>
-                    <div style="font-size: 13px; font-weight: 600; color: #64748b;">English, Hindi, Telugu, and Tamil guidance</div>
+                <div class="ed-037">
+                  <div class="ed-038">
+                    <div class="ed-039">4 Languages</div>
+                    <div class="ed-040">English, Hindi, Telugu, and Tamil guidance</div>
                   </div>
-                  <div style="background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(226, 232, 240, 0.9); border-radius: 16px; padding: 20px 22px; text-align: center; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);">
-                    <div style="font-size: 20px; font-weight: 800; color: #0f172a; margin-bottom: 4px;">Review Flags</div>
-                    <div style="font-size: 13px; font-weight: 600; color: #64748b;">Unclear extracted details are flagged for verification</div>
+                  <div class="ed-038">
+                    <div class="ed-041">Review Flags</div>
+                    <div class="ed-040">Unclear extracted details are flagged for verification</div>
                   </div>
-                  <div style="background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(226, 232, 240, 0.9); border-radius: 16px; padding: 20px 22px; text-align: center; box-shadow: 0 4px 12px rgba(15, 23, 42, 0.03);">
-                    <div style="font-size: 20px; font-weight: 800; color: #059669; margin-bottom: 4px;">Personal Workspace</div>
-                    <div style="font-size: 13px; font-weight: 600; color: #64748b;">Prescriptions, lab visits, notes, and alerts together</div>
+                  <div class="ed-038">
+                    <div class="ed-042">Personal Workspace</div>
+                    <div class="ed-040">Prescriptions, lab visits, notes, and alerts together</div>
                   </div>
                 </div>
               </div>
@@ -324,21 +269,21 @@
             <div class="fade-in-on-scroll">
               <div class="company-logo-holder-2">
                 <div class="company-logo-container">
-                  <div class="company-logo-wrapper-2" style="color: #0f172a; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span style="color: #0284c7;">✦</span> Multimodal Vision OCR</div>
-                  <div class="company-logo-wrapper-2" style="color: #0f172a; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span style="color: #059669;">✦</span> Encrypted account sync at rest</div>
-                  <div class="company-logo-wrapper-2" style="color: #0f172a; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span style="color: #7c3aed;">✦</span> English · हिन्दी · తెలుగు · தமிழ்</div>
-                  <div class="company-logo-wrapper-2" style="color: #0f172a; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span style="color: #0284c7;">✦</span> FHIR-style record export</div>
-                  <div class="company-logo-wrapper-2" style="color: #0f172a; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span style="color: #059669;">✦</span> ABHA Card Reader</div>
-                  <div class="company-logo-wrapper-2" style="color: #0f172a; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span style="color: #7c3aed;">✦</span> Family Health Profiles</div>
+                  <div class="company-logo-wrapper-2 ed-043"><span class="ed-044">✦</span> Multimodal Vision OCR</div>
+                  <div class="company-logo-wrapper-2 ed-043"><span class="ed-045">✦</span> Encrypted account sync at rest</div>
+                  <div class="company-logo-wrapper-2 ed-043"><span class="ed-046">✦</span> English · हिन्दी · తెలుగు · தமிழ்</div>
+                  <div class="company-logo-wrapper-2 ed-043"><span class="ed-044">✦</span> FHIR-style record export</div>
+                  <div class="company-logo-wrapper-2 ed-043"><span class="ed-045">✦</span> ABHA Card Reader</div>
+                  <div class="company-logo-wrapper-2 ed-043"><span class="ed-046">✦</span> Family Health Profiles</div>
                 </div>
                 <div class="company-logo-container">
-                  <div class="company-logo-wrapper-2" style="color: #0f172a; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span style="color: #0284c7;">✦</span> Multimodal Vision OCR</div>
-                  <div class="company-logo-wrapper-2" style="color: #0f172a; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span style="color: #059669;">✦</span> Encrypted account sync at rest</div>
-                  <div class="company-logo-wrapper-2" style="color: #0f172a; font-weight: 700; font-size: 14px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.9); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span style="color: #7c3aed;">✦</span> English · हिन्दी · తెలుగు · தமிழ்</div>
-                  <div class="company-logo-wrapper-2" style="color: #2e335b; font-weight: 700; font-size: 14.5px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span>📑</span> FHIR-style record export</div>
-                  <div class="company-logo-wrapper-2" style="color: #2e335b; font-weight: 700; font-size: 14.5px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span>🪪</span> ABHA Card Reader</div>
-                  <div class="company-logo-wrapper-2" style="color: #2e335b; font-weight: 700; font-size: 14.5px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span>👨‍👩‍👧‍👦</span> Family Health Profiles</div>
-                  <div class="company-logo-wrapper-2" style="color: #2e335b; font-weight: 700; font-size: 14.5px; display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.85); border: 1px solid rgba(205, 208, 229, 0.7); padding: 8px 18px; border-radius: 999px; margin: 0 8px; white-space: nowrap; box-shadow: 0 2px 8px rgba(46, 51, 91, 0.04);"><span>🩺</span> Gemini Health Reasoning</div>
+                  <div class="company-logo-wrapper-2 ed-043"><span class="ed-044">✦</span> Multimodal Vision OCR</div>
+                  <div class="company-logo-wrapper-2 ed-043"><span class="ed-045">✦</span> Encrypted account sync at rest</div>
+                  <div class="company-logo-wrapper-2 ed-043"><span class="ed-046">✦</span> English · हिन्दी · తెలుగు · தமிழ்</div>
+                  <div class="company-logo-wrapper-2 ed-047"><span>📑</span> FHIR-style record export</div>
+                  <div class="company-logo-wrapper-2 ed-047"><span>🪪</span> ABHA Card Reader</div>
+                  <div class="company-logo-wrapper-2 ed-047"><span>👨‍👩‍👧‍👦</span> Family Health Profiles</div>
+                  <div class="company-logo-wrapper-2 ed-047"><span>🩺</span> Gemini Health Reasoning</div>
                 </div>
                 <div class="graident-for-logos"></div>
                 <div class="graident-for-logos right"></div>
@@ -445,79 +390,79 @@
                 </div>
               </div>
 
-              <div class="new-features-holder" id="Features-list" style="width: 100%; max-width: 1140px; margin: 0 auto;">
+              <div class="new-features-holder ed-048" id="Features-list">
                 <!-- Row 1: Multimodal OCR Prescription Review -->
-                <div class="features-dual-row" style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(32px, 5vw, 64px); align-items: center; margin-bottom: 72px;">
+                <div class="features-dual-row ed-049">
                   <div class="feature-text-col">
-                    <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.35); padding: 5px 14px; border-radius: 999px; margin-bottom: 16px;">
+                    <div class="ed-050">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.5"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
-                      <span style="font-size: 12px; font-weight: 800; color: #0284c7; letter-spacing: 0.06em; text-transform: uppercase;">MULTIMODAL OCR SCANNER</span>
+                      <span class="ed-051">MULTIMODAL OCR SCANNER</span>
                     </div>
-                    <h3 class="title" style="color: #0f172a; font-size: clamp(26px, 3vw, 34px); font-weight: 800; line-height: 1.25; margin: 0 0 12px; letter-spacing: -0.025em;">Review extracted prescription details</h3>
-                    <div style="width: 50px; height: 3px; background: #0284c7; border-radius: 2px; margin: 12px 0 18px;"></div>
-                    <p style="color: #334155; font-size: 16px; line-height: 1.7; margin: 0 0 20px;">
+                    <h3 class="title ed-052">Review extracted prescription details</h3>
+                    <div class="ed-053"></div>
+                    <p class="ed-054">
                       Upload a photo or PDF of a prescription. Mr.Doc analyzes the document, extracts medication names, dosage strengths, and instructions, and highlights any ambiguous handwriting for your verification.
                     </p>
-                    <div style="display: flex; flex-direction: column; gap: 10px;">
-                      <div style="display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; color: #1e293b;">
-                        <span style="width: 22px; height: 22px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;">✓</span> Extracts medicine names, strengths, and stated instructions
+                    <div class="ed-055">
+                      <div class="ed-056">
+                        <span class="ed-057">✓</span> Extracts medicine names, strengths, and stated instructions
                       </div>
-                      <div style="display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; color: #1e293b;">
-                        <span style="width: 22px; height: 22px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;">✓</span> Flags ambiguous doctor handwriting that needs confirmation
+                      <div class="ed-056">
+                        <span class="ed-057">✓</span> Flags ambiguous doctor handwriting that needs confirmation
                       </div>
-                      <div style="display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; color: #1e293b;">
-                        <span style="width: 22px; height: 22px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;">✓</span> Instantly schedules in-app dosage reminders from validated medicines
+                      <div class="ed-056">
+                        <span class="ed-057">✓</span> Instantly schedules in-app dosage reminders from validated medicines
                       </div>
                     </div>
                   </div>
 
                   <!-- Point 7: Crisp Light-Theme Prescription Review Component -->
                   <div class="feature-mockup-col">
-                    <div style="background: #ffffff; border: 1px solid rgba(205, 214, 232, 0.9); border-radius: 24px; padding: 26px; box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.08); position: relative;">
+                    <div class="ed-058">
                       <!-- Clinic Header -->
-                      <div style="border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 16px; display: flex; justify-content: space-between; align-items: flex-start;">
+                      <div class="ed-059">
                         <div>
-                          <div style="font-size: 11px; font-weight: 800; color: #0284c7; text-transform: uppercase; letter-spacing: 0.05em;">VERIFIED CLINICAL RECORD</div>
-                          <div style="font-size: 17px; font-weight: 800; color: #0f172a; margin-top: 2px;">City General Clinic & Research</div>
-                          <div style="font-size: 12.5px; color: #64748b;">Dr. R. Sharma, MD • Internal Medicine</div>
+                          <div class="ed-060">VERIFIED CLINICAL RECORD</div>
+                          <div class="ed-061">City General Clinic & Research</div>
+                          <div class="ed-062">Dr. R. Sharma, MD • Internal Medicine</div>
                         </div>
-                        <div style="text-align: right;">
-                          <span style="display: inline-block; font-size: 12px; font-weight: 700; color: #16a34a; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 3px 9px; border-radius: 999px;">OCR Scanned</span>
-                          <div style="font-size: 12px; color: #94a3b8; margin-top: 4px;">Rx # 884920</div>
+                        <div class="ed-063">
+                          <span class="ed-064">OCR Scanned</span>
+                          <div class="ed-065">Rx # 884920</div>
                         </div>
                       </div>
 
                       <!-- Extracted Medicines List -->
-                      <div style="display: flex; flex-direction: column; gap: 12px;">
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #0284c7; border-radius: 12px; padding: 14px 16px;">
-                          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                            <strong style="font-size: 15px; color: #0f172a;">1. Tab. Amoxicillin 500mg</strong>
-                            <span style="font-size: 12px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 2px 8px; border-radius: 999px;">99.4% OCR Conf.</span>
+                      <div class="ed-066">
+                        <div class="ed-067">
+                          <div class="ed-068">
+                            <strong class="ed-069">1. Tab. Amoxicillin 500mg</strong>
+                            <span class="ed-070">99.4% OCR Conf.</span>
                           </div>
-                          <div style="font-size: 13px; color: #475569;">Sig: 1 capsule 3 times daily after meals × 7 days</div>
+                          <div class="ed-071">Sig: 1 capsule 3 times daily after meals × 7 days</div>
                         </div>
 
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #16a34a; border-radius: 12px; padding: 14px 16px;">
-                          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                            <strong style="font-size: 15px; color: #0f172a;">2. Tab. Paracetamol 650mg</strong>
-                            <span style="font-size: 11px; font-weight: 700; color: #16a34a; background: #f0fdf4; padding: 2px 8px; border-radius: 999px;">Verified Medicine</span>
+                        <div class="ed-072">
+                          <div class="ed-068">
+                            <strong class="ed-069">2. Tab. Paracetamol 650mg</strong>
+                            <span class="ed-073">Verified Medicine</span>
                           </div>
-                          <div style="font-size: 13px; color: #475569;">Sig: 1 tablet SOS for temperature &gt; 100°F (Max 3/day)</div>
+                          <div class="ed-071">Sig: 1 tablet SOS for temperature &gt; 100°F (Max 3/day)</div>
                         </div>
 
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-left: 4px solid #d97706; border-radius: 12px; padding: 14px 16px;">
-                          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                            <strong style="font-size: 15px; color: #0f172a;">3. Cap. Omeprazole 20mg</strong>
-                            <span style="font-size: 11px; font-weight: 700; color: #d97706; background: #fef3c7; padding: 2px 8px; border-radius: 999px;">Pre-Meal Timing</span>
+                        <div class="ed-074">
+                          <div class="ed-068">
+                            <strong class="ed-069">3. Cap. Omeprazole 20mg</strong>
+                            <span class="ed-075">Pre-Meal Timing</span>
                           </div>
-                          <div style="font-size: 13px; color: #475569;">Sig: 1 cap daily early morning empty stomach 30m before breakfast</div>
+                          <div class="ed-071">Sig: 1 cap daily early morning empty stomach 30m before breakfast</div>
                         </div>
                       </div>
 
                       <!-- AI Copilot Summary Badge -->
-                      <div style="margin-top: 16px; background: #eff6ff; border: 1px solid #bfdbfe; border-radius: 12px; padding: 12px 14px; display: flex; align-items: center; gap: 10px;">
-                        <span style="font-size: 18px; color: #0284c7;">✦</span>
-                        <div style="font-size: 12.5px; color: #1e3a8a; line-height: 1.4;">
+                      <div class="ed-076">
+                        <span class="ed-077">✦</span>
+                        <div class="ed-078">
                           <strong>Mr.Doc Vision Summary:</strong> 3 medications verified. Active schedules generated.
                         </div>
                       </div>
@@ -526,46 +471,46 @@
                 </div>
 
                 <!-- Row 2: Storage & Privacy (Points 8, 9, 10) -->
-                <div id="Security" class="features-dual-row" style="display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: clamp(32px, 5vw, 64px); align-items: center;">
+                <div id="Security" class="features-dual-row ed-079">
                   <!-- Point 9: Crisp Light-Theme Security & Storage Vault Card -->
                   <div class="feature-mockup-col">
-                    <div style="background: #ffffff; border: 1px solid rgba(205, 214, 232, 0.9); border-radius: 24px; padding: 28px; box-shadow: 0 20px 45px -10px rgba(15, 23, 42, 0.08);">
-                      <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e2e8f0; padding-bottom: 14px; margin-bottom: 18px;">
-                        <div style="display: flex; align-items: center; gap: 10px;">
-                          <div style="width: 38px; height: 38px; border-radius: 10px; background: #ecfdf5; border: 1px solid #a7f3d0; display: flex; align-items: center; justify-content: center; color: #059669;">
+                    <div class="ed-080">
+                      <div class="ed-081">
+                        <div class="ed-082">
+                          <div class="ed-083">
                             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
                           </div>
                           <div>
-                            <div style="font-size: 15px; font-weight: 800; color: #0f172a;">Security & Privacy Vault</div>
-                            <div style="font-size: 12px; color: #64748b;">On-device control &amp; zero-knowledge sync</div>
+                            <div class="ed-084">Security & Privacy Vault</div>
+                            <div class="ed-085">On-device control &amp; zero-knowledge sync</div>
                           </div>
                         </div>
-                        <span style="font-size: 11px; font-weight: 700; color: #059669; background: #ecfdf5; border: 1px solid #a7f3d0; padding: 3px 10px; border-radius: 999px;">Fernet AES-256</span>
+                        <span class="ed-086">Fernet AES-256</span>
                       </div>
 
-                      <div style="display: flex; flex-direction: column; gap: 14px;">
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px;">
-                          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                            <strong style="font-size: 14px; color: #0f172a;">Local Encrypted SQLite Database</strong>
-                            <span style="font-size: 11px; font-weight: 700; color: #16a34a; background: #f0fdf4; padding: 2px 8px; border-radius: 999px;">On-Device</span>
+                      <div class="ed-087">
+                        <div class="ed-088">
+                          <div class="ed-068">
+                            <strong class="ed-089">Local Encrypted SQLite Database</strong>
+                            <span class="ed-073">On-Device</span>
                           </div>
-                          <p style="font-size: 12.5px; color: #475569; margin: 0; line-height: 1.5;">Patient records, prescriptions, and lab tests remain on your machine with salted PBKDF2 keys. No third-party data broker sharing.</p>
+                          <p class="ed-090">Patient records, prescriptions, and lab tests remain on your machine with salted PBKDF2 keys. No third-party data broker sharing.</p>
                         </div>
 
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px;">
-                          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                            <strong style="font-size: 14px; color: #0f172a;">Standard FHIR Release 4 &amp; 5 Export</strong>
-                            <span style="font-size: 11px; font-weight: 700; color: #0284c7; background: #e0f2fe; padding: 2px 8px; border-radius: 999px;">HL7 FHIR</span>
+                        <div class="ed-088">
+                          <div class="ed-068">
+                            <strong class="ed-089">Standard FHIR Release 4 &amp; 5 Export</strong>
+                            <span class="ed-091">HL7 FHIR</span>
                           </div>
-                          <p style="font-size: 12.5px; color: #475569; margin: 0; line-height: 1.5;">Compliant with global healthcare standards (HL7 FHIR JSON). Export encrypted backups or share consultations via temporary QR code.</p>
+                          <p class="ed-090">Compliant with global healthcare standards (HL7 FHIR JSON). Export encrypted backups or share consultations via temporary QR code.</p>
                         </div>
 
-                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 16px;">
-                          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 4px;">
-                            <strong style="font-size: 14px; color: #0f172a;">Private AI Guidance with Zero Retention</strong>
-                            <span style="font-size: 11px; font-weight: 700; color: #7c3aed; background: #f5f3ff; padding: 2px 8px; border-radius: 999px;">Zero Training</span>
+                        <div class="ed-088">
+                          <div class="ed-068">
+                            <strong class="ed-089">Private AI Guidance with Zero Retention</strong>
+                            <span class="ed-092">Zero Training</span>
                           </div>
-                          <p style="font-size: 12.5px; color: #475569; margin: 0; line-height: 1.5;">Multimodal reasoning executes in ephemeral sessions without training. Health identity is stripped prior to inference.</p>
+                          <p class="ed-090">Multimodal reasoning executes in ephemeral sessions without training. Health identity is stripped prior to inference.</p>
                         </div>
                       </div>
                     </div>
@@ -573,27 +518,27 @@
 
                   <!-- Point 8 & 10: Clean Structured Privacy Text Column (No Emoji, No Overlap) -->
                   <div class="feature-text-col">
-                    <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(16, 185, 129, 0.12); border: 1px solid rgba(16, 185, 129, 0.35); padding: 5px 14px; border-radius: 999px; margin-bottom: 16px;">
+                    <div class="ed-093">
                       <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#059669" stroke-width="2.5"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
-                      <span style="font-size: 11.5px; font-weight: 800; color: #059669; letter-spacing: 0.06em; text-transform: uppercase;">STORAGE &amp; PRIVACY</span>
+                      <span class="ed-094">STORAGE &amp; PRIVACY</span>
                     </div>
-                    <h3 class="title" style="color: #0f172a; font-size: clamp(26px, 3vw, 34px); font-weight: 800; line-height: 1.25; margin: 0 0 12px; letter-spacing: -0.025em;">How your data is stored and used</h3>
-                    <div style="width: 50px; height: 3px; background: #059669; border-radius: 2px; margin: 12px 0 18px;"></div>
-                    <p style="color: #334155; font-size: 16px; line-height: 1.7; margin: 0 0 14px;">
+                    <h3 class="title ed-052">How your data is stored and used</h3>
+                    <div class="ed-095"></div>
+                    <p class="ed-096">
                       Workspace data is kept directly in your browser. When you choose to create an account, synced records are encrypted at rest with Fernet on the server.
                     </p>
-                    <p style="color: #64748b; font-size: 14.5px; line-height: 1.65; margin: 0 0 20px;">
+                    <p class="ed-097">
                       When you request document OCR or an AI answer, only the selected document and prompt are processed in an ephemeral session.
                     </p>
-                    <div style="display: flex; flex-direction: column; gap: 10px;">
-                      <div style="display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; color: #1e293b;">
-                        <span style="width: 22px; height: 22px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;">✓</span> Signed-in workspace sync is encrypted at rest on the server
+                    <div class="ed-055">
+                      <div class="ed-056">
+                        <span class="ed-057">✓</span> Signed-in workspace sync is encrypted at rest on the server
                       </div>
-                      <div style="display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; color: #1e293b;">
-                        <span style="width: 22px; height: 22px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;">✓</span> Passwords are stored as salted PBKDF2 hashes, never plain text
+                      <div class="ed-056">
+                        <span class="ed-057">✓</span> Passwords are stored as salted PBKDF2 hashes, never plain text
                       </div>
-                      <div style="display: flex; align-items: center; gap: 10px; font-size: 14.5px; font-weight: 600; color: #1e293b;">
-                        <span style="width: 22px; height: 22px; border-radius: 50%; background: #dcfce7; color: #16a34a; display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 800;">✓</span> Export supported health data in standard FHIR-style JSON
+                      <div class="ed-056">
+                        <span class="ed-057">✓</span> Export supported health data in standard FHIR-style JSON
                       </div>
                     </div>
                   </div>
@@ -603,110 +548,110 @@
           </div>
         </div>
         <!-- How It Works / 4 Stages Health Journey (Complete 4-Column Grid, Zero Empty Space) -->
-        <div id="HowItWorks" class="section" style="padding: 48px 0 24px; position: relative;">
-          <div class="container" style="max-width: 1240px; margin: 0 auto; padding: 0 20px;">
-            <div class="spacing" style="padding: 0; margin-bottom: 24px;">
-              <div class="center-text-holder" style="text-align: center; max-width: 680px; margin: 0 auto 36px;">
-                <div class="tag" style="display: inline-block; margin-bottom: 12px;"><div style="font-size: 11.5px; font-weight: 800; color: #0284c7; letter-spacing: 0.08em;">HOW IT WORKS</div></div>
+        <div id="HowItWorks" class="section ed-098">
+          <div class="container ed-099">
+            <div class="spacing ed-100">
+              <div class="center-text-holder ed-101">
+                <div class="tag ed-102"><div class="ed-103">HOW IT WORKS</div></div>
                 <div class="title-holder l">
-                  <h2 class="title" style="font-size: clamp(28px, 3.2vw, 38px); font-weight: 800; color: #0f172a; margin: 0 0 12px; letter-spacing: -0.025em;">Powerful Tools for Your Health Journey</h2>
+                  <h2 class="title ed-104">Powerful Tools for Your Health Journey</h2>
                 </div>
                 <div class="paragraph-holder">
-                  <p style="font-size: 16px; color: #475569; line-height: 1.6; margin: 0;">From document intake to natural conversation and reminder alerts, explore how Mr.Doc guides you every step of the way.</p>
+                  <p class="ed-105">From document intake to natural conversation and reminder alerts, explore how Mr.Doc guides you every step of the way.</p>
                 </div>
               </div>
 
               <!-- 4-Stage Cohesive Process Grid (Zero Empty Space on Desktop, Clean Responsive Wrap) -->
-              <div class="process-journey-grid" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 20px; align-items: stretch; width: 100%;">
+              <div class="process-journey-grid ed-106">
                 
                 <!-- Stage 01: Upload Any Document -->
-                <div class="process-step-card" style="background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(205, 214, 232, 0.9); border-radius: 22px; padding: 26px 22px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.05); display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s ease, box-shadow 0.2s ease;">
+                <div class="process-step-card ed-107">
                   <div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;">
-                      <div style="width: 44px; height: 44px; border-radius: 12px; background: #e0f2fe; border: 1px solid #bae6fd; display: flex; align-items: center; justify-content: center; color: #0284c7;">
+                    <div class="ed-108">
+                      <div class="ed-109">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
                       </div>
-                      <span style="font-size: 11px; font-weight: 800; color: #0284c7; background: #f0f9ff; padding: 4px 10px; border-radius: 999px; border: 1px solid #bae6fd;">STAGE 01</span>
+                      <span class="ed-110">STAGE 01</span>
                     </div>
-                    <h4 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0 0 8px; line-height: 1.3;">1. Upload Any Document</h4>
-                    <p style="font-size: 13.5px; color: #475569; line-height: 1.55; margin: 0 0 20px;">Upload discharge summaries, prescription slips, or blood reports in JPEG, PNG, WebP or PDF.</p>
+                    <h4 class="ed-111">1. Upload Any Document</h4>
+                    <p class="ed-112">Upload discharge summaries, prescription slips, or blood reports in JPEG, PNG, WebP or PDF.</p>
                   </div>
                   <!-- Dropzone Mockup -->
-                  <div style="background: #f8fafc; border: 1.5px dashed #cbd5e1; border-radius: 14px; padding: 16px 12px; text-align: center;">
-                    <div style="font-size: 12px; font-weight: 700; color: #0284c7; margin-bottom: 6px;">Drop document or tap to browse</div>
-                    <div style="display: flex; gap: 6px; justify-content: center; flex-wrap: wrap;">
-                      <span style="font-size: 10.5px; font-weight: 700; color: #475569; background: #e2e8f0; padding: 2px 7px; border-radius: 5px;">PDF</span>
-                      <span style="font-size: 10.5px; font-weight: 700; color: #475569; background: #e2e8f0; padding: 2px 7px; border-radius: 5px;">JPG</span>
-                      <span style="font-size: 10.5px; font-weight: 700; color: #475569; background: #e2e8f0; padding: 2px 7px; border-radius: 5px;">PNG</span>
+                  <div class="ed-113">
+                    <div class="ed-114">Drop document or tap to browse</div>
+                    <div class="ed-115">
+                      <span class="ed-116">PDF</span>
+                      <span class="ed-116">JPG</span>
+                      <span class="ed-116">PNG</span>
                     </div>
                   </div>
                 </div>
 
                 <!-- Stage 02: Multimodal Extraction -->
-                <div class="process-step-card" style="background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(205, 214, 232, 0.9); border-radius: 22px; padding: 26px 22px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.05); display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s ease, box-shadow 0.2s ease;">
+                <div class="process-step-card ed-107">
                   <div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;">
-                      <div style="width: 44px; height: 44px; border-radius: 12px; background: #eef2ff; border: 1px solid #c7d2fe; display: flex; align-items: center; justify-content: center; color: #4f46e5;">
+                    <div class="ed-108">
+                      <div class="ed-117">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/></svg>
                       </div>
-                      <span style="font-size: 11px; font-weight: 800; color: #4f46e5; background: #eef2ff; padding: 4px 10px; border-radius: 999px; border: 1px solid #c7d2fe;">STAGE 02</span>
+                      <span class="ed-118">STAGE 02</span>
                     </div>
-                    <h4 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0 0 8px; line-height: 1.3;">2. Multimodal Extraction</h4>
-                    <p style="font-size: 13.5px; color: #475569; line-height: 1.55; margin: 0 0 20px;">Vision OCR parses medications, active components, checks reference ranges, and flags values.</p>
+                    <h4 class="ed-111">2. Multimodal Extraction</h4>
+                    <p class="ed-112">Vision OCR parses medications, active components, checks reference ranges, and flags values.</p>
                   </div>
                   <!-- Extraction Visual Mockup -->
-                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 14px 12px;">
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px;">
-                      <span style="font-size: 11px; font-weight: 700; color: #0f172a;">Extracted Medication</span>
-                      <span style="font-size: 10px; font-weight: 700; color: #16a34a; background: #f0fdf4; padding: 2px 6px; border-radius: 4px;">Verified</span>
+                  <div class="ed-119">
+                    <div class="ed-120">
+                      <span class="ed-121">Extracted Medication</span>
+                      <span class="ed-122">Verified</span>
                     </div>
-                    <div style="font-size: 12px; color: #4338ca; font-family: monospace; background: #ffffff; padding: 6px 8px; border-radius: 6px; border: 1px solid #e0e7ff;">
+                    <div class="ed-123">
                       { "drug": "Amoxicillin", "dose": "500mg" }
                     </div>
                   </div>
                 </div>
 
                 <!-- Stage 03: Plain-Language Guidance -->
-                <div class="process-step-card" style="background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(205, 214, 232, 0.9); border-radius: 22px; padding: 26px 22px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.05); display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s ease, box-shadow 0.2s ease;">
+                <div class="process-step-card ed-107">
                   <div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;">
-                      <div style="width: 44px; height: 44px; border-radius: 12px; background: #ecfdf5; border: 1px solid #a7f3d0; display: flex; align-items: center; justify-content: center; color: #059669;">
+                    <div class="ed-108">
+                      <div class="ed-124">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
                       </div>
-                      <span style="font-size: 11px; font-weight: 800; color: #059669; background: #ecfdf5; padding: 4px 10px; border-radius: 999px; border: 1px solid #a7f3d0;">STAGE 03</span>
+                      <span class="ed-125">STAGE 03</span>
                     </div>
-                    <h4 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0 0 8px; line-height: 1.3;">3. Plain-Language Guidance</h4>
-                    <p style="font-size: 13.5px; color: #475569; line-height: 1.55; margin: 0 0 20px;">Ask follow-up questions and receive clear explanations in English, Hindi, Telugu, or Tamil.</p>
+                    <h4 class="ed-111">3. Plain-Language Guidance</h4>
+                    <p class="ed-112">Ask follow-up questions and receive clear explanations in English, Hindi, Telugu, or Tamil.</p>
                   </div>
                   <!-- Dialogue Visual Mockup -->
-                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px;">
-                    <div style="background: #e0f2fe; color: #0369a1; padding: 6px 10px; border-radius: 8px; font-size: 11px; margin-bottom: 6px; width: fit-content; font-weight: 600;">
+                  <div class="ed-126">
+                    <div class="ed-127">
                       "Explain lipid profile simply"
                     </div>
-                    <div style="background: #ffffff; color: #1e293b; padding: 6px 10px; border-radius: 8px; font-size: 11px; border: 1px solid #e2e8f0; line-height: 1.4;">
+                    <div class="ed-128">
                       ✦ HDL is healthy; LDL needs light dietary adjustment.
                     </div>
                   </div>
                 </div>
 
                 <!-- Stage 04: Active Care & Reminders (No Empty Void!) -->
-                <div class="process-step-card" style="background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(205, 214, 232, 0.9); border-radius: 22px; padding: 26px 22px; box-shadow: 0 12px 28px rgba(15, 23, 42, 0.05); display: flex; flex-direction: column; justify-content: space-between; transition: transform 0.2s ease, box-shadow 0.2s ease;">
+                <div class="process-step-card ed-107">
                   <div>
-                    <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px;">
-                      <div style="width: 44px; height: 44px; border-radius: 12px; background: #fffbeb; border: 1px solid #fde68a; display: flex; align-items: center; justify-content: center; color: #d97706;">
+                    <div class="ed-108">
+                      <div class="ed-129">
                         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
                       </div>
-                      <span style="font-size: 11px; font-weight: 800; color: #d97706; background: #fffbeb; padding: 4px 10px; border-radius: 999px; border: 1px solid #fde68a;">STAGE 04</span>
+                      <span class="ed-130">STAGE 04</span>
                     </div>
-                    <h4 style="font-size: 18px; font-weight: 800; color: #0f172a; margin: 0 0 8px; line-height: 1.3;">4. Active Care &amp; Reminders</h4>
-                    <p style="font-size: 13.5px; color: #475569; line-height: 1.55; margin: 0 0 20px;">Save medications to timeline, set dosage alarms, and keep family profiles organized.</p>
+                    <h4 class="ed-111">4. Active Care &amp; Reminders</h4>
+                    <p class="ed-112">Save medications to timeline, set dosage alarms, and keep family profiles organized.</p>
                   </div>
                   <!-- Schedule Mockup -->
-                  <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 14px; padding: 12px;">
-                    <div style="display: flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 700; color: #0f172a;">
-                      <span style="width: 7px; height: 7px; border-radius: 50%; background: #16a34a;"></span> Next Dose: 02:00 PM
+                  <div class="ed-126">
+                    <div class="ed-131">
+                      <span class="ed-132"></span> Next Dose: 02:00 PM
                     </div>
-                    <div style="font-size: 11px; color: #64748b; margin-top: 3px;">Amoxicillin 500mg • 1 Cap with water</div>
+                    <div class="ed-133">Amoxicillin 500mg • 1 Cap with water</div>
                   </div>
                 </div>
 
@@ -716,53 +661,53 @@
         </div>
 
         <!-- Apple Watch / Wearable Care Showcase (Authentic watchOS Interface & Zero Cutoff) -->
-        <div class="section apple-watch-section" id="Reminders" style="padding: 40px 0 50px; overflow: hidden; position: relative;">
-          <div class="container" style="max-width: 1140px; margin: 0 auto; padding: 0 20px;">
-            <div class="watch-split-showcase" style="display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(320px, 0.85fr); gap: clamp(32px, 5vw, 64px); align-items: center;">
+        <div class="section apple-watch-section ed-134" id="Reminders">
+          <div class="container ed-135">
+            <div class="watch-split-showcase ed-136">
               
               <!-- Left Column: Clear Text & Controls (Zero Overlap) -->
               <div class="watch-content-left">
-                <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(14, 165, 233, 0.12); border: 1px solid rgba(14, 165, 233, 0.35); padding: 5px 14px; border-radius: 999px; margin-bottom: 16px;">
+                <div class="ed-050">
                   <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#0284c7" stroke-width="2.5"><circle cx="12" cy="12" r="7"/><polyline points="12 9 12 12 13.5 13.5"/><path d="M16.51 17.35l-.35 3.83a2 2 0 0 1-2 1.82H9.83a2 2 0 0 1-2-1.82l-.35-3.83m.01-10.7.35-3.83A2 2 0 0 1 9.83 1h4.35a2 2 0 0 1 2 1.82l.35 3.83"/></svg>
-                  <span style="font-size: 11.5px; font-weight: 800; color: #0284c7; letter-spacing: 0.06em; text-transform: uppercase;">SMART HEALTH REMINDERS</span>
+                  <span class="ed-137">SMART HEALTH REMINDERS</span>
                 </div>
-                <h2 style="font-size: clamp(28px, 3.5vw, 40px); font-weight: 800; color: #0f172a; line-height: 1.22; letter-spacing: -0.025em; margin: 0 0 16px;">
+                <h2 class="ed-138">
                   Medicine reminders right on schedule
                 </h2>
-                <p style="font-size: 16px; line-height: 1.7; color: #334155; margin: 0 0 24px;">
+                <p class="ed-139">
                   Turn verified prescription dosages into actionable daily routines. Get timely notifications for medications, dosage intervals, and hydration balance throughout your day.
                 </p>
-                <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 28px;">
-                  <span style="display: inline-flex; align-items: center; gap: 7px; background: rgba(14, 165, 233, 0.1); border: 1px solid rgba(14, 165, 233, 0.3); color: #0369a1; font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px;">
+                <div class="ed-140">
+                  <span class="ed-141">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"/></svg> Hydration alerts
                   </span>
-                  <span style="display: inline-flex; align-items: center; gap: 7px; background: rgba(16, 185, 129, 0.1); border: 1px solid rgba(16, 185, 129, 0.3); color: #047857; font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px;">
+                  <span class="ed-142">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg> Dosage intervals
                   </span>
-                  <span style="display: inline-flex; align-items: center; gap: 7px; background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); color: #b45309; font-size: 13px; font-weight: 700; padding: 6px 14px; border-radius: 999px;">
+                  <span class="ed-143">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg> Smart sync
                   </span>
                 </div>
                 <div>
-                  <a href="#" class="button w-button open-auth-btn" data-trigger="start-intro" style="display: inline-flex; align-items: center; gap: 10px; padding: 15px 34px; font-size: 15px; font-weight: 700; background: #176eac; border-radius: 999px; color: #fff; box-shadow: 0 10px 25px rgba(23, 110, 172, 0.38); cursor: pointer; text-decoration: none; border: none;">
+                  <a href="#" class="button w-button open-auth-btn ed-144" data-trigger="start-intro">
                     Explore Health Reminders <span aria-hidden="true">→</span>
                   </a>
                 </div>
               </div>
 
               <!-- Right Column: Animated Floating Apple Watch Ultra with Authentic watchOS Screen -->
-              <div class="watch-mockup-right" style="display: flex; justify-content: center; position: relative;">
-                <div class="watch-float-wrapper" style="position: relative; width: 340px; animation: watchFloat3D 6s ease-in-out infinite;">
+              <div class="watch-mockup-right ed-145">
+                <div class="watch-float-wrapper ed-146">
                   
                   <!-- Authentic watchOS Screen Container (Positioned perfectly behind the bezel cutout) -->
-                  <div class="watch-screen-display" style="position: absolute; top: 22.8%; left: 15.6%; width: 68.8%; height: 53.6%; border-radius: 40px; background: #080c14; z-index: 1; overflow: hidden; padding: 14px 14px 10px; display: flex; flex-direction: column; justify-content: space-between; box-shadow: inset 0 0 15px rgba(0,0,0,0.95); font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, sans-serif;">
+                  <div class="watch-screen-display ed-147">
                     
                     <!-- Top Status Bar -->
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 2px; margin-bottom: 6px;">
-                      <span style="font-size: 11px; font-weight: 800; color: #ffffff; letter-spacing: -0.02em;">09:41</span>
-                      <div style="display: flex; align-items: center; gap: 5px;">
-                        <span style="width: 5px; height: 5px; border-radius: 50%; background: #f97316;"></span>
-                        <div style="display: flex; align-items: center; gap: 3px; font-size: 9.5px; font-weight: 700; color: #4ade80;">
+                    <div class="ed-148">
+                      <span class="ed-149">09:41</span>
+                      <div class="ed-150">
+                        <span class="ed-151"></span>
+                        <div class="ed-152">
                           <span>98%</span>
                           <svg width="10" height="10" viewBox="0 0 24 24" fill="#4ade80"><rect x="2" y="7" width="16" height="10" rx="2" stroke="#4ade80" stroke-width="2" fill="none"/><line x1="20" y1="11" x2="20" y2="13" stroke="#4ade80" stroke-width="2"/><rect x="4" y="9" width="10" height="6" fill="#4ade80"/></svg>
                         </div>
@@ -770,48 +715,48 @@
                     </div>
 
                     <!-- Notification Card 1: Prescription Due -->
-                    <div style="background: rgba(30, 41, 59, 0.75); border: 1px solid rgba(255, 255, 255, 0.12); border-radius: 12px; padding: 8px 10px; backdrop-filter: blur(8px); margin-bottom: 5px;">
-                      <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 3px;">
-                        <div style="display: flex; align-items: center; gap: 4px;">
-                          <div style="width: 13px; height: 13px; border-radius: 4px; background: #0284c7; display: flex; align-items: center; justify-content: center;">
+                    <div class="ed-153">
+                      <div class="ed-154">
+                        <div class="ed-155">
+                          <div class="ed-156">
                             <svg width="8" height="8" viewBox="0 0 24 24" fill="none" stroke="#ffffff" stroke-width="3"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
                           </div>
-                          <span style="font-size: 8.5px; font-weight: 800; color: #38bdf8; letter-spacing: 0.05em; text-transform: uppercase;">MR.DOC RX</span>
+                          <span class="ed-157">MR.DOC RX</span>
                         </div>
-                        <span style="font-size: 8px; color: #94a3b8; font-weight: 600;">10m ago</span>
+                        <span class="ed-158">10m ago</span>
                       </div>
-                      <div style="font-size: 11px; font-weight: 800; color: #ffffff; line-height: 1.2;">Amoxicillin 500mg</div>
-                      <div style="font-size: 8.5px; color: #cbd5e1; margin-top: 2px;">1 capsule with water • Due in 15m</div>
-                      <div style="margin-top: 5px; background: linear-gradient(135deg, #0ea5e9, #0284c7); color: #ffffff; font-size: 9px; font-weight: 700; text-align: center; padding: 4px 0; border-radius: 999px; box-shadow: 0 2px 6px rgba(2, 132, 199, 0.4);">
+                      <div class="ed-159">Amoxicillin 500mg</div>
+                      <div class="ed-160">1 capsule with water • Due in 15m</div>
+                      <div class="ed-161">
                         ✓ Take 1 Capsule
                       </div>
                     </div>
 
                     <!-- Notification Card 2: Hydration Alert -->
-                    <div style="background: rgba(14, 165, 233, 0.15); border: 1px solid rgba(56, 189, 248, 0.28); border-radius: 10px; padding: 6px 9px;">
-                      <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 3px;">
-                        <span style="font-size: 8px; font-weight: 800; color: #38bdf8; text-transform: uppercase;">Hydration Goal</span>
-                        <span style="font-size: 8px; font-weight: 700; color: #7dd3fc;">1,250 / 2,000ml</span>
+                    <div class="ed-162">
+                      <div class="ed-163">
+                        <span class="ed-164">Hydration Goal</span>
+                        <span class="ed-165">1,250 / 2,000ml</span>
                       </div>
-                      <div style="font-size: 9.5px; font-weight: 700; color: #f8fafc; margin-bottom: 4px;">Drink 250ml Water</div>
-                      <div style="width: 100%; height: 3px; background: rgba(255, 255, 255, 0.12); border-radius: 99px; overflow: hidden;">
-                        <div style="width: 65%; height: 100%; background: #38bdf8; border-radius: 99px;"></div>
+                      <div class="ed-166">Drink 250ml Water</div>
+                      <div class="ed-167">
+                        <div class="ed-168"></div>
                       </div>
                     </div>
 
                     <!-- Bottom Vitals Glance -->
-                    <div style="display: flex; justify-content: space-between; align-items: center; padding: 0 2px;">
-                      <div style="display: flex; align-items: center; gap: 4px; font-size: 8.5px; font-weight: 700; color: #f43f5e;">
+                    <div class="ed-169">
+                      <div class="ed-170">
                         <svg width="9" height="9" viewBox="0 0 24 24" fill="#f43f5e"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
                         <span>72 BPM</span>
                       </div>
-                      <span style="font-size: 8px; color: #94a3b8; font-weight: 600;">Resting • Normal Sinus</span>
+                      <span class="ed-158">Resting • Normal Sinus</span>
                     </div>
 
                   </div>
 
                   <!-- Apple Watch Ultra Frame (Placed ON TOP of screen so titanium bezel naturally masks screen) -->
-                  <img src="assets/intro/images/6819ec25d3bcde4e48399758_Apple_Watch.png" alt="Apple Watch Ultra" style="width: 100%; height: auto; display: block; position: relative; z-index: 2; pointer-events: none; filter: drop-shadow(0 25px 35px rgba(26, 31, 74, 0.22));" />
+                  <img class="ed-171" src="assets/intro/images/6819ec25d3bcde4e48399758_Apple_Watch.png" alt="Apple Watch Ultra" />
 
                 </div>
               </div>
@@ -840,34 +785,34 @@
                     <a data-w-tab="Tab 3" class="tab-link w-inline-block w-tab-link"><div>Voice Chat</div></a>
                     <a data-w-tab="Tab 4" class="tab-link w-inline-block w-tab-link"><div>Family Health</div></a>
                   </div>
-                  <div class="tab-content-holder w-tab-content" style="margin-top: 32px;">
+                  <div class="tab-content-holder w-tab-content ed-172">
                     <!-- Tab 1: Prescriptions -->
-                    <div data-w-tab="Tab 1" class="tab-pane-holder w-tab-pane w--tab-active" style="display: block;">
-                      <div class="tab-pane-card" style="background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(205, 214, 232, 0.9); border-radius: 24px; padding: 36px 32px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06); max-width: 960px; margin: 0 auto;">
-                        <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center;">
+                    <div data-w-tab="Tab 1" class="tab-pane-holder w-tab-pane w--tab-active ed-173">
+                      <div class="tab-pane-card ed-174">
+                        <div class="ed-175">
                           <div>
-                            <span style="font-size: 12px; font-weight: 800; color: #0284c7; background: #e0f2fe; padding: 4px 12px; border-radius: 999px;">PRESCRIPTION OCR</span>
-                            <h3 style="font-size: 24px; font-weight: 800; color: #0f172a; margin: 12px 0 10px;">Camera &amp; PDF Prescription Decoder</h3>
-                            <p style="font-size: 15px; color: #475569; line-height: 1.65; margin: 0 0 18px;">Multimodal OCR identifies drug brand names, generic ingredients, dosage strengths, and doctor instructions (before/after food) directly from camera photos or PDF scans.</p>
-                            <div style="display: flex; gap: 8px;">
-                              <span style="font-size: 12px; font-weight: 700; color: #0284c7; background: #f0f9ff; border: 1px solid #bae6fd; padding: 4px 10px; border-radius: 8px;">Brand & Generic Matching</span>
-                              <span style="font-size: 12px; font-weight: 700; color: #16a34a; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 4px 10px; border-radius: 8px;">Dosage Timing Flags</span>
+                            <span class="ed-176">PRESCRIPTION OCR</span>
+                            <h3 class="ed-177">Camera &amp; PDF Prescription Decoder</h3>
+                            <p class="ed-178">Multimodal OCR identifies drug brand names, generic ingredients, dosage strengths, and doctor instructions (before/after food) directly from camera photos or PDF scans.</p>
+                            <div class="ed-179">
+                              <span class="ed-180">Brand & Generic Matching</span>
+                              <span class="ed-181">Dosage Timing Flags</span>
                             </div>
                           </div>
                           <!-- Tab 1 Visual: Prescription Scanner Viewfinder Mockup -->
-                          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 20px; box-shadow: inset 0 2px 8px rgba(0,0,0,0.02);">
-                            <div style="background: #ffffff; border: 2px dashed #0284c7; border-radius: 12px; padding: 16px; position: relative;">
-                              <div style="font-size: 10.5px; font-weight: 800; color: #0284c7; margin-bottom: 8px; display: flex; justify-content: space-between;">
+                          <div class="ed-182">
+                            <div class="ed-183">
+                              <div class="ed-184">
                                 <span>✦ OCR SCANNER ACTIVE</span>
                                 <span>3 DETECTIONS</span>
                               </div>
-                              <div style="border-left: 3px solid #0284c7; padding-left: 8px; margin-bottom: 8px;">
-                                <div style="font-size: 13px; font-weight: 700; color: #0f172a;">Amoxicillin 500mg</div>
-                                <div style="font-size: 11.5px; color: #64748b;">1 Cap • 3 Times Daily (After meals)</div>
+                              <div class="ed-185">
+                                <div class="ed-186">Amoxicillin 500mg</div>
+                                <div class="ed-187">1 Cap • 3 Times Daily (After meals)</div>
                               </div>
-                              <div style="border-left: 3px solid #16a34a; padding-left: 8px;">
-                                <div style="font-size: 13px; font-weight: 700; color: #0f172a;">Paracetamol 650mg</div>
-                                <div style="font-size: 11.5px; color: #64748b;">SOS • Temperature &gt; 100°F</div>
+                              <div class="ed-188">
+                                <div class="ed-186">Paracetamol 650mg</div>
+                                <div class="ed-187">SOS • Temperature &gt; 100°F</div>
                               </div>
                             </div>
                           </div>
@@ -876,46 +821,46 @@
                     </div>
 
                     <!-- Tab 2: Lab Reports -->
-                    <div data-w-tab="Tab 2" class="tab-pane-holder w-tab-pane" style="display: none;">
-                      <div class="tab-pane-card" style="background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(205, 214, 232, 0.9); border-radius: 24px; padding: 36px 32px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06); max-width: 960px; margin: 0 auto;">
-                        <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center;">
+                    <div data-w-tab="Tab 2" class="tab-pane-holder w-tab-pane ed-189">
+                      <div class="tab-pane-card ed-174">
+                        <div class="ed-175">
                           <div>
-                            <span style="font-size: 11.5px; font-weight: 800; color: #16a34a; background: #f0fdf4; padding: 4px 12px; border-radius: 999px;">PATHOLOGY &amp; BLOOD PANELS</span>
-                            <h3 style="font-size: 24px; font-weight: 800; color: #0f172a; margin: 12px 0 10px;">Lab Results with Reference Ranges</h3>
-                            <p style="font-size: 15px; color: #475569; line-height: 1.65; margin: 0 0 18px;">Get instant plain-language summaries for complete blood counts (CBC), metabolic panels, lipid profiles, and thyroid tests with visual in-range and out-of-range indicators.</p>
-                            <div style="display: flex; gap: 8px;">
-                              <span style="font-size: 12px; font-weight: 700; color: #16a34a; background: #f0fdf4; border: 1px solid #bbf7d0; padding: 4px 10px; border-radius: 8px;">In-Range Normal</span>
-                              <span style="font-size: 12px; font-weight: 700; color: #d97706; background: #fffbeb; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 8px;">Attention Flags</span>
+                            <span class="ed-190">PATHOLOGY &amp; BLOOD PANELS</span>
+                            <h3 class="ed-177">Lab Results with Reference Ranges</h3>
+                            <p class="ed-178">Get instant plain-language summaries for complete blood counts (CBC), metabolic panels, lipid profiles, and thyroid tests with visual in-range and out-of-range indicators.</p>
+                            <div class="ed-179">
+                              <span class="ed-181">In-Range Normal</span>
+                              <span class="ed-191">Attention Flags</span>
                             </div>
                           </div>
                           <!-- Tab 2 Visual: Lab Report Range Sliders Mockup -->
-                          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 20px;">
-                            <div style="display: flex; flex-direction: column; gap: 12px;">
+                          <div class="ed-192">
+                            <div class="ed-066">
                               <div>
-                                <div style="display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px;">
-                                  <strong style="color: #0f172a;">Hemoglobin</strong>
-                                  <span style="color: #16a34a; font-weight: 700;">14.2 g/dL (Normal)</span>
+                                <div class="ed-193">
+                                  <strong class="ed-194">Hemoglobin</strong>
+                                  <span class="ed-195">14.2 g/dL (Normal)</span>
                                 </div>
-                                <div style="height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
-                                  <div style="width: 65%; height: 100%; background: #16a34a; border-radius: 999px;"></div>
+                                <div class="ed-196">
+                                  <div class="ed-197"></div>
                                 </div>
                               </div>
                               <div>
-                                <div style="display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px;">
-                                  <strong style="color: #0f172a;">Total Cholesterol</strong>
-                                  <span style="color: #d97706; font-weight: 700;">215 mg/dL (Slightly High)</span>
+                                <div class="ed-193">
+                                  <strong class="ed-194">Total Cholesterol</strong>
+                                  <span class="ed-198">215 mg/dL (Slightly High)</span>
                                 </div>
-                                <div style="height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
-                                  <div style="width: 78%; height: 100%; background: #d97706; border-radius: 999px;"></div>
+                                <div class="ed-196">
+                                  <div class="ed-199"></div>
                                 </div>
                               </div>
                               <div>
-                                <div style="display: flex; justify-content: space-between; font-size: 12.5px; margin-bottom: 4px;">
-                                  <strong style="color: #0f172a;">Platelet Count</strong>
-                                  <span style="color: #16a34a; font-weight: 700;">240,000 /µL (Normal)</span>
+                                <div class="ed-193">
+                                  <strong class="ed-194">Platelet Count</strong>
+                                  <span class="ed-195">240,000 /µL (Normal)</span>
                                 </div>
-                                <div style="height: 6px; background: #e2e8f0; border-radius: 999px; overflow: hidden;">
-                                  <div style="width: 58%; height: 100%; background: #16a34a; border-radius: 999px;"></div>
+                                <div class="ed-196">
+                                  <div class="ed-200"></div>
                                 </div>
                               </div>
                             </div>
@@ -925,31 +870,31 @@
                     </div>
 
                     <!-- Tab 3: Voice Chat -->
-                    <div data-w-tab="Tab 3" class="tab-pane-holder w-tab-pane" style="display: none;">
-                      <div class="tab-pane-card" style="background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(205, 214, 232, 0.9); border-radius: 24px; padding: 36px 32px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06); max-width: 960px; margin: 0 auto;">
-                        <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center;">
+                    <div data-w-tab="Tab 3" class="tab-pane-holder w-tab-pane ed-189">
+                      <div class="tab-pane-card ed-174">
+                        <div class="ed-175">
                           <div>
-                            <span style="font-size: 11.5px; font-weight: 800; color: #7c3aed; background: #f5f3ff; padding: 4px 12px; border-radius: 999px;">MULTILINGUAL VOICE AI</span>
-                            <h3 style="font-size: 24px; font-weight: 800; color: #0f172a; margin: 12px 0 10px;">Natural Speech Health Consultation</h3>
-                            <p style="font-size: 15px; color: #475569; line-height: 1.65; margin: 0 0 18px;">Discuss symptoms freely by voice in English, Hindi, Telugu, or Tamil. Mr.Doc listens, accurately transcribes medical terms, and responds with spoken audio and clear summaries.</p>
-                            <div style="display: flex; gap: 8px;">
-                              <span style="font-size: 12px; font-weight: 700; color: #7c3aed; background: #f5f3ff; border: 1px solid #ddd6fe; padding: 4px 10px; border-radius: 8px;">English • हिंदी • తెలుగు • தமிழ்</span>
+                            <span class="ed-201">MULTILINGUAL VOICE AI</span>
+                            <h3 class="ed-177">Natural Speech Health Consultation</h3>
+                            <p class="ed-178">Discuss symptoms freely by voice in English, Hindi, Telugu, or Tamil. Mr.Doc listens, accurately transcribes medical terms, and responds with spoken audio and clear summaries.</p>
+                            <div class="ed-179">
+                              <span class="ed-202">English • हिंदी • తెలుగు • தமிழ்</span>
                             </div>
                           </div>
                           <!-- Tab 3 Visual: Voice Wave & Dialogue Mockup -->
-                          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 20px;">
-                            <div style="display: flex; align-items: center; justify-content: center; gap: 4px; height: 36px; margin-bottom: 14px;">
-                              <span style="width: 4px; height: 16px; background: #7c3aed; border-radius: 2px;"></span>
-                              <span style="width: 4px; height: 28px; background: #7c3aed; border-radius: 2px;"></span>
-                              <span style="width: 4px; height: 22px; background: #7c3aed; border-radius: 2px;"></span>
-                              <span style="width: 4px; height: 32px; background: #7c3aed; border-radius: 2px;"></span>
-                              <span style="width: 4px; height: 14px; background: #7c3aed; border-radius: 2px;"></span>
-                              <span style="width: 4px; height: 26px; background: #7c3aed; border-radius: 2px;"></span>
-                              <span style="width: 4px; height: 18px; background: #7c3aed; border-radius: 2px;"></span>
+                          <div class="ed-192">
+                            <div class="ed-203">
+                              <span class="ed-204"></span>
+                              <span class="ed-205"></span>
+                              <span class="ed-206"></span>
+                              <span class="ed-207"></span>
+                              <span class="ed-208"></span>
+                              <span class="ed-209"></span>
+                              <span class="ed-210"></span>
                             </div>
-                            <div style="background: #ffffff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; font-size: 12.5px; color: #1e293b;">
+                            <div class="ed-211">
                               <strong>Patient:</strong> "Are there any food interactions with this antibiotic?"<br/>
-                              <span style="color: #0284c7; font-weight: 600;">Mr.Doc:</span> "Take Amoxicillin with or without food. Avoid alcohol during the 7-day course."
+                              <span class="ed-212">Mr.Doc:</span> "Take Amoxicillin with or without food. Avoid alcohol during the 7-day course."
                             </div>
                           </div>
                         </div>
@@ -957,36 +902,36 @@
                     </div>
 
                     <!-- Tab 4: Family Health -->
-                    <div data-w-tab="Tab 4" class="tab-pane-holder w-tab-pane" style="display: none;">
-                      <div class="tab-pane-card" style="background: rgba(255, 255, 255, 0.95); border: 1px solid rgba(205, 214, 232, 0.9); border-radius: 24px; padding: 36px 32px; box-shadow: 0 18px 45px rgba(15, 23, 42, 0.06); max-width: 960px; margin: 0 auto;">
-                        <div style="display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 32px; align-items: center;">
+                    <div data-w-tab="Tab 4" class="tab-pane-holder w-tab-pane ed-189">
+                      <div class="tab-pane-card ed-174">
+                        <div class="ed-175">
                           <div>
-                            <span style="font-size: 11.5px; font-weight: 800; color: #d97706; background: #fffbeb; padding: 4px 12px; border-radius: 999px;">FAMILY PROFILES &amp; ABHA</span>
-                            <h3 style="font-size: 24px; font-weight: 800; color: #0f172a; margin: 12px 0 10px;">Centralized Family Health Records</h3>
-                            <p style="font-size: 15px; color: #475569; line-height: 1.65; margin: 0 0 18px;">Create isolated health folders for parents, children, and spouses. Manage ABHA health cards, link appointment schedules, and share records securely under one roof.</p>
-                            <div style="display: flex; gap: 8px;">
-                              <span style="font-size: 12px; font-weight: 700; color: #d97706; background: #fffbeb; border: 1px solid #fde68a; padding: 4px 10px; border-radius: 8px;">ABHA Card Integration</span>
-                              <span style="font-size: 12px; font-weight: 700; color: #0284c7; background: #f0f9ff; border: 1px solid #bae6fd; padding: 4px 10px; border-radius: 8px;">Separate Member Profiles</span>
+                            <span class="ed-213">FAMILY PROFILES &amp; ABHA</span>
+                            <h3 class="ed-177">Centralized Family Health Records</h3>
+                            <p class="ed-178">Create isolated health folders for parents, children, and spouses. Manage ABHA health cards, link appointment schedules, and share records securely under one roof.</p>
+                            <div class="ed-179">
+                              <span class="ed-191">ABHA Card Integration</span>
+                              <span class="ed-180">Separate Member Profiles</span>
                             </div>
                           </div>
                           <!-- Tab 4 Visual: Family Member Cards Mockup -->
-                          <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 18px; padding: 20px;">
-                            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
-                              <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px;">
-                                <div style="font-size: 12.5px; font-weight: 700; color: #0f172a;">Self (Rajesh)</div>
-                                <div style="font-size: 11px; color: #16a34a;">ABHA: 91-2049-1102</div>
+                          <div class="ed-192">
+                            <div class="ed-214">
+                              <div class="ed-215">
+                                <div class="ed-216">Self (Rajesh)</div>
+                                <div class="ed-217">ABHA: 91-2049-1102</div>
                               </div>
-                              <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px;">
-                                <div style="font-size: 12.5px; font-weight: 700; color: #0f172a;">Father (Suresh)</div>
-                                <div style="font-size: 11px; color: #0284c7;">Diabetic Care Log</div>
+                              <div class="ed-215">
+                                <div class="ed-216">Father (Suresh)</div>
+                                <div class="ed-218">Diabetic Care Log</div>
                               </div>
-                              <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px;">
-                                <div style="font-size: 12.5px; font-weight: 700; color: #0f172a;">Mother (Kamla)</div>
-                                <div style="font-size: 11px; color: #7c3aed;">BP Tracker • 3 Records</div>
+                              <div class="ed-215">
+                                <div class="ed-216">Mother (Kamla)</div>
+                                <div class="ed-219">BP Tracker • 3 Records</div>
                               </div>
-                              <div style="background: #ffffff; border: 1px solid #cbd5e1; border-radius: 10px; padding: 10px;">
-                                <div style="font-size: 12.5px; font-weight: 700; color: #0f172a;">Child (Aarav)</div>
-                                <div style="font-size: 11px; color: #d97706;">Immunization Chart</div>
+                              <div class="ed-215">
+                                <div class="ed-216">Child (Aarav)</div>
+                                <div class="ed-220">Immunization Chart</div>
                               </div>
                             </div>
                           </div>
@@ -995,12 +940,12 @@
                     </div>
                   </div>
                   <!-- Practical support section; avoids presenting invented customer reviews as real. -->
-        <div class="section" id="Testimonials" style="padding: 90px 0;">
+        <div class="section ed-221" id="Testimonials">
           <div class="container">
             <div class="spacing">
-              <div class="center-text-holder" style="text-align: center; max-width: 680px; margin: 0 auto 40px;">
-                <h2 class="title" style="font-size: 34px; font-weight: 800; color: #0f172a; letter-spacing: -0.025em; margin: 0 0 12px;">A clearer place for everyday health records</h2>
-                <p style="font-size: 16px; line-height: 1.6; color: #64748b; margin: 0;">Mr.Doc helps you organize information while keeping important decisions grounded in the original record and your care team's advice.</p>
+              <div class="center-text-holder ed-222">
+                <h2 class="title ed-223">A clearer place for everyday health records</h2>
+                <p class="ed-224">Mr.Doc helps you organize information while keeping important decisions grounded in the original record and your care team's advice.</p>
               </div>
               <div class="prototype-guidance-grid">
                 <article class="prototype-guidance-card">
@@ -1037,7 +982,7 @@
                 </div>
               </div>
 
-              <div class="questions-holder" style="max-width: 820px; margin: 0 auto;">
+              <div class="questions-holder ed-225">
                 <details class="questions-container">
                   <summary class="question">
                     <div class="question-text">Does Mr.Doc provide a clinical medical diagnosis?</div>
@@ -1093,50 +1038,50 @@
         </div>
 
         <!-- 1. Dedicated Pre-Footer CTA Section (Clean Card on Paper Crease Background) -->
-        <div class="section cta-section" style="padding: 50px 0 80px; position: relative; z-index: 5;">
-          <div class="container" style="max-width: 1200px; margin: 0 auto; padding: 0 20px;">
-            <div class="cta-banner-card" style="background: radial-gradient(85% 85% at 50% 20%, rgba(30, 41, 59, 0.75) 0%, rgba(15, 23, 42, 0.96) 100%); border: 1px solid rgba(255, 255, 255, 0.14); border-radius: 28px; padding: 56px 32px; text-align: center; box-shadow: 0 25px 60px -15px rgba(15, 23, 42, 0.4); position: relative; overflow: hidden; backdrop-filter: blur(20px);">
+        <div class="section cta-section ed-226">
+          <div class="container ed-227">
+            <div class="cta-banner-card ed-228">
               
               <!-- Subtle Ambient Radial Glow -->
-              <div style="position: absolute; top: -100px; left: 50%; transform: translateX(-50%); width: 450px; height: 260px; background: radial-gradient(circle, rgba(14, 165, 233, 0.25) 0%, transparent 70%); filter: blur(45px); pointer-events: none;"></div>
+              <div class="ed-229"></div>
 
-              <div style="position: relative; z-index: 2; max-width: 720px; margin: 0 auto;">
-                <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(14, 165, 233, 0.16); border: 1px solid rgba(56, 189, 248, 0.4); padding: 5px 16px; border-radius: 999px; margin-bottom: 18px;">
+              <div class="ed-230">
+                <div class="ed-231">
                   <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2.5"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
-                  <span style="font-size: 11.5px; font-weight: 800; color: #38bdf8; letter-spacing: 0.06em; text-transform: uppercase;">READY FOR BETTER CARE</span>
+                  <span class="ed-232">READY FOR BETTER CARE</span>
                 </div>
                 
-                <h2 style="font-size: clamp(28px, 3.5vw, 38px); font-weight: 800; color: #ffffff; letter-spacing: -0.025em; margin: 0 0 14px; line-height: 1.22;">Take Control of Your Health Journey Today</h2>
-                <p style="font-size: 16px; line-height: 1.65; color: rgba(226, 232, 240, 0.9); margin: 0 0 30px;">
+                <h2 class="ed-233">Take Control of Your Health Journey Today</h2>
+                <p class="ed-234">
                   Organize health records and everyday questions with Mr.Doc. Review extracted details and check important information against the original document or a clinician.
                 </p>
 
                 <!-- Clean Vector Trust Badges Row -->
-                <div style="display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-bottom: 34px;">
-                  <span style="display: inline-flex; align-items: center; gap: 7px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15); padding: 6px 15px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #e2e8f0;">
+                <div class="ed-235">
+                  <span class="ed-236">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
                     Encrypted at rest
                   </span>
-                  <span style="display: inline-flex; align-items: center; gap: 7px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15); padding: 6px 15px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #e2e8f0;">
+                  <span class="ed-236">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#4ade80" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="m9 12 2 2 4-4"/></svg>
                     Verified Vision OCR
                   </span>
-                  <span style="display: inline-flex; align-items: center; gap: 7px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15); padding: 6px 15px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #e2e8f0;">
+                  <span class="ed-236">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#a78bfa" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="2" y1="12" x2="22" y2="12"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></svg>
                     English · हिन्दी · తెలుగు · தமிழ்
                   </span>
-                  <span style="display: inline-flex; align-items: center; gap: 7px; background: rgba(255, 255, 255, 0.07); border: 1px solid rgba(255, 255, 255, 0.15); padding: 6px 15px; border-radius: 999px; font-size: 13px; font-weight: 600; color: #e2e8f0;">
+                  <span class="ed-236">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
                     FHIR JSON Export
                   </span>
                 </div>
 
                 <!-- CTA Buttons -->
-                <div style="display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 14px;">
-                  <a href="#" class="button w-button open-auth-btn" data-trigger="start-intro" style="font-size: 15.5px; padding: 16px 38px; cursor: pointer; border-radius: 999px; background: #176eac; border: none; box-shadow: 0 10px 25px rgba(23, 110, 172, 0.42); color: #fff; font-weight: 700; text-decoration: none; display: inline-flex; align-items: center; gap: 8px;">
+                <div class="ed-237">
+                  <a href="#" class="button w-button open-auth-btn ed-238" data-trigger="start-intro">
                     Get Started Free <span aria-hidden="true">→</span>
                   </a>
-                  <button class="button accent w-button intro-tutorial-btn" type="button" onclick="document.getElementById('intro-tutorial-btn').click();" style="padding: 16px 28px; font-size: 15px; font-weight: 600; cursor: pointer; border-radius: 999px; background: rgba(255, 255, 255, 0.12); border: 1px solid rgba(255, 255, 255, 0.25); color: #fff; backdrop-filter: blur(8px);">
+                  <button class="button accent w-button intro-tutorial-btn ed-239" type="button" data-trigger="intro-tutorial">
                     ✦ Take Interactive Tutorial
                   </button>
                 </div>
@@ -1151,67 +1096,67 @@
 </div></div></div> <!-- Closes #Hero, .wrapper & all parent sections properly -->
 
       <!-- 2. True Full-Bleed Site Footer (Edge-to-Edge 100% Width at the End of the Page) -->
-      <footer class="site-footer" style="width: 100%; width: 100vw; margin-left: calc(-50vw + 50%); background: #070a13; border-top: 1px solid rgba(255, 255, 255, 0.08); padding: 64px 0 52px; margin-bottom: 0 !important; color: #f8fafc; position: relative; z-index: 20; box-sizing: border-box;">
-        <div class="container" style="max-width: 1200px; margin: 0 auto; padding: 0 24px;">
+      <footer class="site-footer ed-240">
+        <div class="container ed-241">
           
           <!-- 4 Clean Footer Columns -->
-          <div class="footer-columns-grid" style="display: grid; grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 1fr)); gap: 40px; margin-bottom: 48px;">
+          <div class="footer-columns-grid ed-242">
             
             <!-- Brand Info -->
             <div>
-              <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 14px;">
-                <img src="assets/mrdoc-health-logo.png" alt="Mr.Doc" style="width: 26px; height: 26px;" />
-                <span style="font-size: 19px; font-weight: 800; color: #ffffff; letter-spacing: -0.02em;">Mr.Doc</span>
+              <div class="ed-243">
+                <img class="ed-244" src="assets/mrdoc-health-logo.png" alt="Mr.Doc" />
+                <span class="ed-245">Mr.Doc</span>
               </div>
-              <p style="color: #94a3b8; font-size: 14px; line-height: 1.65; margin: 0 0 18px; max-width: 320px;">
+              <p class="ed-246">
                 Thoughtful support for organizing personal and family health records, reviewing extracted details, and asking everyday questions.
               </p>
-              <div style="display: inline-flex; align-items: center; gap: 8px; background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); padding: 6px 14px; border-radius: 999px;">
+              <div class="ed-247">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#38bdf8" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
-                <a href="mailto:support@mrdoc.health" style="color: #cbd5e1; font-size: 12.5px; text-decoration: none; font-weight: 600;">support@mrdoc.health</a>
+                <a class="ed-248" href="mailto:support@mrdoc.health">support@mrdoc.health</a>
               </div>
             </div>
 
             <!-- Column 2: Platform -->
             <div>
-              <div style="font-size: 13.5px; font-weight: 700; color: #ffffff; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px;">Platform</div>
-              <div style="display: flex; flex-direction: column; gap: 11px;">
-                <a href="#Features" style="color: #94a3b8; font-size: 14px; text-decoration: none; transition: color 0.15s ease;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#94a3b8'">Multimodal OCR</a>
-                <a href="#Capabilities" style="color: #94a3b8; font-size: 14px; text-decoration: none; transition: color 0.15s ease;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#94a3b8'">Plain-Language Reports</a>
-                <a href="#Capabilities" style="color: #94a3b8; font-size: 14px; text-decoration: none; transition: color 0.15s ease;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#94a3b8'">Multilingual Voice</a>
-                <a href="#Features" style="color: #94a3b8; font-size: 14px; text-decoration: none; transition: color 0.15s ease;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#94a3b8'">Family Health Profiles</a>
+              <div class="ed-249">Platform</div>
+              <div class="ed-250">
+                <a href="#Features" class="intro-footer-link ed-251">Multimodal OCR</a>
+                <a href="#Capabilities" class="intro-footer-link ed-251">Plain-Language Reports</a>
+                <a href="#Capabilities" class="intro-footer-link ed-251">Multilingual Voice</a>
+                <a href="#Features" class="intro-footer-link ed-251">Family Health Profiles</a>
               </div>
             </div>
 
             <!-- Column 3: Trust & Security -->
             <div>
-              <div style="font-size: 13.5px; font-weight: 700; color: #ffffff; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px;">Trust & Security</div>
-              <div style="display: flex; flex-direction: column; gap: 11px;">
-                <a href="#Security" style="color: #94a3b8; font-size: 14px; text-decoration: none; transition: color 0.15s ease;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#94a3b8'">Storage & Privacy Vault</a>
-                <a href="#Security" style="color: #94a3b8; font-size: 14px; text-decoration: none; transition: color 0.15s ease;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#94a3b8'">FHIR-style JSON Export</a>
-                <a href="#Security" style="color: #94a3b8; font-size: 14px; text-decoration: none; transition: color 0.15s ease;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#94a3b8'">Health Profile QR</a>
-                <a href="#FAQ" style="color: #94a3b8; font-size: 14px; text-decoration: none; transition: color 0.15s ease;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#94a3b8'">Frequently Asked Questions</a>
+              <div class="ed-249">Trust & Security</div>
+              <div class="ed-250">
+                <a href="#Security" class="intro-footer-link ed-251">Storage & Privacy Vault</a>
+                <a href="#Security" class="intro-footer-link ed-251">FHIR-style JSON Export</a>
+                <a href="#Security" class="intro-footer-link ed-251">Health Profile QR</a>
+                <a href="#FAQ" class="intro-footer-link ed-251">Frequently Asked Questions</a>
               </div>
             </div>
 
             <!-- Column 4: Quick Actions -->
             <div>
-              <div style="font-size: 13.5px; font-weight: 700; color: #ffffff; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 16px;">Quick Actions</div>
-              <div style="display: flex; flex-direction: column; gap: 11px;">
-                <a href="#" class="open-auth-btn" data-trigger="start-intro" style="color: #38bdf8; font-size: 14px; text-decoration: none; font-weight: 600;">Sign In / Create Account →</a>
-                <a href="#" onclick="event.preventDefault(); document.getElementById('intro-tutorial-btn').click();" style="color: #94a3b8; font-size: 14px; text-decoration: none; transition: color 0.15s ease;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#94a3b8'">Interactive Walkthrough</a>
-                <a href="#Hero" style="color: #94a3b8; font-size: 14px; text-decoration: none; transition: color 0.15s ease;" onmouseover="this.style.color='#38bdf8'" onmouseout="this.style.color='#94a3b8'">Back to Top ↑</a>
+              <div class="ed-249">Quick Actions</div>
+              <div class="ed-250">
+                <a href="#" class="open-auth-btn ed-252" data-trigger="start-intro">Sign In / Create Account →</a>
+                <a class="ed-251" href="#" data-trigger="intro-tutorial">Interactive Walkthrough</a>
+                <a class="ed-251" href="#Hero">Back to Top ↑</a>
               </div>
             </div>
 
           </div>
 
           <!-- Bottom Divider & Professional Disclaimer -->
-          <div style="border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 24px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 16px;">
-            <div style="color: #cbd5e1; font-size: 13px; line-height: 1.6; max-width: 680px;">
+          <div class="ed-253">
+            <div class="ed-254">
               Mr.Doc is an educational prototype providing general health guidance, not clinical diagnoses. In an emergency, call 112 (or your local emergency number).
             </div>
-            <div style="color: #94a3b8; font-size: 13px; font-weight: 600;">
+            <div class="ed-255">
               © 2026 Mr.Doc. All rights reserved.
             </div>
           </div>
@@ -1220,11 +1165,11 @@
       </footer>
 
       <!-- Preserved Hidden App Runtime Video & Controls (Zero-Height Isolated) -->
-      <div style="display: none !important; position: absolute !important; width: 0 !important; height: 0 !important; overflow: hidden !important; pointer-events: none !important;" aria-hidden="true">
+      <div class="ed-256" aria-hidden="true">
         <div class="intro-video-frame">
           <video
             id="copilot-intro-video"
-            preload="metadata"
+            preload="none"
             playsinline
             controlslist="nodownload nofullscreen noremoteplayback"
             disablepictureinpicture
@@ -1262,12 +1207,12 @@
           </div>
 
           <h1 id="auth-title">Sign In</h1>
-          <p id="auth-description" class="auth-sub" style="display: none !important;"></p>
+          <p id="auth-description" class="auth-sub ed-257"></p>
 
           <!-- Main Auth Form (Sign In / Register) -->
           <form id="auth-form" class="auth-form-fields" novalidate>
             <!-- Full name (ONLY shown for Create account) -->
-            <div class="auth-input-group" id="auth-name-row" style="display: none !important;">
+            <div class="auth-input-group ed-257" id="auth-name-row">
               <label for="auth-name" class="auth-input-label">Full name</label>
               <div class="auth-input-wrap">
                 <input id="auth-name" type="text" autocomplete="name" placeholder="e.g. Shiva Kumar" minlength="3" maxlength="24" pattern="[A-Za-z0-9._ -]{3,24}" />
@@ -1286,19 +1231,19 @@
             <div class="auth-input-group">
               <label for="auth-password" class="auth-input-label">Password</label>
               <div class="auth-input-wrap">
-                <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••••••" minlength="6" maxlength="128" required />
+                <input id="auth-password" type="password" autocomplete="current-password" placeholder="••••••••••••" minlength="10" maxlength="128" required />
                 <button id="auth-password-toggle" class="auth-eye-toggle" type="button" aria-label="Show password" aria-pressed="false">
                   <svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                     <path class="eye-open" d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                     <circle class="eye-open" cx="12" cy="12" r="3" />
-                    <line class="eye-slash" x1="2" y1="2" x2="22" y2="22" stroke-width="2" style="display: none;" />
+                    <line class="eye-slash ed-189" x1="2" y1="2" x2="22" y2="22" stroke-width="2" />
                   </svg>
                 </button>
               </div>
             </div>
 
             <!-- Hidden confirm password field (backward compatibility) -->
-            <input id="auth-confirm-password" type="password" autocomplete="new-password" style="display: none;" />
+            <input class="ed-189" id="auth-confirm-password" type="password" autocomplete="new-password" />
 
             <!-- Options Row: Remember me + Forgot password? -->
             <div class="auth-options-row">
@@ -1310,7 +1255,7 @@
             </div>
 
             <!-- Live Password Strength Meter (Shown on signup) -->
-            <div id="auth-strength-meter" class="auth-strength-meter" hidden style="display: none;">
+            <div id="auth-strength-meter" class="auth-strength-meter ed-189" hidden>
               <div class="auth-strength-bars">
                 <span class="auth-bar" id="str-bar-1"></span>
                 <span class="auth-bar" id="str-bar-2"></span>
@@ -1363,11 +1308,11 @@
             </div>
 
             <!-- Workspace Note (Preserved for compatibility) -->
-            <p class="auth-note-text" id="auth-note" style="display: none;">Your saved Mr.Doc workspace will be here when you sign in.</p>
+            <p class="auth-note-text ed-189" id="auth-note">Your saved Mr.Doc workspace will be here when you sign in.</p>
           </form>
 
           <!-- Reset Request Form (Initially Hidden) -->
-          <form id="auth-reset-request-form" class="auth-form-fields auth-reset-form" hidden style="display: none;" novalidate>
+          <form id="auth-reset-request-form" class="auth-form-fields auth-reset-form ed-189" hidden novalidate>
             <div class="auth-input-group">
               <label for="auth-reset-email" class="auth-input-label">Account Email address</label>
               <div class="auth-input-wrap">
@@ -1375,11 +1320,11 @@
               </div>
             </div>
             <button class="auth-submit-cta" id="auth-reset-request-submit" type="submit">Send reset link</button>
-            <button class="auth-forgot-link back-link" id="auth-reset-request-back" type="button" style="margin-top: 14px; text-align: center; display: block;">← Back to sign in</button>
+            <button class="auth-forgot-link back-link ed-258" id="auth-reset-request-back" type="button">← Back to sign in</button>
           </form>
 
           <!-- Reset Complete Form (Initially Hidden) -->
-          <form id="auth-reset-complete-form" class="auth-form-fields auth-reset-form" hidden style="display: none;" novalidate>
+          <form id="auth-reset-complete-form" class="auth-form-fields auth-reset-form ed-189" hidden novalidate>
             <div class="auth-input-group">
               <label for="auth-reset-password" class="auth-input-label">New password</label>
               <div class="auth-input-wrap">
@@ -1393,11 +1338,11 @@
               </div>
             </div>
             <button class="auth-submit-cta" id="auth-reset-complete-submit" type="submit">Update password</button>
-            <button class="auth-forgot-link back-link" id="auth-reset-complete-back" type="button" style="margin-top: 14px; text-align: center; display: block;">← Back to sign in</button>
+            <button class="auth-forgot-link back-link ed-258" id="auth-reset-complete-back" type="button">← Back to sign in</button>
           </form>
 
           <!-- Hidden Compatibility Elements for app.js -->
-          <div style="display: none !important;" aria-hidden="true">
+          <div class="ed-257" aria-hidden="true">
             <div class="auth-tabs" id="auth-tabs"><div id="auth-tab-slider"></div><button id="auth-signin-tab" type="button"></button><button id="auth-signup-tab" type="button"></button></div>
             <div class="auth-character"><img src="" alt="" /></div>
           </div>
@@ -1413,193 +1358,9 @@
     <script src="assets/intro/js/webflow.schunk.58d78bb00505e8dd.js"></script>
     <script src="assets/intro/js/webflow.schunk.a2b3c6f017aef1ab.js"></script>
     <script src="assets/intro/js/webflow.d634af58.4b0fccbfbb85ddbb.js"></script>
-    <script>
-      document.addEventListener("DOMContentLoaded", function() {
-        document.querySelectorAll('[data-trigger="start-intro"]').forEach(function(btn) {
-          btn.addEventListener("click", function(e) {
-            e.preventDefault();
-            var mainStart = document.getElementById("start-intro");
-            if (mainStart) mainStart.click();
-          });
-        });
-
-        // Tab switcher fallback
-        document.querySelectorAll('.tab-link').forEach(function(tab) {
-          tab.addEventListener('click', function(e) {
-            e.preventDefault();
-            var tabName = tab.getAttribute('data-w-tab');
-            if (!tabName) return;
-            var tabsContainer = tab.closest('.tabs');
-            if (!tabsContainer) return;
-            tabsContainer.querySelectorAll('.tab-link').forEach(function(t) {
-              t.classList.remove('w--current');
-            });
-            tab.classList.add('w--current');
-            tabsContainer.querySelectorAll('.tab-pane-holder').forEach(function(pane) {
-              if (pane.getAttribute('data-w-tab') === tabName) {
-                pane.classList.add('w--tab-active');
-                pane.style.display = 'block';
-              } else {
-                pane.classList.remove('w--tab-active');
-                pane.style.display = 'none';
-              }
-            });
-          });
-        });
-      });
-    </script>
-    
     <script src="health-data.js"></script>
     <script src="onboarding.js?v=20261129d"></script>
-    <script>
-      // Bidirectional 3D Dashboard & Fluid Navbar Pill Glider Controller
-      (function() {
-        var ticking = false;
-
-        // Position and size the sliding pill glider with smooth animation
-        window.updateNavGlider = function(activeLink) {
-          var glider = document.querySelector('.nav-pill-glider');
-          if (!glider) return;
-          if (!activeLink) {
-            activeLink = document.querySelector('.navbar .nav-link.active') || document.querySelector('.navbar .nav-link');
-          }
-          if (!activeLink) return;
-
-          var parent = activeLink.parentElement;
-          if (!parent) return;
-
-          var parentRect = parent.getBoundingClientRect();
-          var linkRect = activeLink.getBoundingClientRect();
-
-          // Calculate relative offsets
-          var leftOffset = linkRect.left - parentRect.left;
-          var topOffset = linkRect.top - parentRect.top;
-          var width = linkRect.width;
-          var height = linkRect.height;
-
-          if (width > 0 && height > 0) {
-            glider.style.width = width + 'px';
-            glider.style.height = height + 'px';
-            glider.style.transform = 'translate3d(' + leftOffset + 'px, ' + topOffset + 'px, 0)';
-            glider.style.opacity = '1';
-          }
-        };
-
-        function updateScrollFX() {
-          var scrollY = window.pageYOffset || document.documentElement.scrollTop || 0;
-          
-          // 1. Navbar Glass & Scrolled State
-          var nav = document.querySelector('.navbar');
-          var isScrolled = scrollY > 45;
-          if (nav) {
-            if (isScrolled) nav.classList.add('scrolled');
-            else nav.classList.remove('scrolled');
-          }
-          var heroBtn = document.getElementById('start-intro');
-          var navBtnHolder = document.querySelector('.navbar .nav-button-holder');
-          if (navBtnHolder) {
-            var heroVisible = heroBtn ? (heroBtn.getBoundingClientRect().bottom > 70) : (scrollY <= 380);
-            navBtnHolder.style.opacity = heroVisible ? '0' : '1';
-            navBtnHolder.style.pointerEvents = heroVisible ? 'none' : 'auto';
-            navBtnHolder.style.visibility = heroVisible ? 'hidden' : 'visible';
-            navBtnHolder.style.transition = 'opacity 0.2s ease, visibility 0.2s ease';
-          }
-
-          var brandText = document.querySelector('.navbar .brand-text');
-          if (brandText) {
-            brandText.style.color = isScrolled ? '#0f172a' : '#ffffff';
-          }
-
-          // 2. Scrollspy Active Navbar Pill: STRICT SINGLE ACTIVE SECTION
-          if (!window.isNavClickScrolling) {
-            var sections = ['Hero', 'Features', 'Capabilities', 'Interactive-Capabilities', 'Security', 'FAQ'];
-            var activeSectionId = 'Hero';
-
-            // Check if user is scrolled to the bottom / footer region
-            var docHeight = Math.max(document.body.scrollHeight, document.documentElement.scrollHeight);
-            var winHeight = window.innerHeight || document.documentElement.clientHeight;
-            var isNearBottom = (scrollY + winHeight) >= (docHeight - 120);
-
-            if (isNearBottom) {
-              activeSectionId = 'FAQ';
-            } else if (scrollY <= 50) {
-              activeSectionId = 'Hero';
-            } else {
-              var navOffset = 140;
-              for (var i = 0; i < sections.length; i++) {
-                var secEl = document.getElementById(sections[i]);
-                if (secEl) {
-                  var rect = secEl.getBoundingClientRect();
-                  if (rect.top <= navOffset) {
-                    activeSectionId = sections[i];
-                  }
-                }
-              }
-            }
-            if (activeSectionId === 'Interactive-Capabilities') activeSectionId = 'Capabilities';
-
-            var currentActiveLink = null;
-            document.querySelectorAll('.navbar .nav-link').forEach(function(link) {
-              var href = link.getAttribute('href');
-              var isCurrent = (href === '#' + activeSectionId);
-              link.classList.remove('w--current');
-
-              if (isCurrent) {
-                link.classList.add('active');
-                link.style.color = '#ffffff';
-                currentActiveLink = link;
-              } else {
-                link.classList.remove('active');
-                link.style.color = isScrolled ? '#0f172a' : '#ffffff';
-              }
-            });
-
-            if (currentActiveLink) {
-              window.updateNavGlider(currentActiveLink);
-            }
-          }
-
-          ticking = false;
-        }
-
-        window.addEventListener('scroll', function() {
-          if (!ticking) {
-            window.requestAnimationFrame(updateScrollFX);
-            ticking = true;
-          }
-        }, { passive: true });
-
-        window.addEventListener('resize', function() {
-          updateScrollFX();
-          var active = document.querySelector('.navbar .nav-link.active');
-          if (active) window.updateNavGlider(active);
-        });
-
-        function syncNavbarAfterReveal() {
-          if (!window.location.hash) window.scrollTo(0, 0);
-          updateScrollFX();
-          var active = document.querySelector('.navbar .nav-link.active');
-          if (active) window.updateNavGlider(active);
-        }
-
-        // Initialize immediately and resync after intro reveal, fonts, and full page load
-        if (document.readyState === 'loading') {
-          document.addEventListener('DOMContentLoaded', function() {
-            syncNavbarAfterReveal();
-            setTimeout(syncNavbarAfterReveal, 50);
-          });
-        } else {
-          syncNavbarAfterReveal();
-          setTimeout(syncNavbarAfterReveal, 50);
-        }
-        window.addEventListener('load', syncNavbarAfterReveal, { once: true });
-        window.addEventListener('mrdoc:intro-done', function() {
-          requestAnimationFrame(syncNavbarAfterReveal);
-        });
-        document.fonts?.ready?.then?.(syncNavbarAfterReveal);
-      })();
-
-    </script>
+    <script src="intro-footer.js" defer></script>
     <script src="/account-session.js?v=20261129-assistant"></script>
     <script src="entry-flow.js?v=guest-direct"></script>
     <script src="/entry/floating-doctor.js" defer></script>

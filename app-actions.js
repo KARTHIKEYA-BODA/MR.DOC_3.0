@@ -111,6 +111,7 @@
           if (!item) { item = { id: uuid(), recordId: values.recordId }; state.healthItems.push(item); }
           item.healed = values.healed; item.healedAt = values.healed ? now().toISOString() : "";
         } else if (kind === "delete") {
+          if (options?.userConfirmed !== true) throw new Error("Confirm removal using the Confirm button before deleting.");
           const collections = { appointment: "appointments", reminder: "reminders", family_member: "familyMembers", chat: "chats" };
           const collection = collections[values.target];
           if (collection) {

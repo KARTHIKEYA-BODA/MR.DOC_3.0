@@ -73,7 +73,7 @@
     $("auth-strength-meter").hidden = !signup;
     $("auth-strength-meter").style.display = signup ? "block" : "none";
     $("auth-password").autocomplete = signup ? "new-password" : "current-password";
-    $("auth-password").minLength = 6;
+    $("auth-password").minLength = 10;
     const rememberText = $("auth-remember-text") || document.querySelector(".auth-remember-label span");
     if (rememberText) rememberText.textContent = signup ? "I agree to Terms & Privacy" : "Remember me";
     setStatus("");
@@ -425,8 +425,8 @@
       $("auth-email").focus();
       return;
     }
-    if (pwd.length < 6) {
-      setStatus("Password must be at least 6 characters.");
+    if (pwd.length < 10) {
+      setStatus("Password must be at least 10 characters.");
       $("auth-password").focus();
       return;
     }
@@ -521,7 +521,7 @@
     event.preventDefault();
     const pwd = $("auth-reset-password").value;
     const confirm = $("auth-reset-confirm").value;
-    if (pwd.length < 6) { setStatus("Use a password with at least 6 characters."); return; }
+    if (pwd.length < 10) { setStatus("Use a password with at least 10 characters."); return; }
     if (pwd !== confirm) { setStatus("Passwords do not match."); return; }
     const btn = $("auth-reset-complete-submit");
     btn.disabled = true;

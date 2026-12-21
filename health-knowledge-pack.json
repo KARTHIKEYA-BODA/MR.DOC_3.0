@@ -1,0 +1,545 @@
+{
+  "version": "1.2.0",
+  "lastReviewed": "2026-12",
+  "sourceName": "Mr.Doc Health Pack",
+  "sourceCitation": "Source: Mr.Doc Health Pack v1.2.0 · Reviewed Dec 2026",
+  "shorthand": {
+    "od": { "meaning": "Once a day", "detail": "One dose every 24 hours, at roughly the same time each day." },
+    "bd": { "meaning": "Twice a day", "detail": "Two doses in 24 hours, usually about 12 hours apart (morning and night)." },
+    "bid": { "meaning": "Twice a day", "detail": "Same as BD — two doses in 24 hours, roughly 12 hours apart." },
+    "tds": { "meaning": "Three times a day", "detail": "Three doses spread across the waking day, roughly 8 hours apart." },
+    "tid": { "meaning": "Three times a day", "detail": "Same as TDS — three doses across the day." },
+    "qid": { "meaning": "Four times a day", "detail": "Four doses spaced evenly, roughly every 6 hours." },
+    "hs": { "meaning": "At bedtime", "detail": "Take right before sleeping at night." },
+    "sos": { "meaning": "Only when needed", "detail": "Do not take on a fixed daily schedule — use only when the symptom occurs, staying within the max daily limit." },
+    "prn": { "meaning": "Only when needed", "detail": "Same as SOS — take only as needed for symptoms." },
+    "stat": { "meaning": "Right away (single dose)", "detail": "Take one immediate dose now." },
+    "ac": { "meaning": "Before meals", "detail": "Usually 30 minutes before eating." },
+    "pc": { "meaning": "After meals", "detail": "Take shortly after finishing food to avoid stomach upset or improve absorption." },
+    "bb": { "meaning": "Before breakfast", "detail": "Take on an empty stomach first thing in the morning." }
+  },
+  "brands": [
+    {
+      "aliases": ["crocin", "dolo", "dolo 650", "dolo-650", "calpol", "pacimol", "p-500", "p500", "paracetamol", "acetaminophen"],
+      "salts": ["paracetamol"],
+      "display": "Paracetamol (Acetaminophen)",
+      "note": "Commonly used for fever and mild-to-moderate pain. Dolo 650 contains 650 mg of Paracetamol. Keep total adult intake within safe daily limits and avoid stacking with cold/pain combination tablets that also contain paracetamol."
+    },
+    {
+      "aliases": ["pan 40", "pan-40", "pan 20", "pan-d", "pantocid", "pantop", "pantoprazole"],
+      "salts": ["pantoprazole"],
+      "display": "Pantoprazole",
+      "note": "A proton pump inhibitor (acidity/reflux medicine). Pan 40 is Pantoprazole 40 mg, usually taken 30–60 minutes before breakfast. (Note: Pan-D combines Pantoprazole with Domperidone — check your exact strip.)"
+    },
+    {
+      "aliases": ["augmentin", "augmentin 625", "moxikind cv", "moxikind-cv", "clavam", "amoxiclav", "amoxicillin clavulanate", "co-amoxiclav"],
+      "salts": ["amoxicillin", "clavulanic acid"],
+      "display": "Amoxicillin + Clavulanic acid (Co-amoxiclav)",
+      "note": "A penicillin-class antibiotic combination. Avoid if you have a penicillin allergy and finish the prescribed course unless a doctor advises stopping for a reaction."
+    },
+    {
+      "aliases": ["combiflam"],
+      "salts": ["ibuprofen", "paracetamol"],
+      "display": "Ibuprofen + Paracetamol",
+      "note": "A combination of two fever/pain medicines. Do not take extra paracetamol (such as Dolo or Crocin) or another NSAID alongside it without checking with a doctor/pharmacist."
+    },
+    {
+      "aliases": ["sinarest", "d-cold", "d cold", "d-cold total", "wikoryl", "vicks action 500"],
+      "salts": ["paracetamol", "phenylephrine", "chlorpheniramine"],
+      "display": "Cold combination containing Paracetamol + decongestant/antihistamine",
+      "note": "Cold tablets often hide Paracetamol and a decongestant inside them. Avoid doubling up with Crocin/Dolo, and check with a doctor if you have high BP."
+    },
+    {
+      "aliases": ["ecosprin", "ecosprin 75", "ecosprin 150", "disprin", "aspirin"],
+      "salts": ["aspirin"],
+      "display": "Aspirin (Acetylsalicylic acid)",
+      "note": "Used at low doses to thin blood/prevent clots or at higher doses for pain. Never combine with extra painkillers like ibuprofen/diclofenac without doctor approval."
+    },
+    {
+      "aliases": ["glycomet", "glucophage", "obimet", "metformin"],
+      "salts": ["metformin"],
+      "display": "Metformin",
+      "note": "A first-line diabetes medicine (not to be confused with metoprolol). Usually taken with meals; kidney function is checked periodically."
+    },
+    {
+      "aliases": ["metolar", "betaloc", "seloken", "metoprolol"],
+      "salts": ["metoprolol"],
+      "display": "Metoprolol",
+      "note": "A beta-blocker used for blood pressure and heart rate (not to be confused with metformin). Do not stop suddenly without medical guidance."
+    },
+    {
+      "aliases": ["amlong", "stamlo", "amlokind", "amlodipine"],
+      "salts": ["amlodipine"],
+      "display": "Amlodipine",
+      "note": "A calcium-channel blocker used for high blood pressure."
+    },
+    {
+      "aliases": ["telma", "telmikind", "tazloc", "telmisartan"],
+      "salts": ["telmisartan"],
+      "display": "Telmisartan",
+      "note": "An ARB blood pressure medicine. Avoid during pregnancy."
+    },
+    {
+      "aliases": ["atorva", "tonact", "lipitor", "atorvastatin"],
+      "salts": ["atorvastatin"],
+      "display": "Atorvastatin",
+      "note": "A statin cholesterol medicine."
+    },
+    {
+      "aliases": ["rosuvas", "rozavel", "crestor", "rosuvastatin"],
+      "salts": ["rosuvastatin"],
+      "display": "Rosuvastatin",
+      "note": "A statin cholesterol medicine."
+    },
+    {
+      "aliases": ["thyronorm", "eltroxin", "thyrox", "levothyroxine"],
+      "salts": ["levothyroxine"],
+      "display": "Levothyroxine",
+      "note": "Thyroid hormone replacement. Best taken consistently on an empty stomach with plain water 30–60 minutes before tea, coffee, breakfast, calcium, or iron tablets."
+    },
+    {
+      "aliases": ["azithral", "azee", "zithromax", "azithromycin"],
+      "salts": ["azithromycin"],
+      "display": "Azithromycin",
+      "note": "A macrolide antibiotic."
+    },
+    {
+      "aliases": ["allegra", "fexofenadine"],
+      "salts": ["fexofenadine"],
+      "display": "Fexofenadine",
+      "note": "A non-drowsy allergy antihistamine. Fruit juices (grapefruit, orange, apple) can reduce absorption — take with plain water."
+    },
+    {
+      "aliases": ["cetirizine", "cetzine", "okacet", "zyrtec", "levocetirizine", "levocet", "1-al"],
+      "salts": ["cetirizine"],
+      "display": "Cetirizine / Levocetirizine",
+      "note": "An antihistamine for allergies; may still cause mild drowsiness in some people — check how you feel before driving."
+    },
+    {
+      "aliases": ["montair", "montek", "montelukast"],
+      "salts": ["montelukast"],
+      "display": "Montelukast",
+      "note": "Used for asthma/allergic rhinitis prevention, not for sudden asthma attacks."
+    },
+    {
+      "aliases": ["montair lc", "montek lc", "montair-lc"],
+      "salts": ["montelukast", "levocetirizine"],
+      "display": "Montelukast + Levocetirizine",
+      "note": "A 2-ingredient combination for allergies/asthma. Avoid adding another antihistamine like cetirizine alongside it."
+    },
+    {
+      "aliases": ["meftal", "meftal-spas", "meftal spas", "mefenamic acid"],
+      "salts": ["mefenamic acid"],
+      "display": "Mefenamic acid (Meftal-Spas adds Dicyclomine)",
+      "note": "An NSAID pain/cramp tablet; use cautiously if you have stomach ulcers, kidney issues, or asthma."
+    },
+    {
+      "aliases": ["shelcal", "cipcal", "calcium"],
+      "salts": ["calcium"],
+      "display": "Calcium (often paired with Vitamin D3)",
+      "note": "Keep calcium supplements at least 2 hours apart from iron tablets and thyroid medicine so they absorb properly."
+    },
+    {
+      "aliases": ["rantac", "zinetac", "aciloc", "omeprazole", "omez", "razo", "rabeprazole"],
+      "salts": ["acid_reducer"],
+      "display": "Stomach acid reducer (PPI/H2 blocker)",
+      "note": "Reduces stomach acid; check your exact strip name to confirm the ingredient."
+    },
+    {
+      "aliases": ["voveran", "diclofenac", "brufen", "ibuprofen", "nise", "nimesulide", "zerodol", "aceclofenac"],
+      "salts": ["nsaid"],
+      "display": "NSAID anti-inflammatory painkiller",
+      "note": "NSAIDs can irritate the stomach and strain kidneys or interact with blood thinners and BP tablets. Always verify with your doctor if you have kidney disease or take anticoagulants."
+    }
+  ],
+  "ambiguousLookAlikes": [
+    {
+      "id": "metfor-metoprol",
+      "label": "Metfor vs Metoprol",
+      "fragments": ["metfor", "metoprol", "metprol"],
+      "excludeFullWords": ["metformin", "metoprolol"],
+      "reply": "\"Metfor\" could mean **Metformin** (used for blood sugar/diabetes), while \"Metoprol\" points toward **Metoprolol** (a beta-blocker for blood pressure/heart rate).\n\nTaking the wrong one is dangerous, so I will **never guess** between look-alike spellings. Please upload a clearer photo of the full prescription/strip in **Records** or ask the prescribing doctor or pharmacist to confirm which one it is."
+    },
+    {
+      "id": "celebrex-celexa",
+      "label": "Celebrex vs Celexa",
+      "fragments": ["celebrex", "celexa"],
+      "pairRequired": true,
+      "reply": "**Celebrex (celecoxib)** is an anti-inflammatory painkiller, whereas **Celexa (citalopram)** is an antidepressant. These sound-alike names treat completely different conditions.\n\nI will **never guess** between them. Please confirm the full chemical name printed on your strip or ask your doctor/pharmacist."
+    },
+    {
+      "id": "losartan-lorazepam",
+      "label": "Losartan vs Lorazepam",
+      "fragments": ["losartan", "lorazepam"],
+      "pairRequired": true,
+      "reply": "**Losartan** is a blood pressure medicine, while **Lorazepam** is a sedative/anxiety medicine. Even small confusion between them can be harmful.\n\nPlease verify the exact prescription and strip label with your pharmacist or doctor."
+    },
+    {
+      "id": "clonazepam-clozapine",
+      "label": "Clonazepam vs Clozapine",
+      "fragments": ["clonazepam", "clozapine"],
+      "pairRequired": true,
+      "reply": "**Clonazepam** and **Clozapine** are distinct psychiatric/neurological medicines with very different monitoring rules.\n\nMr.Doc will never guess between look-alike names — confirm the full printed prescription with your prescribing doctor or pharmacist."
+    },
+    {
+      "id": "glipizide-glyburide",
+      "label": "Glipizide vs Glyburide",
+      "fragments": ["glipizide", "glyburide"],
+      "pairRequired": true,
+      "reply": "**Glipizide** and **Glyburide** are both blood-sugar medicines with different low-sugar risks.\n\nMr.Doc will never guess between look-alike names — please check the exact printed tablet strip or ask your pharmacist before taking either."
+    },
+    {
+      "id": "hydroxyzine-hydralazine",
+      "label": "Hydroxyzine vs Hydralazine",
+      "fragments": ["hydroxyzine", "hydralazine"],
+      "pairRequired": true,
+      "reply": "**Hydroxyzine** is an antihistamine/anxiety medicine, while **Hydralazine** lowers blood pressure.\n\nDo not guess between sound-alike names — verify your exact tablet strip with your doctor or pharmacist."
+    }
+  ],
+  "topics": [
+    {
+      "id": "child-fever-basics",
+      "title": "Child fever & when to see a doctor",
+      "sampleQuestion": "My child has a fever. What should I do?",
+      "ageGroup": "children",
+      "category": "health",
+      "triggers": ["child fever", "baby fever", "fever 3 days", "fever for 3 days", "child medicine fever", "when take child doctor"],
+      "multilingualAliases": ["bacche ko bukhar", "बच्चे को बुखार", "పిల్లలకు జ్వరం", "పిల్లవాడికి జ్వరం", "குழந்தைக்கு காய்ச்சல்"],
+      "answer": "Keep your child comfortable with light clothing, fluids (breastmilk, ORS, water, soups), and rest. Avoid cold-water baths or alcohol rubs. Only use fever medicine dosed for your child’s **weight** if recommended by their doctor.",
+      "doctorWhen": "Go to a doctor urgently if a baby under 3 months has any fever (>=38°C / 100.4°F), if fever lasts more than 3 days, or with drowsiness, fast breathing, neck stiffness, a non-fading rash, seizures, or poor fluid intake."
+    },
+    {
+      "id": "child-adult-medicine",
+      "title": "Never split adult tablets for a child",
+      "sampleQuestion": "Can I give my child the same medicine I take, just a smaller piece?",
+      "ageGroup": "children",
+      "category": "medicine_safety",
+      "triggers": ["same medicine smaller piece", "adult cough syrup", "adult tablet child", "adult approved child"],
+      "multilingualAliases": ["bache ko bado ki goli", "बच्चे को बड़ों की दवा", "పెద్దల టాబ్లెట్ పిల్లలకు"],
+      "answer": "**No.** Adult tablets and adult cough syrups often contain different drug combinations or strengths that can easily overdose a child, even when halved or given in small spoons. Children’s doses are calculated by **weight (kg)** using pediatric drops or syrups.",
+      "doctorWhen": "Ask your pediatrician or pharmacist for a child-specific formulation and exact ml dose by weight."
+    },
+    {
+      "id": "child-measuring-syrup",
+      "title": "Measuring liquid syrup (syringe/cup vs kitchen spoon)",
+      "sampleQuestion": "The syrup bottle has a spoon and a cap. Which one do I use to measure?",
+      "ageGroup": "children",
+      "category": "medicine_safety",
+      "triggers": ["spoon and a cap", "measure syrup", "mg and ml", "drops to syrup", "weighs kg dose label", "dose weight age", "syrup in ml"],
+      "multilingualAliases": ["syrup chammach", "सिर्फ चम्मच"],
+      "answer": "Use the **oral syringe or marked dosing cup** supplied with the medicine — never a household teaspoon or tablespoon, which vary widely in size. **mg** is the strength of medicine, while **ml** is the liquid volume you measure. Drops are much more concentrated than syrups per ml, so never convert 1:1.",
+      "doctorWhen": "Ask your doctor or pharmacist to confirm the exact **ml** volume using your child’s current weight before giving."
+    },
+    {
+      "id": "child-paracetamol-duplicate",
+      "title": "Fever syrup + cold syrup double paracetamol risk",
+      "sampleQuestion": "My child's fever syrup and cold syrup both say paracetamol. Is this a double dose?",
+      "ageGroup": "children",
+      "category": "medicine_safety",
+      "triggers": ["fever syrup and cold syrup", "fever medicine and cough syrup", "both say paracetamol", "gave fever medicine 3 hours"],
+      "multilingualAliases": [],
+      "answer": "**Yes — giving two syrups that both contain paracetamol (acetaminophen) can cause a dangerous double dose.** Over-the-counter cold syrups are also rarely recommended for young children. Check every bottle’s active ingredients and wait the full prescribed gap (typically 4–6 hours for paracetamol, within daily max) before repeating.",
+      "doctorWhen": "If two paracetamol medicines were given together or fever keeps spiking every 3 hours, contact your pediatrician or local medical helpline right away."
+    },
+    {
+      "id": "child-spit-out-sleep",
+      "title": "Child spat out medicine or is asleep",
+      "sampleQuestion": "My child spat out the medicine. Should I give it again?",
+      "ageGroup": "children",
+      "category": "medicine_safety",
+      "triggers": ["spat out", "spit out", "medicine while asleep", "mix medicine into milk", "bitter sugar or honey", "refuses medicine"],
+      "multilingualAliases": [],
+      "answer": "If your child spits medicine out **immediately** and almost none was swallowed, check with a pharmacist/doctor before repeating — if it has been more than a few minutes or you aren’t sure how much went down, **do not automatically double-dose**. Never give liquid medicine while a child is fast asleep (choking risk), and **never give honey to babies under 1 year** (botulism risk).",
+      "doctorWhen": "Ask your pediatrician for safer flavor-masking tips or whether a missed/spat dose should be replaced."
+    },
+    {
+      "id": "child-leftover-storage-syrup",
+      "title": "Leftover syrup, fridge storage & opened bottles",
+      "sampleQuestion": "Is it fine to give my child leftover syrup from last month?",
+      "ageGroup": "children",
+      "category": "medicine_safety",
+      "triggers": ["leftover syrup", "keep opened bottle", "syrup fridge", "iron syrup milk", "iron calcium milk", "antibiotics probiotics timing"],
+      "multilingualAliases": ["purani dawai", "पुरानी सिरप"],
+      "answer": "Do **not** reuse leftover antibiotics (which should be discarded cleanly once a course ends — reconstituted antibiotic syrups expire in 7–14 days). Most routine syrups stay at cool room temperature away from sunlight unless the label explicitly states *Refrigerate*. Space iron syrup away from milk/calcium by 1–2 hours for better absorption.",
+      "doctorWhen": "Bring the exact bottle/label to your pharmacist if you are unsure whether it is still valid."
+    },
+    {
+      "id": "child-rash-vomiting-dehydration",
+      "title": "Loose motions, vomiting, dehydration & new medicine rashes",
+      "sampleQuestion": "What should I do if my child has loose motions?",
+      "ageGroup": "children",
+      "category": "health",
+      "triggers": ["loose motions", "dehydrated", "threw up after eating", "ibuprofen vomiting", "rash after starting", "rash with fever"],
+      "multilingualAliases": ["dast ulti", "दस्त उल्टी", "విరేచనాలు వాంతులు", "வயிற்றுப்போக்கு வாந்தி"],
+      "answer": "Give frequent small sips of **ORS (Oral Rehydration Solution)** — avoid sugary juices or soda. Never give **ibuprofen** to a dehydrated or repeatedly vomiting child without a doctor’s okay (it can strain kidneys). If a child develops hives or a rash after starting a new medicine, hold the next dose until a clinician checks whether it is an allergy.",
+      "doctorWhen": "Seek urgent care for dry mouth/crying without tears, sunken eyes, <4 wet diapers/urinations in 24 hours, blood in stool, breathing difficulty, or facial swelling."
+    },
+    {
+      "id": "child-asthma-wheezing-cough",
+      "title": "Child wheezing, night cough & inhalers",
+      "sampleQuestion": "My child makes a wheezing sound while breathing. What could it be?",
+      "ageGroup": "children",
+      "category": "health",
+      "triggers": ["wheezing", "cough at night", "asthma inhaler", "play sports asthma", "inhaler side effects kids", "antibiotics for a cold"],
+      "multilingualAliases": [],
+      "answer": "Wheezing or persistent night cough in kids often points to airway sensitivity/asthma, viral bronchiolitis, or allergies. Antibiotics do **not** treat viral colds. Prescribed asthma inhalers (using a spacer) target the lungs directly and are generally much safer long-term than repeated oral steroids.",
+      "doctorWhen": "Seek urgent care immediately if ribs suck in while breathing, nostrils flare, breathing is rapid, lips look bluish, or the child struggles to speak."
+    },
+    {
+      "id": "child-growth-sleep-screens-daily",
+      "title": "Child sleep, water, screens, teeth & growth",
+      "sampleQuestion": "How many hours should my child sleep?",
+      "ageGroup": "children",
+      "category": "health",
+      "triggers": ["child sleep", "child drink water", "screen time child", "brush teeth", "child eating growth", "skips breakfast", "constipation child", "worms", "glasses child", "lice", "nose from bleeding"],
+      "multilingualAliases": [],
+      "answer": "Rough daily targets: toddlers 11–14 hrs sleep, school-age kids 9–12 hrs; brush twice daily with age-appropriate fluoride toothpaste; limit recreational screens (avoid under 2 years, and switch off 1 hr before bed). For nosebleeds, sit upright, lean slightly **forward** (not back), and pinch the soft part of the nose continuously for 10 minutes.",
+      "doctorWhen": "See a pediatrician if growth stalls across percentile lines, nosebleeds last >20 minutes, constipation causes severe pain/blood, or there is persistent fatigue/low appetite."
+    },
+    {
+      "id": "child-vaccines-antibiotic-allergy-seizure",
+      "title": "Child vaccines, antibiotic allergy & chronic care",
+      "sampleQuestion": "When should my child get vaccines?",
+      "ageGroup": "children",
+      "category": "health",
+      "triggers": ["child vaccines", "behind on vaccines", "allergic to one antibiotic", "antibiotic resistance", "seizure with fever", "febrile seizure", "hemoglobin low child", "delayed speech", "adhd energetic", "autism early signs", "heart murmur", "urine infections child", "thyroid report child", "eczema", "type 1 diabetes school", "scoliosis", "seizure medicine avoid"],
+      "multilingualAliases": ["teekakaran", "टीकाकरण", "టీకాలు", "தடுப்பூசி"],
+      "answer": "Follow your pediatrician’s immunization schedule — missed vaccines can almost always be caught up without restarting from scratch. If your child has a documented allergy to an antibiotic (like penicillin/amoxicillin) or takes seizure/blood-thinner medicine, always share that before adding cold/pain syrups.",
+      "doctorWhen": "Any seizure lasting >5 minutes, repeated UTIs, delayed speech/milestones, or persistent low hemoglobin needs prompt specialist evaluation."
+    },
+    {
+      "id": "young-pain-headache-migraine",
+      "title": "Headaches, migraines & daily painkiller limits",
+      "sampleQuestion": "I have a headache. What should I do?",
+      "ageGroup": "young",
+      "category": "health",
+      "triggers": ["have a headache", "headache almost every day", "migraines nausea light sensitivity", "two painkillers", "painkillers regularly", "paracetamol cold tablet"],
+      "multilingualAliases": ["sar dard", "सिर दर्द", "తలనొప్పి", "தலைவலி"],
+      "answer": "Common triggers include dehydration, skipped meals, eyestrain, poor sleep, stress, or migraines. Avoid taking two painkillers together or stacking Paracetamol with cold tablets. Using painkillers most days of the week can actually cause **medication-overuse headaches**.",
+      "doctorWhen": "Get urgent care for a sudden 'thunderclap' severe headache, fever + stiff neck, vision loss, numbness, confusion, or headaches waking you from sleep."
+    },
+    {
+      "id": "young-cold-flu-allergy",
+      "title": "Cold, flu, allergies & antibiotics",
+      "sampleQuestion": "How do I know if I have a cold or the flu?",
+      "ageGroup": "young",
+      "category": "health",
+      "triggers": ["cold or the flu", "cold and sore throat", "cold flu allergy", "antibiotics without prescription", "stop antibiotics once feel better", "antihistamine drive"],
+      "multilingualAliases": ["sardi khansi", "सर्दी जुकाम", "జలుబు దగ్గు", "சளி இருமல்"],
+      "answer": "Colds build gradually (stuffy/runny nose, sore throat); flu hits suddenly with higher fever, body aches, and exhaustion; allergies cause itching/sneezing without fever. **Never take antibiotics without a prescription** or stop early — incomplete courses drive resistance. First-generation/some allergy tablets (like cetirizine in sensitive people) can cause drowsiness; test alertness before driving.",
+      "doctorWhen": "See a doctor for high persistent fever >3 days, shortness of breath, chest pain, severe sinus/ear pain, or worsening symptoms after initial improvement."
+    },
+    {
+      "id": "young-thyroid-iron-calcium-drinks",
+      "title": "Timing pills with tea, coffee, milk, iron & calcium",
+      "sampleQuestion": "I take thyroid tablets. Can I have coffee right after?",
+      "ageGroup": "young",
+      "category": "medicine_safety",
+      "triggers": ["thyroid coffee", "thyroid tea", "iron tablets calcium", "tea or coffee", "medicine milk", "energy drinks medicine", "grapefruit juice", "pre-workout allergy", "protein powder creatine"],
+      "multilingualAliases": ["thyroid goli chai", "थायरॉयड चाय कॉफी"],
+      "answer": "Take **plain water** with almost all medicines. Coffee, tea, calcium, and iron block **levothyroxine (thyroid)** absorption — leave 30–60 min before coffee/breakfast and 4 hrs before iron/calcium. Also space **iron and calcium** at least 2 hrs apart. Avoid grapefruit juice with allergy/cholesterol/BP meds (fexofenadine loses effect even with orange/apple juice).",
+      "doctorWhen": "Ask your doctor/pharmacist before mixing stimulant pre-workouts or high-dose supplements with prescription tablets."
+    },
+    {
+      "id": "young-pregnancy-contraception-periods",
+      "title": "Periods, PCOS, birth control, pregnancy safety & isotretinoin",
+      "sampleQuestion": "I take birth control pills and got antibiotics. Do they work together?",
+      "ageGroup": "young",
+      "category": "medicine_safety",
+      "triggers": ["birth control pills antibiotics", "emergency contraception", "unsafe pregnant", "planning pregnancy", "period late", "painful periods", "irregular periods pcos", "isotretinoin", "hpv vaccine", "prevent sexually transmitted"],
+      "multilingualAliases": [],
+      "answer": "Most routine antibiotics do **not** cancel birth control pills (major exceptions include rifampin/rifabutin and some anti-seizure/HIV meds, plus severe vomiting/diarrhea). If you **might be pregnant or plan pregnancy**, avoid isotretinoin, valproate, methotrexate, NSAIDs late in pregnancy, and ARB/ACE-inhibitor BP meds — always tell your doctor before starting any medicine.",
+      "doctorWhen": "Consult a gynecologist before stopping regular medicines when planning pregnancy, or urgently for severe pelvic pain/heavy bleeding."
+    },
+    {
+      "id": "young-alcohol-vomit-gym-sleep-acidity",
+      "title": "Alcohol, vomiting after a pill, sleep, stress & acidity",
+      "sampleQuestion": "I drank alcohol last night. Can I take my tablets this morning?",
+      "ageGroup": "young",
+      "category": "health",
+      "triggers": ["drank alcohol", "alcohol medicines", "vomited should i take another", "sleeping tablet exam", "sleep at night", "fix sleep schedule", "addicted phone", "stress calm", "anxious exams", "panic attacks", "sad low", "depression", "acidity every day", "heartburn"],
+      "multilingualAliases": ["pet me jalan acidity", "गैस एसिडिटी"],
+      "answer": "Avoid alcohol with painkillers (paracetamol + alcohol stresses the liver), metronidazole, anxiety/sleeping pills, and diabetes drugs; if unsure after heavy drinking, check with a pharmacist. If you **vomit within 15–30 min** of a tablet and see the intact pill, ask a pharmacist — don’t blindly double critical daily meds. Avoid sleeping tablets before exams (next-day grogginess impairs memory).",
+      "doctorWhen": "Seek prompt support for recurring panic, persistent low mood/self-harm thoughts, black stools/vomiting blood, or chronic heartburn."
+    },
+    {
+      "id": "young-skin-hair-fitness-vitals",
+      "title": "Skin/acne, hair fall, fitness, weight & lab checks",
+      "sampleQuestion": "My eyes hurt after using the phone. What can I do?",
+      "ageGroup": "young",
+      "category": "health",
+      "triggers": ["pimples", "acne scars", "skin peeling", "hair fall", "back pain sitting", "eyes hurt phone", "lose weight", "gain weight", "calories per day", "muscle", "intermittent fasting", "dandruff", "knees hurt run", "normal body temperature", "mouth ulcers", "fatty liver", "quit smoking"],
+      "multilingualAliases": [],
+      "answer": "Healthy habits cover most mild issues: 20-20-20 eye breaks for screens, ~150 min/week moderate activity plus strength work, gradual 300–500 kcal changes for weight, protein across meals, and stopping tobacco/vaping. Normal body temp is roughly **97.7°F–99.5°F (36.5°C–37.5°C)**; fever starts around **100.4°F (38°C)**.",
+      "doctorWhen": "Get evaluated for unexplained weight loss, persistent fatigue, sudden hair patches, swelling/lumps, or chest pain/fainting during exercise."
+    },
+    {
+      "id": "young-mental-mood-asthma-antidepressant",
+      "title": "Heart racing, antidepressants, ADHD/anxiety meds & mood side effects",
+      "sampleQuestion": "I started a new tablet and my heart is beating fast. Is it the tablet?",
+      "ageGroup": "young",
+      "category": "medicine_safety",
+      "triggers": ["heart is beating fast", "heart racing", "antidepressant period pain", "antidepressant side effects", "mood changes medicine", "anxiety cold medicine", "asthma ibuprofen", "beta blocker asthma", "adhd medicine", "epilepsy cold medicine", "drug test sports"],
+      "multilingualAliases": [],
+      "answer": "Decongestants (in cold/pre-workout pills), asthma inhalers, high thyroid doses, and caffeine can trigger heart racing. NSAIDs (like ibuprofen) + antidepressants (SSRIs) slightly raise stomach bleeding risk; NSAIDs and non-selective beta-blockers can also worsen breathing in some people with **asthma** — always check first.",
+      "doctorWhen": "Seek urgent care if rapid heartbeat comes with chest pain, dizziness, fainting, shortness of breath, or new severe mood agitation."
+    },
+    {
+      "id": "older-bp-dizziness-stopping",
+      "title": "BP dizziness on standing & never stopping BP/sugar pills abruptly",
+      "sampleQuestion": "I am on BP medicine and still feel dizzy. Should I change it?",
+      "ageGroup": "older",
+      "category": "medicine_safety",
+      "triggers": ["stop tablets bp normal", "bp medicine dizzy", "dizzy when stand", "dizzy get up", "blood pressure eat", "two doctors two different bp", "son bought different brand bp"],
+      "multilingualAliases": ["bp ki dawai band", "chakkar aa raha", "బిపి మందు ఆపేయొచ్చా"],
+      "answer": "**Never stop blood pressure or diabetes tablets on your own** just because numbers look normal — those numbers are normal *because* the medicine is working. Dizziness when standing up can be orthostatic hypotension: rise slowly from bed (sit 30 sec first) and stay hydrated, then tell your doctor so they can adjust doses safely.",
+      "doctorWhen": "Get checked right away if dizziness leads to falls, fainting, chest discomfort, or slurred speech."
+    },
+    {
+      "id": "older-kidneys-painkillers-nsaids",
+      "title": "Weak kidneys / high creatinine & avoiding NSAID painkillers",
+      "sampleQuestion": "Which tablets should I avoid because I have weak kidneys?",
+      "ageGroup": "older",
+      "category": "medicine_safety",
+      "triggers": ["weak kidneys", "kidney function low", "egfr", "creatinine high", "kidneys failing", "painkiller knee", "painkillers safer age", "blood thinner painkiller", "blood thinner antibiotic"],
+      "multilingualAliases": ["kidney problem dawai", "किडनी में दर्द की दवा", "కిడ్నీ సమస్య నొప్పి"],
+      "answer": "If you have weak kidneys (low eGFR / high creatinine) or take **blood thinners**, common painkillers called **NSAIDs** (ibuprofen, diclofenac, aceclofenac, mefenamic acid, naproxen) can sharply worsen kidney strain and raise stomach bleeding risk. Plain paracetamol within doctor-approved limits is often preferred, and kidney-cleared drugs (like metformin or some antibiotics) need dose checks.",
+      "doctorWhen": "Contact your doctor promptly for swelling in ankles/feet, foamy or reduced urine, dark tarry stools, or unusual bruising."
+    },
+    {
+      "id": "older-polypharmacy-lookalikes-crushing",
+      "title": "Managing multiple white tablets, small print & splitting/crushing",
+      "sampleQuestion": "My tablets all look white and round. How do I tell them apart?",
+      "ageGroup": "older",
+      "category": "medicine_safety",
+      "triggers": ["white and round", "small print tablet strip", "cut tablet in half", "crush tablet", "chew tablet", "different colour last month", "broken cracked tablet", "take all medicines morning", "morning tablets evening", "after meals instead before", "so many tablets needed", "stopped slowly", "dementia many tablets", "refuses medicines"],
+      "multilingualAliases": [],
+      "answer": "**Never cut, crush, or chew** tablets marked **SR, ER, XR, CR, MR, XL, or enteric-coated (EC)** — breaking them dumps the whole day’s dose at once. Keep medicines in their original labeled foil strips inside a weekly pillbox (never loose in a bottle) and snap clear photos inside **Records** so you can zoom in on names and keep an updated list.",
+      "doctorWhen": "Ask your doctor for a yearly *medication review (deprescribing check)* — many older adults can safely simplify unnecessary pills."
+    },
+    {
+      "id": "older-falls-unsteady-heart-signs",
+      "title": "Sleeping pills, falls, swollen feet & chest/breathing warning signs",
+      "sampleQuestion": "Does my sleeping tablet cause falls at night?",
+      "ageGroup": "older",
+      "category": "health",
+      "triggers": ["sleeping tablet falls", "unsteady new tablet", "dizzy cause fall", "confused forgetful medicine", "avoid falling home", "swelling in feet", "breathless lying down", "breathless walking", "chest discomfort climb stairs", "heart failure at home", "atrial fibrillation", "pacemaker", "fast or slow heartbeat", "statins safe"],
+      "multilingualAliases": [],
+      "answer": "Yes — sleeping tablets, sedating allergy pills, strong painkillers, anxiety meds, and over-tight BP doses significantly raise night-time fall risk in older adults. Clear loose rugs, add bathroom grab bars/nightlights, and ask your doctor whether any sedating pill can be reduced. Don’t ignore **swollen ankles**, **breathlessness when lying flat**, or **chest pressure on stairs**.",
+      "doctorWhen": "Seek urgent evaluation for chest tightness on exertion, sudden ankle/leg swelling, needing extra pillows to sleep, or new unsteadiness/falls."
+    },
+    {
+      "id": "older-diabetes-bones-memory-aging",
+      "title": "High HbA1c, low sugar, daily acidity PPIs, bones, eyes & vaccines after 60",
+      "sampleQuestion": "I take sugar tablets and my sugar went too low. What could have caused this?",
+      "ageGroup": "older",
+      "category": "health",
+      "triggers": ["sugar went too low", "sugar high morning", "hba1c high", "acidity daily bones", "calcium vitamin d", "weak bones osteoporosis", "forget things normal age", "early dementia", "alzheimers normal", "eyesight blurry", "cataracts", "hear well", "urinate night", "prostate", "urine leakage", "feet numb tingling", "legs cramp", "parkinson", "vaccines older adults", "tests every year after 60", "knee replacement"],
+      "multilingualAliases": ["sugar kam ho gaya", "शुगर कम हो गई", "షుగర్ తగ్గింది"],
+      "answer": "Low blood sugar (hypoglycemia, <70 mg/dL) often follows a skipped meal, extra exercise, alcohol, or double dosing insulin/sulfonylureas — treat quickly with 15g fast sugar (glucose tablets/juice) and recheck in 15 min. Long-term daily acidity PPIs can lower magnesium/B12 and subtly affect bone health — review yearly whether you still need them.",
+      "doctorWhen": "Report repeated low-sugar episodes, new memory changes impacting daily tasks, sudden blurred vision, or numbness in feet to your doctor."
+    },
+    {
+      "id": "trust-are-you-a-doctor",
+      "title": "Are you a doctor? How far can I rely on Mr.Doc?",
+      "sampleQuestion": "Are you a doctor? Can I rely on your answer?",
+      "ageGroup": "all",
+      "category": "trust_limits",
+      "triggers": ["are you a doctor", "rely on your answer", "chatbot be my doctor", "skip hospital", "skip talking to pharmacist", "if you are wrong", "limits of your check", "missed something", "no issue found", "false alarm", "doctor says fine", "flagged problem", "confidence rating", "urgent next visit", "friend app warned"],
+      "multilingualAliases": [],
+      "answer": "**No — Mr.Doc is a second-pair-of-eyes health companion, not a doctor or emergency service.**\n\n- **\"No issue found\"** only checks the confirmed medicines/profile you shared; missing drugs, herbal supplements, or unreviewed prescriptions can hide risks.\n- If Mr.Doc flags a mild/moderate caution that your doctor already cleared, don’t stop critical meds abruptly — share the exact alert summary with your doctor or pharmacist.",
+      "doctorWhen": "Show alerts to your doctor/pharmacist before changing prescribed medicines, and seek urgent care immediately for severe symptoms."
+    },
+    {
+      "id": "trust-missing-incomplete-privacy",
+      "title": "How incomplete lists, old stopped meds & privacy are handled",
+      "sampleQuestion": "Why did you say you are not sure about this one?",
+      "ageGroup": "all",
+      "category": "trust_limits",
+      "triggers": ["not sure about", "list not complete", "missing a medicine", "stopped last year", "information do you need", "kept private", "medicine information safe", "show result to doctor", "summary report alerts"],
+      "multilingualAliases": [],
+      "answer": "Whenever handwriting is blurry or incomplete, Mr.Doc marks items **Needs review** instead of guessing so your safety checks never run on invented drugs. Keeping your age, kidney status, allergies, pregnancy status, and **current** active prescriptions up to date makes checks much sharper. Guest records stay in your browser; signed-in sync encrypts account workspace data.",
+      "doctorWhen": "You can print/download your clean record summary from **Records** to show your doctor or pharmacist.",
+      "action": { "label": "Open Records", "kind": "navigate", "target": "records" }
+    },
+    {
+      "id": "sec-d-duplicate-and-spacing",
+      "title": "What is duplicate therapy vs interaction & spacing clashing pills",
+      "sampleQuestion": "If two medicines clash, can I take one in the morning and the other at night?",
+      "ageGroup": "all",
+      "category": "medicine_safety",
+      "triggers": ["difference between interaction duplicate", "morning and other night", "morning night safe", "how long wait between", "combo single double dose", "generic vs branded", "brand free govt less strong"],
+      "multilingualAliases": [],
+      "answer": "**Duplicate therapy** means taking two products with the same active ingredient or class (like Crocin + Dolo 650, or two BP drugs from two doctors). **An interaction** means one medicine alters how the other works or raises side effects. Spacing pills by 2–4 hours **only solves absorption clashes** (like iron & calcium or thyroid & calcium) — it does **not** fix heart-rhythm, bleeding, kidney, or liver interactions!",
+      "doctorWhen": "Government/generic tablets contain the same active chemical as costly brands, though you should ask your doctor before swapping narrow-margin thyroid, seizure, or heart-rhythm drugs."
+    },
+    {
+      "id": "myth-drinks-cola-chai-lassi",
+      "title": "Can I take tablets with chai, lassi, cola, milk or hot water?",
+      "sampleQuestion": "Can I swallow a tablet with chai or lassi?",
+      "ageGroup": "all",
+      "category": "myths",
+      "triggers": ["cola instead water", "chai or lassi", "hot water cold water", "detox drink", "herbal tea", "home remedies medicines", "ayurvedic with allopathy"],
+      "multilingualAliases": ["chai ke saath goli", "चाय के साथ दवाई"],
+      "answer": "**Stick to a full glass of plain, cool or room-temperature water.** Milk/lassi calcium blocks thyroid and certain antibiotics; hot tea/chai/cola caffeine and tannins interfere with iron and irritate the stomach; fizz in cola can dissolve coatings too fast; and herbal/ayurvedic/detox mixes can unpredictably interact with liver enzymes, BP, sugar, or blood thinners.",
+      "doctorWhen": "Always disclose herbal, ayurvedic, or supplement drinks to your doctor and pharmacist."
+    },
+    {
+      "id": "myth-speed-color-size-sharing",
+      "title": "Doubling tablets for speed, colour/size myths & sharing pills",
+      "sampleQuestion": "If I take two tablets, will I get better twice as fast?",
+      "ageGroup": "all",
+      "category": "myths",
+      "triggers": ["get better twice fast", "tomorrow tablet today", "all tablets for week sunday", "red heart", "bigger tablet better", "more tablets serious disease", "split tablet wife", "neighbour painkiller", "grandmother same problem", "friend same problem", "pet medicine", "fell on floor", "bathroom pocket", "whatsapp advertisement", "friend brand fake"],
+      "multilingualAliases": [],
+      "answer": "**No on all counts:**\n- Taking two doses doesn’t speed healing — it just spikes toxicity/overdose risk. Never take tomorrow’s dose today or a week’s pills at once.\n- Tablet **size or colour** doesn’t mean strength or target organ (microgram heart/thyroid pills are tiny but potent!).\n- Never share prescriptions with family/friends or take pet medicine.\n- Avoid damp bathrooms or hot pockets (humidity breaks drugs down); inspect any pill dropped on a floor, and avoid unverified WhatsApp ads.",
+      "doctorWhen": "Buy medicines only from licensed pharmacies with valid batch/expiry dates printed clearly on the strip."
+    },
+    {
+      "id": "myth-google-vaccine-expired",
+      "title": "Expired tablets, Googling side effects & pre-vaccine fever pills",
+      "sampleQuestion": "Can I take expired tablets if they look fine?",
+      "ageGroup": "all",
+      "category": "myths",
+      "triggers": ["expired tablets", "medicine expired", "before vaccine fever", "google tablet name"],
+      "multilingualAliases": ["expire dawai", "एक्सपायर दवा"],
+      "answer": "Do **not** take expired medicines even if they look intact — potency drops and some break down into irritating/harmful compounds (discard immediately if cracked, sticky, discolored, or smelly). Routine pre-taking fever pills *before* a vaccine isn’t recommended unless your doctor advises, as mild post-vaccine fever shows your immune system responding.",
+      "doctorWhen": "Treat side-effect lists on Google carefully: listed rare events aren’t a reason to stop crucial heart/BP/seizure drugs without calling your doctor."
+    },
+    {
+      "id": "rem-how-mrdoc-works",
+      "title": "How medicine reminders & Mark as taken work in Mr.Doc",
+      "sampleQuestion": "Can you remind me at night before I sleep?",
+      "ageGroup": "all",
+      "category": "reminders_faq",
+      "triggers": ["remind me", "mark tablet as taken", "mark taken", "change time reminder", "stop reminder", "once a week", "three times day", "bedtime", "before sleep", "what tablets take today", "remind my mother", "family one place", "own language", "snooze", "refill", "tapering steroid", "alternate days", "time zone"],
+      "multilingualAliases": [],
+      "answer": "You can set **daily or selected-weekday** reminders at preset times (**Morning 8:00 AM, Afternoon 2:00 PM, Evening 7:00 PM, Bedtime 10:00 PM**) or any exact hour/minute for your confirmed prescription medicines — plus mark active/due doses as **Taken** inside **Reminders**.\n\n**What isn’t automated yet:** Mr.Doc alerts run while the browser is open (not background phone push/SMS to relatives), and automatic refill countdowns, alternate-day rules, or tapering steroid schedules aren’t built in yet (for those, set individual dates or use your phone’s calendar alongside Mr.Doc).",
+      "doctorWhen": "Never change a steroid taper, missed critical dose (heart, seizure, insulin, blood thinner), or antibiotic timing without checking your prescription or doctor.",
+      "action": { "label": "Open Reminders", "kind": "open_reminders", "target": "reminders" }
+    },
+    {
+      "id": "all-common-labs",
+      "title": "Understanding CBC, HbA1c, sugar, cholesterol, TSH, creatinine & CRP",
+      "sampleQuestion": "Can you explain the values in my CBC or blood test report?",
+      "ageGroup": "all",
+      "category": "health",
+      "triggers": ["cbc report", "hemoglobin", "blood test report", "normal blood pressure", "normal blood sugar", "prediabetes", "cholesterol report", "tsh level", "crp esr", "urine stool report", "allergy tests mean", "ecg echo"],
+      "multilingualAliases": ["khoon ki jaanch", "खून की जांच", "బ్లడ్ టెస్ట్", "ரத்த பரிசோதனை"],
+      "answer": "General adult ballpark references (always compare against your lab sheet’s exact range):\n- **Normal BP:** below **120/80 mmHg** (persistent >=140/90 generally flags high BP).\n- **Fasting sugar:** ~70–99 mg/dL normal; 100–125 prediabetes range; **HbA1c** <5.7% normal, 5.7–6.4% prediabetes.\n- **CBC:** tracks red cells/hemoglobin (oxygen), white cells (infection/immune), and platelets (clotting).\n- **Creatinine:** reflects kidney filtering; **TSH:** thyroid balance; **CRP/ESR:** non-specific inflammation markers.\n\nUpload your report in **Records** for a simple breakdown tied directly to your numbers.",
+      "doctorWhen": "Show markedly abnormal lab results or symptoms promptly to your doctor.",
+      "action": { "label": "Open Records", "kind": "navigate", "target": "records" }
+    },
+    {
+      "id": "all-first-aid-everyday",
+      "title": "First aid: cuts, minor burns, sprains, fainting & home devices",
+      "sampleQuestion": "What is the first aid for a burn or small cut?",
+      "ageGroup": "all",
+      "category": "health",
+      "triggers": ["first aid", "small cut wound", "wound infected", "burn", "sprain muscle pull", "someone faints", "insect bite", "dehydration", "food poisoning", "urinary infection", "dengue", "typhoid malaria", "monsoon winter", "toothache", "travelling", "smartwatch oxygen", "home bp oxygen", "home first aid kit", "medical emergency alone"],
+      "multilingualAliases": ["jal jaye to", "जलने पर क्या करें"],
+      "answer": "- **Minor burns:** Run **cool (not ice-cold) tap water for 20 minutes**. Never apply butter, oil, ice, or toothpaste.\n- **Small cuts:** Rinse cleanly with running water, apply gentle pressure until bleeding stops, cover cleanly. Watch for spreading redness, warmth, pus, or fever.\n- **Fainting:** Lay the person flat, elevate legs slightly, loosen tight clothing, and check breathing.\n- **Home oximeter/BP:** Rest calmly for 5 minutes beforehand; warm cold fingers before clipping an SpO2 sensor (normal resting SpO2 is usually 95%–100%).",
+      "doctorWhen": "Seek urgent care for deep burns/face/hand burns, severe bleeding that won’t stop, persistent fainting, chest pain, or SpO2 consistently <=94%."
+    }
+  ]
+}

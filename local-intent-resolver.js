@@ -144,10 +144,13 @@
 
   function resolve(text, workspace, options = {}) {
     const raw = String(text || "").trim();
-    if (!raw || raw.length > 500 || NON_ASCII_INDIC.test(raw)) return null;
+    if (!raw || raw.length > 500) return null;
     const pack = getKnowledgePack();
     const emergencyHit = pack?.matchEmergency?.(raw);
     if (emergencyHit) return emergencyHit;
+    const refusalHit = pack?.matchSafetyRefusal?.(raw);
+    if (refusalHit) return refusalHit;
+    if (NON_ASCII_INDIC.test(raw)) return null;
     const brandHit = pack?.matchBrandOrShorthand?.(raw);
     if (brandHit) return brandHit;
 
@@ -501,8 +504,77 @@
       };
     }
 
-    return pack?.matchBrandOrShorthand?.(raw) || pack?.matchFaq?.(raw, workspace) || null;
+    return pack?.matchBrandOrShorthand?.(raw) || pack?.matchFaq?.(raw, workspace, options) || null;
   }
 
-  return { resolve };
+  function resolveOfflineFallback(text, workspace, options = {}) {
+    const raw = String(text || "").trim();
+    if (!raw) return null;
+    const direct = resolve(raw, workspace, { ...options, allowMultilingual: true });
+    if (direct && direct.matched) return { ...direct, offlineFallback: true };
+
+    const pack = getKnowledgePack();
+    const prebuilt = pack?.resolvePrebuilt?.(raw, workspace, { allowMultilingual: true });
+    if (prebuilt && prebuilt.matched) return { ...prebuilt, offlineFallback: true };
+
+    // Local keyword search over the user's saved records/medicines/labs on this device
+    const qTokens = normalizeTokens(raw).list.filter((w) => w.length >= 3);
+    const recs = personalRecords(workspace);
+    if (qTokens.length && recs.length) {
+      let bestRec = null;
+      let bestHits = 0;
+      for (const rec of recs) {
+        const hay = [
+          rec.title,
+          rec.recordType,
+          rec.facility,
+          rec.summary,
+          ...(rec.diagnoses || []),
+          ...(rec.medicines || []).map((m) => `${m?.name || ""} ${m?.strength || ""} ${m?.frequency || ""}`),
+          ...(rec.labTests || []).map((t) => `${t?.test || ""} ${t?.value || ""} ${t?.unit || ""}`),
+        ].join(" ").toLowerCase();
+        const hits = qTokens.filter((tok) => hay.includes(tok)).length;
+        if (hits > bestHits) {
+          bestHits = hits;
+          bestRec = rec;
+        }
+      }
+      if (bestRec && bestHits >= 1) {
+        const label = bestRec.title || bestRec.recordType || "Saved medical record";
+        return {
+          matched: true,
+          offlineFallback: true,
+          intent: "offline_record_match",
+          previewLabel: "Saved on device (offline)",
+          previewValue: label,
+          reply: `You're offline right now, so I searched your saved records on this device.\n\n**${label}**${bestRec.date ? ` (${safeDateLabel(bestRec.date, options.formatDate)})` : ""}\n${bestRec.summary ? `\n${bestRec.summary}` : ""}\n\nOpen **Records** to read the full saved details.`,
+          targetPage: "records",
+          actionLabel: "Open Records",
+        };
+      }
+    }
+
+    const citation = pack?.PACK_SOURCE_CITATION || "Source: Mr.Doc Health Pack";
+    const offlineMsg =
+      "You're currently offline, and this question isn't covered in the on-device health pack or your saved records.\n\n" +
+      "While offline, I can still help with **emergency 112 signs**, **Indian brand & shorthand lookups** (e.g., Dolo 650, Pan 40, OD/BD/SOS), **saved Records**, **Reminders**, and **Appointments**.\n\n" +
+      "If you have urgent symptoms, please call **112** or ask a doctor directly.";
+    return {
+      matched: true,
+      offlineFallback: true,
+      intent: "offline_not_covered",
+      previewLabel: "Offline mode",
+      previewValue: "Saved data & safety pack only",
+      reply: offlineMsg,
+      safetyCard: pack?.buildSafetyCard?.("Offline safety & coverage", offlineMsg, "caution") || {
+        type: "safety_notice",
+        severity: "caution",
+        title: "Offline safety & coverage",
+        exactText: offlineMsg,
+        citation,
+      },
+    };
+  }
+
+  return { resolve, resolveOfflineFallback };
 });

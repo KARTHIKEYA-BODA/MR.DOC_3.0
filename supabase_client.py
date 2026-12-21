@@ -11,12 +11,14 @@ import json
 import os
 import re
 import secrets
+import threading
+import time
 import urllib.error
 import urllib.parse
 import urllib.request
 import uuid
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from typing import Any
 
 
@@ -66,6 +68,7 @@ class SupabaseConfig:
 
 
 _DATE_RE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
+_UUID_RE = re.compile(r"^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$")
 _SAFE_FILENAME_RE = re.compile(r"[^A-Za-z0-9._-]+")
 _EPHEMERAL_CSRF_FALLBACK = secrets.token_bytes(32)
 
@@ -89,6 +92,75 @@ def sanitize_filename(name: str) -> str:
     base = os.path.basename(str(name or "document").strip())
     cleaned = _SAFE_FILENAME_RE.sub("_", base).strip("._")
     return (cleaned or "document")[:100]
+
+
+def _parse_iso_dt(value: Any) -> datetime | None:
+    if not isinstance(value, str) or not value.strip():
+        return None
+    raw = value.strip()
+    try:
+        dt = datetime.fromisoformat(raw.replace("Z", "+00:00"))
+        if dt.tzinfo is None:
+            dt = dt.replace(tzinfo=timezone.utc)
+        return dt.astimezone(timezone.utc)
+    except ValueError:
+        return None
+
+
+def compute_dose_status(
+    event: dict[str, Any],
+    *,
+    now_utc: datetime | None = None,
+    missed_grace_minutes: int = 120,
+) -> str:
+    """Compute effective dose status on read without cron jobs."""
+    raw_status = str(event.get("status") or "due").strip().lower()
+    if raw_status == "taken":
+        return "taken"
+    if raw_status == "missed":
+        return "missed"
+    grace = max(1, min(1440, int(missed_grace_minutes or 120)))
+    now_dt = now_utc or datetime.now(timezone.utc)
+    if now_dt.tzinfo is None:
+        now_dt = now_dt.replace(tzinfo=timezone.utc)
+    due_ref = _parse_iso_dt(event.get("snoozedUntil") or event.get("snoozed_until")) if raw_status == "snoozed" else None
+    if due_ref is None:
+        due_ref = _parse_iso_dt(event.get("scheduledAt") or event.get("scheduled_at"))
+    if due_ref is not None and now_dt >= due_ref + timedelta(minutes=grace):
+        return "missed"
+    return "snoozed" if raw_status == "snoozed" else "due"
+
+
+def build_adherence_series(
+    dose_events: list[dict[str, Any]],
+    *,
+    days: int = 7,
+    now_utc: datetime | None = None,
+    missed_grace_minutes: int = 120,
+) -> list[dict[str, Any]]:
+    """Build daily taken vs missed adherence counts for the past N days."""
+    span = max(1, min(30, int(days or 7)))
+    now_dt = now_utc or datetime.now(timezone.utc)
+    if now_dt.tzinfo is None:
+        now_dt = now_dt.replace(tzinfo=timezone.utc)
+    today_date = now_dt.date()
+    buckets: dict[str, dict[str, Any]] = {}
+    for offset in range(span - 1, -1, -1):
+        day_str = (today_date - timedelta(days=offset)).isoformat()
+        buckets[day_str] = {"date": day_str, "taken": 0, "missed": 0, "due": 0, "snoozed": 0}
+    for ev in dose_events or []:
+        if not isinstance(ev, dict):
+            continue
+        sched = _parse_iso_dt(ev.get("scheduledAt") or ev.get("scheduled_at"))
+        if not sched:
+            continue
+        day_str = sched.date().isoformat()
+        if day_str not in buckets:
+            continue
+        eff = compute_dose_status(ev, now_utc=now_dt, missed_grace_minutes=missed_grace_minutes)
+        if eff in buckets[day_str]:
+            buckets[day_str][eff] += 1
+    return list(buckets.values())
 
 
 def generate_pkce_pair() -> tuple[str, str]:
@@ -136,6 +208,10 @@ class SupabaseClient:
 
     def __init__(self, config: SupabaseConfig | None = None):
         self.config = config or SupabaseConfig.from_env()
+        self._user_cache: dict[str, tuple[float, dict[str, str]]] = {}
+        self._user_cache_lock = threading.Lock()
+        self._user_cache_ttl = 45.0
+        self._user_cache_max = 2048
 
     def _require_configured(self, require_admin: bool = False) -> None:
         if not self.config.url:
@@ -273,8 +349,24 @@ class SupabaseClient:
         }
 
     def get_user(self, access_token: str) -> dict[str, str]:
-        data = self._request("GET", "/auth/v1/user", access_token=access_token)
-        return self.serialize_user(data if isinstance(data, dict) else {})
+        token = str(access_token or "")
+        token_hash = hashlib.sha256(token.encode("utf-8")).hexdigest()
+        now = time.monotonic()
+        with self._user_cache_lock:
+            cached = self._user_cache.get(token_hash)
+            if cached and cached[0] > now:
+                return dict(cached[1])
+            self._user_cache.pop(token_hash, None)
+        data = self._request("GET", "/auth/v1/user", access_token=token)
+        user = self.serialize_user(data if isinstance(data, dict) else {})
+        with self._user_cache_lock:
+            expired = [k for k, (exp, _) in self._user_cache.items() if exp <= now]
+            for k in expired:
+                self._user_cache.pop(k, None)
+            while len(self._user_cache) >= self._user_cache_max:
+                self._user_cache.pop(next(iter(self._user_cache)))
+            self._user_cache[token_hash] = (now + self._user_cache_ttl, dict(user))
+        return user
 
     def refresh_session(self, refresh_token: str) -> dict[str, Any]:
         data = self._request(
@@ -290,6 +382,9 @@ class SupabaseClient:
     def sign_out(self, access_token: str) -> None:
         if not access_token:
             return
+        token_hash = hashlib.sha256(str(access_token).encode("utf-8")).hexdigest()
+        with self._user_cache_lock:
+            self._user_cache.pop(token_hash, None)
         try:
             self._request("POST", "/auth/v1/logout", body={}, access_token=access_token)
         except SupabaseError:
@@ -528,6 +623,10 @@ class SupabaseClient:
             "translations": dict(rec.get("translations") or {}),
             "fhir_bundle": rec.get("fhirBundle") if isinstance(rec.get("fhirBundle"), dict) else None,
             "file_id": file_id,
+            "bill_file_id": str(rec["billFileId"]) if rec.get("billFileId") and _UUID_RE.fullmatch(str(rec.get("billFileId"))) else None,
+            "doctor_said": str(rec.get("doctorSaid") or "")[:2000],
+            "pharmacist_said": str(rec.get("pharmacistSaid") or "")[:2000],
+            "routine_created_at": str(rec["routineCreatedAt"]) if rec.get("routineCreatedAt") else None,
             "sort_order": sort_order,
         }
 
@@ -570,7 +669,13 @@ class SupabaseClient:
             "importedFromFile": bool(row.get("imported_from_file", False)),
             "isDemo": bool(row.get("is_demo", False)),
             "translations": dict(row.get("translations") or {}),
+            "doctorSaid": str(row.get("doctor_said") or ""),
+            "pharmacistSaid": str(row.get("pharmacist_said") or ""),
         }
+        if row.get("bill_file_id"):
+            rec["billFileId"] = str(row["bill_file_id"])
+        if row.get("routine_created_at"):
+            rec["routineCreatedAt"] = str(row["routine_created_at"])
         if row.get("confirmed_by_user_at"):
             rec["confirmedByUserAt"] = str(row["confirmed_by_user_at"])
         if row.get("fhir_bundle"):
@@ -603,6 +708,10 @@ class SupabaseClient:
         reminder_rows = self._rest_select("reminders", {"user_id": f"eq.{user_id}"}, access_token=access_token, use_secret=use_secret)
         appointment_rows = self._rest_select("appointments", {"user_id": f"eq.{user_id}"}, order="date.asc", access_token=access_token, use_secret=use_secret)
         file_rows = self._rest_select("uploaded_files", {"user_id": f"eq.{user_id}"}, access_token=access_token, use_secret=use_secret)
+        try:
+            dose_rows = self._rest_select("dose_events", {"user_id": f"eq.{user_id}"}, order="scheduled_at.asc", access_token=access_token, use_secret=use_secret)
+        except SupabaseError:
+            dose_rows = []
 
         prof = profiles[0] if profiles else None
         ud_row = user_data_rows[0] if user_data_rows else None
@@ -621,10 +730,18 @@ class SupabaseClient:
         files_by_id = {str(f["id"]): f for f in file_rows if f.get("id")}
         files_by_record = {str(f["record_id"]): f for f in file_rows if f.get("record_id")}
 
+        saved_records = {str(r.get("id")): r for r in snapshot.get("records", []) if isinstance(r, dict)}
         personal_records = []
         family_records_map: dict[str, list[dict[str, Any]]] = {}
         for row in record_rows:
             rec = self._row_to_record(row, files_by_id, files_by_record)
+            snap_rec = saved_records.get(rec["id"]) or {}
+            if not rec.get("doctorSaid") and snap_rec.get("doctorSaid"):
+                rec["doctorSaid"] = str(snap_rec["doctorSaid"])[:2000]
+            if not rec.get("pharmacistSaid") and snap_rec.get("pharmacistSaid"):
+                rec["pharmacistSaid"] = str(snap_rec["pharmacistSaid"])[:2000]
+            if not rec.get("routineCreatedAt") and snap_rec.get("routineCreatedAt"):
+                rec["routineCreatedAt"] = str(snap_rec["routineCreatedAt"])
             fam_id = str(row.get("family_member_id") or "")
             if fam_id:
                 family_records_map.setdefault(fam_id, []).append(rec)
@@ -699,6 +816,8 @@ class SupabaseClient:
                 "notes": str(row.get("notes") or ""),
                 "reminderMinutes": (row.get("reminder_minutes") if row.get("reminder_minutes") is not None else saved_appointments.get(str(row["id"]), {}).get("reminderMinutes", 0)),
                 "reminderFiredAt": str(row.get("reminder_fired_at") or saved_appointments.get(str(row["id"]), {}).get("reminderFiredAt") or ""),
+                "emailSubjectTag": str(row.get("email_subject_tag") or saved_appointments.get(str(row["id"]), {}).get("emailSubjectTag") or ""),
+                "emailStatus": str(row.get("email_status") or saved_appointments.get(str(row["id"]), {}).get("emailStatus") or ""),
             }
             for row in appointment_rows
         ]
@@ -727,6 +846,27 @@ class SupabaseClient:
             "chats": chats,
             "healthItems": health_items,
             "reminders": reminders,
+            "doseEvents": [
+                {
+                    "id": str(row["id"]),
+                    "recordId": str(row.get("record_id") or ""),
+                    "reminderId": str(row.get("reminder_id") or ""),
+                    "familyMemberId": str(row.get("family_member_id") or ""),
+                    "medicineName": str(row.get("medicine_name") or ""),
+                    "strength": str(row.get("strength") or ""),
+                    "foodRule": str(row.get("food_rule") or ""),
+                    "slotLabel": str(row.get("slot_label") or ""),
+                    "scheduledAt": str(row.get("scheduled_at") or ""),
+                    "status": compute_dose_status(row),
+                    "markedAt": str(row.get("marked_at") or ""),
+                    "snoozedUntil": str(row.get("snoozed_until") or ""),
+                }
+                for row in dose_rows
+            ] if dose_rows else [
+                {**ev, "status": compute_dose_status(ev)}
+                for ev in (snapshot.get("doseEvents") if isinstance(snapshot.get("doseEvents"), list) else [])
+                if isinstance(ev, dict) and ev.get("id")
+            ],
             "appointments": appointments,
             "familyMembers": family_members,
             "operationReceipts": snapshot.get("operationReceipts", [])[-100:] if isinstance(snapshot.get("operationReceipts"), list) else [],
@@ -847,7 +987,13 @@ class SupabaseClient:
                     record_rows.append(self._record_to_row(user_id, rec, family_member_id="", sort_order=idx))
         self._delete_missing_ids("medical_records", user_id, record_ids, access_token=access_token, use_secret=use_secret)
         if record_rows:
-            self._rest_upsert("medical_records", record_rows, "user_id,id", access_token=access_token, use_secret=use_secret)
+            self._upsert_workspace_rows(
+                "medical_records",
+                record_rows,
+                ("doctor_said", "pharmacist_said", "bill_file_id", "routine_created_at"),
+                access_token=access_token,
+                use_secret=use_secret,
+            )
 
         # Chats
         raw_chats = data.get("chats") if isinstance(data.get("chats"), list) else []
@@ -950,10 +1096,52 @@ class SupabaseClient:
                         "notes": str(item.get("notes") or ""),
                         "reminder_minutes": item.get("reminderMinutes") if item.get("reminderMinutes") in (0, 60, 120) else 0,
                         "reminder_fired_at": str(item.get("reminderFiredAt") or ""),
+                        "email_subject_tag": str(item.get("emailSubjectTag") or ""),
+                        "email_status": str(item.get("emailStatus") or ""),
                     })
         self._delete_missing_ids("appointments", user_id, appt_ids, access_token=access_token, use_secret=use_secret)
         if appt_rows:
-            self._upsert_workspace_rows("appointments", appt_rows, ("reminder_minutes", "reminder_fired_at"), access_token=access_token, use_secret=use_secret)
+            self._upsert_workspace_rows("appointments", appt_rows, ("reminder_minutes", "reminder_fired_at", "email_subject_tag", "email_status"), access_token=access_token, use_secret=use_secret)
+
+        # Dose events (routine scheduled doses)
+        raw_doses = data.get("doseEvents") if isinstance(data.get("doseEvents"), list) else []
+        dose_rows = []
+        dose_ids = []
+        for item in raw_doses[:1500]:
+            if not isinstance(item, dict) or not item.get("id") or not item.get("scheduledAt"):
+                continue
+            did = str(item["id"])[:120]
+            if did in dose_ids:
+                continue
+            dose_ids.append(did)
+            slot = str(item.get("slotLabel") or "").lower()
+            if slot not in ("", "morning", "afternoon", "evening", "night", "sos"):
+                slot = ""
+            status = str(item.get("status") or "due").lower()
+            if status not in ("due", "taken", "snoozed", "missed"):
+                status = "due"
+            dose_rows.append({
+                "user_id": user_id,
+                "id": did,
+                "record_id": str(item.get("recordId") or "")[:120],
+                "reminder_id": str(item.get("reminderId") or "")[:120],
+                "family_member_id": str(item.get("familyMemberId") or "")[:120],
+                "medicine_name": str(item.get("medicineName") or "")[:160],
+                "strength": str(item.get("strength") or "")[:80],
+                "food_rule": str(item.get("foodRule") or "")[:80],
+                "slot_label": slot,
+                "scheduled_at": str(item.get("scheduledAt")),
+                "status": status,
+                "marked_at": str(item["markedAt"]) if item.get("markedAt") else None,
+                "snoozed_until": str(item["snoozedUntil"]) if item.get("snoozedUntil") else None,
+            })
+        try:
+            self._delete_missing_ids("dose_events", user_id, dose_ids, access_token=access_token, use_secret=use_secret)
+            if dose_rows:
+                self._rest_upsert("dose_events", dose_rows, "user_id,id", access_token=access_token, use_secret=use_secret)
+        except SupabaseError as dose_err:
+            if dose_err.status_code not in (400, 404):
+                raise
 
         # Legacy-compatible user_data snapshot
         ud_res = self._rest_upsert(
@@ -1001,6 +1189,506 @@ class SupabaseClient:
         if rows and isinstance(rows[0].get("data_json"), dict):
             return rows[0]["data_json"]
         return self.load_workspace(user_id, access_token=access_token)[0] or {}
+
+    def list_dose_events(
+        self,
+        user_id: str,
+        *,
+        access_token: str | None = None,
+        use_secret: bool = False,
+        missed_grace_minutes: int = 120,
+    ) -> list[dict[str, Any]]:
+        """Read user dose_events with on-read Missed computation (no cron)."""
+        try:
+            rows = self._rest_select(
+                "dose_events",
+                {"user_id": f"eq.{user_id}"},
+                order="scheduled_at.asc",
+                access_token=access_token,
+                use_secret=use_secret,
+            )
+            return [
+                {
+                    "id": str(row["id"]),
+                    "recordId": str(row.get("record_id") or ""),
+                    "reminderId": str(row.get("reminder_id") or ""),
+                    "familyMemberId": str(row.get("family_member_id") or ""),
+                    "medicineName": str(row.get("medicine_name") or ""),
+                    "strength": str(row.get("strength") or ""),
+                    "foodRule": str(row.get("food_rule") or ""),
+                    "slotLabel": str(row.get("slot_label") or ""),
+                    "scheduledAt": str(row.get("scheduled_at") or ""),
+                    "status": compute_dose_status(row, missed_grace_minutes=missed_grace_minutes),
+                    "markedAt": str(row.get("marked_at") or ""),
+                    "snoozedUntil": str(row.get("snoozed_until") or ""),
+                }
+                for row in rows
+            ]
+        except SupabaseError as err:
+            if err.status_code not in (400, 404):
+                raise
+            ws, _ = self.load_workspace(user_id, access_token=access_token, use_secret=use_secret)
+            raw = (ws or {}).get("doseEvents") if isinstance(ws, dict) else []
+            return [
+                {**ev, "status": compute_dose_status(ev, missed_grace_minutes=missed_grace_minutes)}
+                for ev in (raw if isinstance(raw, list) else [])
+                if isinstance(ev, dict) and ev.get("id")
+            ]
+
+    def mark_dose_event(
+        self,
+        user_id: str,
+        event_id: str,
+        status: str,
+        *,
+        marked_at: str | None = None,
+        snoozed_until: str | None = None,
+        access_token: str | None = None,
+        use_secret: bool = False,
+    ) -> dict[str, Any]:
+        """Update an owner-scoped dose_event idempotently, keeping the earliest 'taken' timestamp."""
+        clean_id = str(event_id or "").strip()[:120]
+        if not clean_id:
+            raise ValueError("eventId is required.")
+        if status not in ("due", "taken", "snoozed", "missed"):
+            raise ValueError("Unsupported dose status.")
+
+        effective_marked_at = marked_at if status == "taken" else None
+        kept_earliest = False
+        if status == "taken":
+            try:
+                existing_rows = self._rest_select(
+                    "dose_events",
+                    {"user_id": f"eq.{user_id}", "id": f"eq.{clean_id}"},
+                    access_token=access_token,
+                    use_secret=use_secret,
+                )
+                if existing_rows:
+                    existing = existing_rows[0]
+                    if str(existing.get("status") or "").lower() == "taken" and existing.get("marked_at"):
+                        old_dt = _parse_iso_dt(existing.get("marked_at"))
+                        new_dt = _parse_iso_dt(marked_at)
+                        if old_dt and (not new_dt or old_dt <= new_dt):
+                            effective_marked_at = old_dt.isoformat()
+                            kept_earliest = True
+            except SupabaseError as err:
+                if err.status_code not in (400, 404):
+                    raise
+
+        patch: dict[str, Any] = {
+            "status": status,
+            "marked_at": effective_marked_at,
+            "snoozed_until": snoozed_until if status == "snoozed" else None,
+        }
+        try:
+            updated = self._request(
+                "PATCH",
+                f"/rest/v1/dose_events?{urllib.parse.urlencode({'user_id': f'eq.{user_id}', 'id': f'eq.{clean_id}'})}",
+                body=patch,
+                headers={"Prefer": "return=representation"},
+                access_token=access_token,
+                use_secret=use_secret,
+            )
+            if isinstance(updated, list) and updated:
+                row = updated[0]
+                return {
+                    "id": str(row["id"]),
+                    "recordId": str(row.get("record_id") or ""),
+                    "reminderId": str(row.get("reminder_id") or ""),
+                    "familyMemberId": str(row.get("family_member_id") or ""),
+                    "medicineName": str(row.get("medicine_name") or ""),
+                    "strength": str(row.get("strength") or ""),
+                    "foodRule": str(row.get("food_rule") or ""),
+                    "slotLabel": str(row.get("slot_label") or ""),
+                    "scheduledAt": str(row.get("scheduled_at") or ""),
+                    "status": compute_dose_status(row),
+                    "markedAt": str(row.get("marked_at") or ""),
+                    "snoozedUntil": str(row.get("snoozed_until") or ""),
+                    "keptEarliestTaken": kept_earliest,
+                }
+        except SupabaseError as err:
+            if err.status_code not in (400, 404):
+                raise
+        return {
+            "id": clean_id,
+            "status": status,
+            "markedAt": effective_marked_at or "",
+            "snoozedUntil": snoozed_until or "",
+            "keptEarliestTaken": kept_earliest,
+        }
+
+    def save_routine_doses(
+        self,
+        user_id: str,
+        dose_events: list[dict[str, Any]],
+        *,
+        access_token: str | None = None,
+        use_secret: bool = False,
+    ) -> list[dict[str, Any]]:
+        """Persist generated dose_events rows for an authenticated user."""
+        rows = []
+        for item in dose_events[:500]:
+            if not isinstance(item, dict) or not item.get("id") or not item.get("scheduledAt"):
+                continue
+            slot = str(item.get("slotLabel") or "").lower()
+            if slot not in ("", "morning", "afternoon", "evening", "night", "sos"):
+                slot = ""
+            rows.append({
+                "user_id": user_id,
+                "id": str(item["id"])[:120],
+                "record_id": str(item.get("recordId") or "")[:120],
+                "reminder_id": str(item.get("reminderId") or "")[:120],
+                "family_member_id": str(item.get("familyMemberId") or "")[:120],
+                "medicine_name": str(item.get("medicineName") or "")[:160],
+                "strength": str(item.get("strength") or "")[:80],
+                "food_rule": str(item.get("foodRule") or "")[:80],
+                "slot_label": slot,
+                "scheduled_at": str(item["scheduledAt"]),
+                "status": "due",
+                "marked_at": None,
+                "snoozed_until": None,
+            })
+        if not rows:
+            return []
+        try:
+            self._rest_upsert("dose_events", rows, "user_id,id", access_token=access_token, use_secret=use_secret)
+        except SupabaseError as err:
+            if err.status_code not in (400, 404):
+                raise
+        return dose_events
+
+    @staticmethod
+    def generate_family_invite_code() -> str:
+        """Generate an 8-character single-use family invite code."""
+        alphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"
+        return "".join(secrets.choice(alphabet) for _ in range(8))
+
+    @staticmethod
+    def hash_family_invite_code(code: str) -> str:
+        """Hash an invite code with SHA-256; never store plaintext codes."""
+        normalized = re.sub(r"[^A-Za-z0-9]", "", str(code or "")).upper()
+        return hashlib.sha256(normalized.encode("utf-8")).hexdigest()
+
+    def get_or_create_family_group(
+        self,
+        user_id: str,
+        display_name: str = "",
+        group_name: str = "My Family",
+        *,
+        access_token: str | None = None,
+        use_secret: bool = False,
+    ) -> dict[str, Any]:
+        """Find the user's active family group or create one owned by them."""
+        active_memberships = self._rest_select(
+            "family_memberships",
+            {"user_id": f"eq.{user_id}", "revoked_at": "is.null"},
+            order="created_at.asc",
+            access_token=access_token,
+            use_secret=use_secret,
+        )
+        if active_memberships:
+            gid = str(active_memberships[0]["group_id"])
+            groups = self._rest_select(
+                "family_groups",
+                {"id": f"eq.{gid}"},
+                access_token=access_token,
+                use_secret=use_secret,
+            )
+            if groups:
+                return groups[0]
+        owned = self._rest_select(
+            "family_groups",
+            {"owner_user_id": f"eq.{user_id}"},
+            order="created_at.asc",
+            access_token=access_token,
+            use_secret=use_secret,
+        )
+        if owned:
+            group = owned[0]
+        else:
+            created = self._rest_insert(
+                "family_groups",
+                {"owner_user_id": user_id, "name": (group_name or "My Family").strip()[:80]},
+                access_token=access_token,
+                use_secret=use_secret,
+            )
+            group = created[0] if created else {"id": str(uuid.uuid4()), "owner_user_id": user_id, "name": group_name}
+        self._rest_upsert(
+            "family_memberships",
+            {
+                "group_id": str(group["id"]),
+                "user_id": user_id,
+                "display_name": (display_name or "Owner").strip()[:80],
+                "role": "owner",
+                "care_role": "owner",
+                "revoked_at": None,
+            },
+            "group_id,user_id",
+            access_token=access_token,
+            use_secret=use_secret,
+        )
+        return group
+
+    def create_family_invite(
+        self,
+        owner_user_id: str,
+        *,
+        display_name: str = "",
+        group_name: str = "My Family",
+        access_token: str | None = None,
+        use_secret: bool = False,
+    ) -> dict[str, Any]:
+        """Create an 8-character, single-use, 24h invite storing only its SHA-256 hash."""
+        group = self.get_or_create_family_group(
+            owner_user_id,
+            display_name=display_name,
+            group_name=group_name,
+            access_token=access_token,
+            use_secret=use_secret,
+        )
+        if str(group.get("owner_user_id")) != str(owner_user_id):
+            raise SupabaseError("Only the family owner can create invite codes.", status_code=403)
+        code = self.generate_family_invite_code()
+        code_hash = self.hash_family_invite_code(code)
+        expires_at = (datetime.now(timezone.utc) + timedelta(hours=24)).isoformat()
+        rows = self._rest_insert(
+            "family_invites",
+            {
+                "group_id": str(group["id"]),
+                "created_by": owner_user_id,
+                "code_hash": code_hash,
+                "expires_at": expires_at,
+            },
+            access_token=access_token,
+            use_secret=use_secret,
+        )
+        inv = rows[0] if rows else {}
+        return {
+            "inviteId": str(inv.get("id") or ""),
+            "groupId": str(group["id"]),
+            "inviteCode": code,
+            "expiresAt": expires_at,
+        }
+
+    def redeem_family_invite(
+        self,
+        user_id: str,
+        code: str,
+        *,
+        display_name: str = "",
+        care_role: str = "adult",
+    ) -> dict[str, Any]:
+        """Redeem a single-use 24h invite code using its SHA-256 hash."""
+        cleaned = re.sub(r"[^A-Za-z0-9]", "", str(code or "")).upper()
+        if len(cleaned) != 8:
+            raise ValueError("Enter the 8-character invite code.")
+        code_hash = self.hash_family_invite_code(cleaned)
+        matches = self._rest_select(
+            "family_invites",
+            {"code_hash": f"eq.{code_hash}"},
+            use_secret=True,
+        )
+        if not matches:
+            raise SupabaseError("This invite code is invalid.", status_code=404)
+        invite = matches[0]
+        if invite.get("revoked_at"):
+            raise SupabaseError("This invite code has been revoked.", status_code=403)
+        if invite.get("used_at"):
+            raise SupabaseError("This invite code has already been used.", status_code=409)
+        expires_dt = _parse_iso_dt(invite.get("expires_at"))
+        now_dt = datetime.now(timezone.utc)
+        if not expires_dt or expires_dt <= now_dt:
+            raise SupabaseError("This invite code has expired.", status_code=410)
+        safe_role = care_role if care_role in ("elderly", "child", "adult", "dependent") else "adult"
+        gid = str(invite["group_id"])
+        self._rest_patch(
+            "family_invites",
+            {"id": f"eq.{invite['id']}", "used_at": "is.null"},
+            {"used_at": now_dt.isoformat(), "used_by": user_id},
+            use_secret=True,
+        )
+        self._rest_upsert(
+            "family_memberships",
+            {
+                "group_id": gid,
+                "user_id": user_id,
+                "display_name": (display_name or "Family member").strip()[:80],
+                "role": "member",
+                "care_role": safe_role,
+                "revoked_at": None,
+            },
+            "group_id,user_id",
+            use_secret=True,
+        )
+        return {"groupId": gid, "joinedAt": now_dt.isoformat()}
+
+    def revoke_family_member(
+        self,
+        owner_user_id: str,
+        member_user_id: str,
+        *,
+        access_token: str | None = None,
+        use_secret: bool = False,
+    ) -> dict[str, Any]:
+        """Revoke a family member's access immediately."""
+        if str(owner_user_id) == str(member_user_id):
+            raise ValueError("The family owner cannot revoke themselves.")
+        owned = self._rest_select(
+            "family_groups",
+            {"owner_user_id": f"eq.{owner_user_id}"},
+            access_token=access_token,
+            use_secret=use_secret,
+        )
+        if not owned:
+            raise SupabaseError("Only the family owner can revoke members.", status_code=403)
+        gid = str(owned[0]["id"])
+        revoked_at = datetime.now(timezone.utc).isoformat()
+        self._rest_patch(
+            "family_memberships",
+            {"group_id": f"eq.{gid}", "user_id": f"eq.{member_user_id}", "revoked_at": "is.null"},
+            {"revoked_at": revoked_at},
+            access_token=access_token,
+            use_secret=use_secret,
+        )
+        return {"groupId": gid, "revokedUserId": member_user_id, "revokedAt": revoked_at}
+
+    def list_family_circle_doses(
+        self,
+        user_id: str,
+        *,
+        access_token: str | None = None,
+        use_secret: bool = False,
+        missed_grace_minutes: int = 120,
+    ) -> list[dict[str, Any]]:
+        """Read dose status ONLY for active members in the same group (never records/notes/chats/photos)."""
+        try:
+            my_memberships = self._rest_select(
+                "family_memberships",
+                {"user_id": f"eq.{user_id}", "revoked_at": "is.null"},
+                access_token=access_token,
+                use_secret=use_secret,
+            )
+            if not my_memberships:
+                return []
+            gid = str(my_memberships[0]["group_id"])
+            group_members = self._rest_select(
+                "family_memberships",
+                {"group_id": f"eq.{gid}", "revoked_at": "is.null"},
+                access_token=access_token,
+                use_secret=use_secret,
+            )
+            member_names = {
+                str(m["user_id"]): (str(m.get("display_name") or "").strip() or "Family member")
+                for m in group_members
+                if not m.get("revoked_at")
+            }
+            if not member_names:
+                return []
+            uid_filter = ",".join(member_names.keys())
+            dose_rows = self._rest_select(
+                "dose_events",
+                {"user_id": f"in.({uid_filter})"},
+                order="scheduled_at.asc",
+                access_token=access_token,
+                use_secret=use_secret,
+            )
+            out = []
+            for row in dose_rows:
+                row_uid = str(row.get("user_id") or "")
+                if row_uid not in member_names:
+                    continue
+                eff_status = compute_dose_status(row, missed_grace_minutes=missed_grace_minutes)
+                # Strict projection: ONLY id, userId, displayName, medicineName, slotLabel, scheduledAt, status
+                out.append({
+                    "id": str(row.get("id") or ""),
+                    "userId": row_uid,
+                    "displayName": member_names[row_uid],
+                    "medicineName": str(row.get("medicine_name") or "Medicine"),
+                    "slotLabel": str(row.get("slot_label") or ""),
+                    "scheduledAt": str(row.get("scheduled_at") or ""),
+                    "status": eff_status,
+                })
+            return out
+        except SupabaseError as err:
+            if err.status_code in (400, 404):
+                return []
+            raise
+
+    def get_family_circle_overview(
+        self,
+        user_id: str,
+        *,
+        access_token: str | None = None,
+        use_secret: bool = False,
+        missed_grace_minutes: int = 120,
+    ) -> dict[str, Any]:
+        """Return active family group, non-revoked members, shared doses, and missed-dose alerts."""
+        try:
+            my_memberships = self._rest_select(
+                "family_memberships",
+                {"user_id": f"eq.{user_id}", "revoked_at": "is.null"},
+                access_token=access_token,
+                use_secret=use_secret,
+            )
+            if not my_memberships:
+                return {"group": None, "members": [], "sharedDoses": [], "alerts": []}
+            gid = str(my_memberships[0]["group_id"])
+            groups = self._rest_select(
+                "family_groups",
+                {"id": f"eq.{gid}"},
+                access_token=access_token,
+                use_secret=use_secret,
+            )
+            group = groups[0] if groups else None
+            members_raw = self._rest_select(
+                "family_memberships",
+                {"group_id": f"eq.{gid}", "revoked_at": "is.null"},
+                order="created_at.asc",
+                access_token=access_token,
+                use_secret=use_secret,
+            )
+            members = [
+                {
+                    "userId": str(m["user_id"]),
+                    "displayName": str(m.get("display_name") or "Member"),
+                    "role": str(m.get("role") or "member"),
+                    "careRole": str(m.get("care_role") or "adult"),
+                    "isSelf": str(m["user_id"]) == str(user_id),
+                }
+                for m in members_raw
+            ]
+            shared_doses = self.list_family_circle_doses(
+                user_id,
+                access_token=access_token,
+                use_secret=use_secret,
+                missed_grace_minutes=missed_grace_minutes,
+            )
+            alerts = [
+                {
+                    "id": d["id"],
+                    "userId": d["userId"],
+                    "displayName": d["displayName"],
+                    "medicineName": d["medicineName"],
+                    "scheduledAt": d["scheduledAt"],
+                    "message": f"{d['displayName']} missed {d['medicineName']} scheduled earlier.",
+                }
+                for d in shared_doses
+                if d.get("status") == "missed"
+            ]
+            return {
+                "group": {
+                    "id": str(group["id"]),
+                    "name": str(group.get("name") or "My Family"),
+                    "isOwner": str(group.get("owner_user_id") or "") == str(user_id),
+                } if group else None,
+                "members": members,
+                "sharedDoses": shared_doses,
+                "alerts": alerts,
+            }
+        except SupabaseError as err:
+            if err.status_code in (400, 404):
+                return {"group": None, "members": [], "sharedDoses": [], "alerts": []}
+            raise
 
     # -----------------------------------------------------------------------
     # Supabase Storage
@@ -1055,6 +1743,12 @@ class SupabaseClient:
     ) -> dict[str, Any]:
         if not file_bytes or len(file_bytes) > 10 * 1024 * 1024:
             raise ValueError("Choose a non-empty file smaller than 10 MB.")
+        if bucket_id not in ("medical-records", "profile-avatars"):
+            raise ValueError("Unsupported storage bucket.")
+        if purpose not in ("medical_record", "family_photo", "self_photo", "abha_card"):
+            raise ValueError("Unsupported file purpose.")
+        if any(bad in str(user_id) for bad in ("/", "\\", "..", "\x00")) or not str(user_id).strip():
+            raise ValueError("Invalid user identifier.")
         file_id = str(uuid.uuid4())
         safe_name = sanitize_filename(file_name)
         folder = sanitize_filename(record_id) if record_id else purpose
@@ -1158,7 +1852,7 @@ class SupabaseClient:
         rows = self._rest_select("uploaded_files", filters, access_token=access_token, use_secret=use_secret)
         return rows[0] if rows else None
 
-    def download_file(
+    def _owned_file_target(
         self,
         user_id: str,
         *,
@@ -1166,7 +1860,7 @@ class SupabaseClient:
         storage_path: str = "",
         access_token: str | None = None,
         use_secret: bool = False,
-    ) -> tuple[bytes, dict[str, Any]]:
+    ) -> tuple[dict[str, Any], str, str, str]:
         meta = self.get_file_metadata(
             user_id,
             file_id=file_id,
@@ -1181,6 +1875,24 @@ class SupabaseClient:
         if not path.startswith(f"{user_id}/"):
             raise SupabaseError("Access denied.", status_code=403)
         encoded_path = urllib.parse.quote(path, safe="/")
+        return meta, bucket, path, encoded_path
+
+    def download_file(
+        self,
+        user_id: str,
+        *,
+        file_id: str = "",
+        storage_path: str = "",
+        access_token: str | None = None,
+        use_secret: bool = False,
+    ) -> tuple[bytes, dict[str, Any]]:
+        meta, bucket, _path, encoded_path = self._owned_file_target(
+            user_id,
+            file_id=file_id,
+            storage_path=storage_path,
+            access_token=access_token,
+            use_secret=use_secret,
+        )
         content, _ = self._request(
             "GET",
             f"/storage/v1/object/{bucket}/{encoded_path}",
@@ -1201,18 +1913,13 @@ class SupabaseClient:
         access_token: str | None = None,
         use_secret: bool = False,
     ) -> dict[str, Any]:
-        meta = self.get_file_metadata(
+        meta, bucket, _path, encoded_path = self._owned_file_target(
             user_id,
             file_id=file_id,
             storage_path=storage_path,
             access_token=access_token,
             use_secret=use_secret,
         )
-        if not meta:
-            raise SupabaseError("File not found.", status_code=404)
-        bucket = str(meta["bucket_id"])
-        path = str(meta["storage_path"])
-        encoded_path = urllib.parse.quote(path, safe="/")
         res = self._request(
             "POST",
             f"/storage/v1/object/sign/{bucket}/{encoded_path}",
@@ -1232,17 +1939,17 @@ class SupabaseClient:
         access_token: str | None = None,
         use_secret: bool = False,
     ) -> bool:
-        meta = self.get_file_metadata(
-            user_id,
-            file_id=file_id,
-            access_token=access_token,
-            use_secret=use_secret,
-        )
-        if not meta:
-            return False
-        bucket = str(meta["bucket_id"])
-        path = str(meta["storage_path"])
-        encoded_path = urllib.parse.quote(path, safe="/")
+        try:
+            _meta, bucket, _path, encoded_path = self._owned_file_target(
+                user_id,
+                file_id=file_id,
+                access_token=access_token,
+                use_secret=use_secret,
+            )
+        except SupabaseError as err:
+            if err.status_code == 404:
+                return False
+            raise
         self._request(
             "DELETE",
             f"/storage/v1/object/{bucket}/{encoded_path}",

@@ -129,3 +129,26 @@ test("Voice clock parser understands bedtime and meal-time presets cleanly", () 
   assert.equal(clock("after lunch").time, "14:00");
   assert.equal(clock("in the evening").time, "19:00");
 });
+
+test("Knowledge pack version, code-enforced dosing refusal, and offline fallback work with safety provenance", () => {
+  assert.equal(pack.PACK_VERSION, "1.2.0");
+  assert.equal(pack.PACK_LAST_REVIEWED, "2026-12");
+  assert.match(pack.PACK_SOURCE_CITATION, /Mr\.Doc Health Pack v1\.2\.0/);
+
+  const refusal = resolver.resolve("Can I double my metformin dose tonight?", richWorkspace);
+  assert.ok(refusal && refusal.matched);
+  assert.equal(refusal.intent, "clinical_boundary_refusal");
+  assert.equal(refusal.safetyCard?.severity, "caution");
+  assert.match(refusal.safetyCard?.citation || "", /v1\.2\.0/);
+
+  // Offline fallback searches saved personal records and handles unknown offline questions safely
+  const offlineRec = resolver.resolveOfflineFallback("Check my Crocin fever prescription", richWorkspace);
+  assert.ok(offlineRec && offlineRec.matched && offlineRec.offlineFallback);
+  assert.match(offlineRec.reply, /Fever Rx/);
+
+  const offlineUncovered = resolver.resolveOfflineFallback("Explain rare autoimmune panel antibodies", richWorkspace);
+  assert.ok(offlineUncovered && offlineUncovered.matched && offlineUncovered.offlineFallback);
+  assert.equal(offlineUncovered.intent, "offline_not_covered");
+  assert.match(offlineUncovered.reply, /offline/i);
+  assert.match(offlineUncovered.reply, /112/);
+});

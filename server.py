@@ -2557,6 +2557,12 @@ class Handler(SimpleHTTPRequestHandler):
         route = urlsplit(self.path).path
         if route in ("/", "/index.html"):
             query = urlsplit(self.path).query
+            qs = parse_qs(query)
+            if any(k in qs for k in ("code", "error", "error_description")) or (qs.get("type") == ["recovery"]):
+                self.send_response(302)
+                self.send_header("Location", "/auth/callback" + (f"?{query}" if query else ""))
+                self.end_headers()
+                return
             self.send_response(302)
             self.send_header("Location", "/entry/index.html" + (f"?{query}" if query else ""))
             self.end_headers()
@@ -2578,7 +2584,7 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(200, {
                 "configured": sb.config.configured,
                 "googleEnabled": True,
-                "publicUrl": sb.config.public_url,
+                "publicUrl": self.request_public_origin(sb),
                 "sarvamConfigured": bool(SARVAM_KEY),
                 "clonedVoiceAvailable": bool(SARVAM_VOICE_ID),
                 "ttsProvider": "sarvam" if SARVAM_KEY else ("gemini" if GEMINI_KEY else "browser"),
@@ -2715,9 +2721,13 @@ class Handler(SimpleHTTPRequestHandler):
     def request_public_origin(self, sb: SupabaseClient) -> str:
         host = self.headers.get("Host", "").strip()
         if host:
-            proto = self.headers.get("X-Forwarded-Proto", "").strip().lower()
+            proto = self.headers.get("X-Forwarded-Proto", "").split(",")[0].strip().lower()
             if proto not in ("http", "https"):
-                proto = "https" if self.use_secure_cookies() else "http"
+                hostname = (urlsplit(f"//{host}").hostname or "").casefold()
+                if hostname in ("localhost", "127.0.0.1", "::1"):
+                    proto = "http"
+                else:
+                    proto = "https" if self.use_secure_cookies() else "http"
             return f"{proto}://{host}"
         return sb.config.public_url
 
